@@ -1361,6 +1361,27 @@ function toolChangeInput({ tool, pieces, date, time, action, reason, notes }: To
   return { tool_number: tool, changed_on: formatToolChangeDate(date, todayInTaipei().slice(0, 4)), changed_time: formatToolChangeTime(time), piece_count: Number(pieces), change_action: action, reason, notes }
 }
 
+function handleToolChangeEnter(event: ReactKeyboardEvent<HTMLFormElement>) {
+  if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.defaultPrevented) return
+  if (event.repeat) { event.preventDefault(); return }
+  const { target, currentTarget } = event
+  if (!(target instanceof HTMLElement) || (target instanceof HTMLTextAreaElement && event.shiftKey)) return
+  // 跳過日期框右側的原生日曆按鈕，並把同組單選選項當作一欄。
+  const fields = [...currentTarget.querySelectorAll<HTMLElement>(
+    'select:enabled, input:enabled:not([type="radio"], [type="date"]), fieldset.tool-change-reasons:enabled, textarea:enabled, button[type="submit"]:enabled',
+  )]
+  const current = target.closest<HTMLFieldSetElement>('fieldset.tool-change-reasons') ?? target
+  const index = fields.indexOf(current)
+  if (index < 0 || current instanceof HTMLButtonElement) return
+  event.preventDefault()
+  const next = fields[index + 1]
+  if (next instanceof HTMLFieldSetElement) {
+    (next.querySelector<HTMLInputElement>('input:checked') ?? next.querySelector<HTMLInputElement>('input'))?.focus()
+  } else {
+    next?.focus()
+  }
+}
+
 function ToolChangeFields({ draft, change, positions, position, disabled, editing = false }: {
   draft: ToolChangeDraft; change: (draft: ToolChangeDraft) => void; positions: ToolPosition[]
   position?: ToolPosition; disabled: boolean; editing?: boolean
@@ -1372,10 +1393,11 @@ function ToolChangeFields({ draft, change, positions, position, disabled, editin
   return <>
     <div className="tool-change-fields">
       <Field label="刀號"><select required disabled={disabled || !positions.length} value={tool} onChange={(event) => change({ ...draft, tool: event.target.value })}><option value="">請選擇刀號</option>{positions.map((item) => <option key={item.tool_number}>{item.tool_number}</option>)}</select></Field>
+      {position && <p className="tool-change-specs"><span>刀片  <strong>{position.insert_spec}</strong></span><span>刀柄  <strong>{position.holder_spec}</strong></span></p>}
       <div className="field">
         <span><label htmlFor={dateInputId}>日期</label></span>
         <div className="tool-change-date-control">
-          <input id={dateInputId} required disabled={disabled} type="text" inputMode="numeric" placeholder="10/20 或 1020" value={date}
+          <input id={dateInputId} required disabled={disabled} type="text" inputMode="numeric" enterKeyHint="next" placeholder="10/20 或 1020" value={date}
             onChange={(event) => change({ ...draft, date: event.target.value })}
             onBlur={(event) => change({ ...draft, date: formatToolChangeDate(event.target.value, todayDate.slice(0, 4)) })} />
           <span className="tool-change-date-picker">
@@ -1385,12 +1407,11 @@ function ToolChangeFields({ draft, change, positions, position, disabled, editin
           </span>
         </div>
       </div>
-      <Field label="時間（24 小時制）"><input required disabled={disabled} type="text" inputMode="numeric" placeholder="例如 1430" value={time}
+      <Field label="時間"><input required disabled={disabled} type="text" inputMode="numeric" enterKeyHint="next" placeholder="24小時制" value={time}
         onChange={(event) => change({ ...draft, time: event.target.value })}
         onBlur={(event) => change({ ...draft, time: formatToolChangeTime(event.target.value) })} /></Field>
-      <Field label="壽命（顆）"><input required disabled={disabled} type="number" inputMode="numeric" min="0" max="2147483647" step="1" value={pieces} onChange={(event) => change({ ...draft, pieces: event.target.value })} /></Field>
+      <Field label="壽命"><input required disabled={disabled} type="number" inputMode="numeric" enterKeyHint="next" min="0" max="2147483647" step="1" value={pieces} onChange={(event) => change({ ...draft, pieces: event.target.value })} /></Field>
     </div>
-    {position && <p className="tool-change-specs"><span>刀片規格 <strong>{position.insert_spec}</strong></span><span>刀柄規格 <strong>{position.holder_spec}</strong></span></p>}
     <div className="tool-change-choice">
       <span id={`${dateInputId}-reason`}>原因</span>
       <fieldset className="tool-change-reasons" aria-labelledby={`${dateInputId}-reason`} disabled={disabled}>{Object.entries(TOOL_CHANGE_REASONS).map(([value, label]) => <label key={value}><input type="radio" required name="tool-change-reason" checked={reason === value} onChange={() => change({ ...draft, reason: value as ToolChangeInput['reason'] })} />{value} {label}</label>)}</fieldset>
@@ -1424,7 +1445,7 @@ function ToolChangeEditModal({ record, positions, close, save }: {
     finally { setSaving(false) }
   }
   return <Modal title="編輯換刀紀錄" close={dismiss}>
-    <form onSubmit={(event) => void submit(event)} onKeyDown={preventInputEnterSubmit}>
+    <form onSubmit={(event) => void submit(event)} onKeyDown={handleToolChangeEnter}>
       <p className="option-help">{record.product_code} · {record.machine}</p>
       <ToolChangeFields draft={draft} change={setDraft} positions={available} position={position} disabled={saving} editing />
       {error && <p role="alert" className="form-error">{error}</p>}
@@ -1568,7 +1589,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
         </section>
         <section className="production-card tool-change-card tool-change-entry" aria-labelledby="tool-change-entry-heading">
           <h3 id="tool-change-entry-heading">換刀紀錄</h3>
-          <form onSubmit={(event) => void submit(event)} onKeyDown={preventInputEnterSubmit}>
+          <form onSubmit={(event) => void submit(event)} onKeyDown={handleToolChangeEnter}>
             <ToolChangeFields draft={draft} change={setDraft} positions={positions} position={position} disabled={busy} />
             <div className="tool-change-actions"><button className="button tool-entry-submit" disabled={busy || !position} type="submit"><Save />儲存</button></div>
           </form>
