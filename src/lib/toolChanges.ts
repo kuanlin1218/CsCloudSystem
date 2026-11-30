@@ -1,0 +1,33 @@
+import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeInput, type ToolPosition } from '../types'
+
+export const toolChangeCode = (value: string) => value.trim().toUpperCase()
+
+export function toolChangeNow() {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date()).split(' ')
+}
+
+export function cleanToolPosition(input: ToolPosition): ToolPosition {
+  const position = {
+    product_code: toolChangeCode(input.product_code), machine: toolChangeCode(input.machine), tool_number: toolChangeCode(input.tool_number),
+    insert_spec: input.insert_spec.trim(), holder_spec: input.holder_spec.trim(),
+  }
+  if (Object.values(position).some((value) => !value)) throw new Error('請填寫產品編號、機台、刀號、刀片及刀柄規格')
+  return position
+}
+
+export function cleanToolChange(input: ToolChangeInput): ToolChangeInput {
+  const [date, time] = toolChangeNow()
+  const { changed_on, changed_time, piece_count, change_action, reason } = input
+  const change = { tool_number: toolChangeCode(input.tool_number), changed_on, changed_time, piece_count, change_action, reason, notes: input.notes.trim() }
+  const parsedDate = new Date(`${change.changed_on}T00:00:00Z`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(change.changed_on) || !Number.isFinite(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== change.changed_on
+    || !/^([01]\d|2[0-3]):[0-5]\d$/.test(change.changed_time) || `${change.changed_on} ${change.changed_time}` > `${date} ${time}`) {
+    throw new Error('請輸入有效的換刀日期、時間，並且不晚於現在')
+  }
+  if (!Number.isInteger(change.piece_count) || change.piece_count < 0 || change.piece_count > 2147483647) throw new Error('壽命顆數須為 0 至 2,147,483,647 的整數')
+  if (!change.tool_number || !Object.hasOwn(TOOL_CHANGE_ACTIONS, change.change_action) || !Object.hasOwn(TOOL_CHANGE_REASONS, change.reason)) throw new Error('請選擇刀號、換刀方式及原因')
+  if (change.reason === 'D' && !change.notes) throw new Error('請填寫其他原因說明')
+  return change
+}

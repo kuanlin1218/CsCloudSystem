@@ -2230,6 +2230,24 @@ GitHub Summary：訂單管理支援拖曳調整順序並儲存。
 SQL：不需要執行。
 GitHub Summary：加工總覽隱藏鎖定訂單的產品圖卡。
 
+2026-11-30
+修改內容：新增電子換刀紀錄卡，獨立輸入產品編號，依產品、機台、刀號帶入刀片與刀柄規格，登記加工顆數、日期時間、換刀方式與原因，提供查詢、Excel 匯出與完整備份還原。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/toolChanges.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-tool-changes.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需執行 supabase/enable-tool-changes.sql，建立刀位設定、換刀紀錄、管理員 RPC 及備份還原支援。
+GitHub Summary：新增獨立產品編號的換刀紀錄與刀號規格帶入。
+
+2026-11-30
+修改內容：換刀卡刀位設定的刀片與刀柄規格欄可依分類從庫存刀具資料搜尋，支援空格分隔關鍵字、點選帶入品名與手動輸入。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：換刀卡的刀片與刀柄規格支援搜尋庫存刀具。
+
+2026-11-30
+修改內容：換刀歷史新增逐筆編輯及管理員確認刪除。登記換刀及編輯視窗的欄位依序為刀號、日期、時間、壽命、原因、換刀方式。
+修改檔案：src/App.tsx、src/styles.css、src/lib/repository.ts、supabase/enable-tool-change-history-edit.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需在 supabase/enable-tool-changes.sql 之後執行 supabase/enable-tool-change-history-edit.sql，新增編輯與刪除 RPC。
+GitHub Summary：新增換刀歷史編輯與刪除並調整登記欄位順序。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

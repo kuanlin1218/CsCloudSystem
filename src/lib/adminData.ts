@@ -1,5 +1,5 @@
 import { isDemoMode, supabase } from './supabase'
-import type { MachineProfile, MachineServiceInput } from '../types'
+import type { MachineProfile, MachineServiceInput, ToolChangeRow, ToolPosition } from '../types'
 
 export interface AdminProductRow {
   code: string
@@ -60,6 +60,8 @@ export interface AdminDataPayload {
   production_options: AdminOptionRow[]
   machine_profiles?: AdminMachineProfileRow[]
   machine_service_records?: AdminMachineServiceRow[]
+  tool_positions?: ToolPosition[]
+  tool_change_records?: ToolChangeRow[]
 }
 
 export interface AdminExportResult {
@@ -79,6 +81,8 @@ export interface AdminImportResult {
     production_options: number
     machine_profiles?: number
     machine_service_records?: number
+    tool_positions?: number
+    tool_change_records?: number
   }
 }
 
@@ -98,6 +102,11 @@ export async function exportAllAdminData(): Promise<Required<Pick<AdminExportRes
 
 export async function importAllAdminData(payload: AdminDataPayload): Promise<AdminImportResult['counts']> {
   const client = requireCloud()
+  if (payload.tool_positions !== undefined || payload.tool_change_records !== undefined) {
+    const { error } = await client.rpc('read_tool_changes')
+    if (error?.code === 'PGRST202') throw new Error('請先執行 enable-tool-changes.sql，再還原含換刀資料的備份。')
+    if (error) throw error
+  }
   if (payload.production_options.some((option) => option.order_position != null)) {
     const { error } = await client.from('production_options').select('order_position').limit(0)
     if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-order-sorting.sql，再還原含訂單排序的備份。')

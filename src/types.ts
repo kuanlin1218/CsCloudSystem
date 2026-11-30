@@ -1,5 +1,5 @@
 export type MovementType = 'in' | 'out'
-export type Page = 'home' | 'production-dashboard' | 'production-entry' | 'production-query' | 'production-forecast' | 'production-settings' | 'production-delete' | 'dashboard' | 'movements' | 'stocktake' | 'products' | 'scanner' | 'scanner-settings' | 'operation-log'
+export type Page = 'home' | 'production-dashboard' | 'production-entry' | 'production-query' | 'production-tool-changes' | 'production-forecast' | 'production-settings' | 'production-delete' | 'dashboard' | 'movements' | 'stocktake' | 'products' | 'scanner' | 'scanner-settings' | 'operation-log'
 
 export interface OperationLogEntry {
   id: string
@@ -116,6 +116,31 @@ export interface ProductionOrderSettings {
   order_locked?: boolean
   order_position?: number | null
 }
+
+export const TOOL_CHANGE_ACTIONS = { edge: '換一角', insert: '換一片' } as const
+export const TOOL_CHANGE_REASONS = { A: '壽命到', B: '磨耗影響尺寸', C: '崩損', D: '其他' } as const
+
+export interface ToolPosition {
+  product_code: string
+  machine: string
+  tool_number: string
+  insert_spec: string
+  holder_spec: string
+}
+
+export interface ToolChangeInput {
+  tool_number: string
+  changed_on: string
+  changed_time: string
+  piece_count: number
+  change_action: keyof typeof TOOL_CHANGE_ACTIONS
+  reason: keyof typeof TOOL_CHANGE_REASONS
+  notes: string
+}
+
+export interface ToolChangeRow extends ToolPosition, ToolChangeInput {}
+export type ToolChangeRecord = ToolChangeRow & { id: string }
+export type ToolChangeData = { positions: ToolPosition[]; records: ToolChangeRecord[] }
 
 export interface ProductionOption extends ProductionOrderSettings {
   id: string

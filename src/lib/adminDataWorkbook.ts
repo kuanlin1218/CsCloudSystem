@@ -2,10 +2,13 @@ import ExcelJS from 'exceljs'
 import { read, utils } from 'xlsx'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
+import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeRow, type ToolPosition } from '../types'
+import { cleanToolChange, cleanToolPosition } from './toolChanges'
 
 const SHEETS = {
   guide: '使用說明', products: '刀具資料', movements: '出入庫歷史', production: '加工數量', options: '管理選項',
   machineProfiles: '機台基本資料', machineService: '保養維修紀錄', qrLabels: 'QR Code 標籤',
+  toolPositions: '換刀刀位設定', toolChanges: '換刀紀錄',
 } as const
 
 type CellRow = Record<string, unknown>
@@ -148,6 +151,42 @@ async function addQrLabelSheet(workbook: ExcelJS.Workbook, products: AdminProduc
 }
 
 /* 「資料備份／還原」的「完整 Excel 與 QR Code 標籤匯出」：全程使用 ExcelJS，避免不同 Excel 套件轉換後產生損壞的篩選器定義。 */
+const toolPositionColumns = [
+  { header: '產品編號', key: 'product_code', width: 26 }, { header: '機台', key: 'machine', width: 14 },
+  { header: '刀號', key: 'tool_number', width: 12 }, { header: '刀片規格', key: 'insert_spec', width: 25 },
+  { header: '刀柄規格', key: 'holder_spec', width: 25 },
+]
+
+function addToolChangeSheet(workbook: ExcelJS.Workbook, records: ToolChangeRow[]) {
+  addDataSheet(workbook, SHEETS.toolChanges, records.map((record) => ({
+    ...record, changed_time: record.changed_time.slice(0, 5), change_action: TOOL_CHANGE_ACTIONS[record.change_action],
+    reason: `${record.reason} ${TOOL_CHANGE_REASONS[record.reason]}`,
+  })), [...toolPositionColumns,
+    { header: '日期', key: 'changed_on', width: 14 }, { header: '時間', key: 'changed_time', width: 12 },
+    { header: '壽命（顆）', key: 'piece_count', width: 15 }, { header: '換刀方式', key: 'change_action', width: 14 },
+    { header: '原因', key: 'reason', width: 20 }, { header: '說明', key: 'notes', width: 35 },
+  ])
+}
+
+async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string) {
+  const finalWorkbook = await workbook.xlsx.writeBuffer()
+  const downloadUrl = URL.createObjectURL(new Blob([finalWorkbook], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  const link = document.createElement('a')
+  link.href = downloadUrl
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
+}
+
+export async function downloadToolChangeWorkbook(records: ToolChangeRow[], product: string, machine: string) {
+  const workbook = new ExcelJS.Workbook()
+  addToolChangeSheet(workbook, records)
+  const code = `${product}_${machine}`.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').slice(0, 120)
+  await downloadWorkbook(workbook, `${code}_換刀紀錄.xlsx`)
+}
+
 export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedAt: string) {
   const workbook = new ExcelJS.Workbook()
   workbook.creator = '詮栩 CNC 雲端系統'
@@ -247,22 +286,23 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     { header: '停機分鐘', key: 'downtime', width: 14 },
   ])
 
+  if (payload.tool_positions) addDataSheet(workbook, SHEETS.toolPositions, payload.tool_positions.map((item) => ({ ...item })), toolPositionColumns)
+  if (payload.tool_change_records) addToolChangeSheet(workbook, payload.tool_change_records)
   await addQrLabelSheet(workbook, payload.products)
-  const finalWorkbook = await workbook.xlsx.writeBuffer()
-  const downloadUrl = URL.createObjectURL(new Blob([finalWorkbook], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
-  const link = document.createElement('a')
   const day = new Date().toLocaleDateString('sv-SE')
-  link.href = downloadUrl
-  link.download = `詮栩CNC完整備份_${day}.xlsx`
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
+  await downloadWorkbook(workbook, `詮栩CNC完整備份_${day}.xlsx`)
 }
 
 export interface WorkbookPreview {
   payload: AdminDataPayload
-  summary: { products: number; movements: number; productionRecords: number; options: number; machineProfiles: number; machineServiceRecords: number }
+  summary: { products: number; movements: number; productionRecords: number; options: number; machineProfiles: number; machineServiceRecords: number; toolPositions?: number; toolChanges?: number }
+}
+
+function parseToolPosition(row: CellRow): ToolPosition {
+  return cleanToolPosition({
+    product_code: text(row['產品編號']), machine: text(row['機台']), tool_number: text(row['刀號']),
+    insert_spec: text(row['刀片規格']), holder_spec: text(row['刀柄規格']),
+  })
 }
 
 export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
@@ -274,6 +314,8 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   let options: AdminOptionRow[] = []
   let machineProfiles: AdminMachineProfileRow[] = []
   let machineService: AdminMachineServiceRow[] = []
+  let toolPositions: ToolPosition[] | undefined
+  let toolChanges: ToolChangeRow[] | undefined
 
   try {
     products = rows(workbook, SHEETS.products).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
@@ -379,6 +421,37 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
     } catch (error) { errors.push(error instanceof Error ? error.message : '保養維修紀錄格式錯誤') }
   }
 
+  if (workbook.Sheets[SHEETS.toolPositions]) {
+    try {
+      const seen = new Set<string>()
+      toolPositions = rows(workbook, SHEETS.toolPositions).filter((row) => Object.values(row).some(text)).map((row, index) => {
+        const item = parseToolPosition(row)
+        const key = JSON.stringify([item.product_code, item.machine, item.tool_number])
+        if (seen.has(key)) throw new Error(`換刀刀位設定第 ${index + 2} 列重複`)
+        seen.add(key)
+        return item
+      })
+    } catch (error) { errors.push(`換刀刀位設定：${error instanceof Error ? error.message : '格式錯誤'}`) }
+  }
+  if (workbook.Sheets[SHEETS.toolChanges]) {
+    try {
+      toolChanges = rows(workbook, SHEETS.toolChanges).filter((row) => Object.values(row).some(text)).map((row, index) => {
+        try {
+          const position = parseToolPosition(row)
+          if (!text(row['壽命（顆）'])) throw new Error('請填寫壽命顆數')
+          const reason = text(row['原因']).match(/^([A-D])(?:\s|$)/)?.[1]
+          const action = Object.entries(TOOL_CHANGE_ACTIONS).find(([, label]) => label === text(row['換刀方式']))?.[0]
+          const time = text(row['時間']).match(/^(\d{1,2}):(\d{2})(?::00)?$/)
+          return { ...position, ...cleanToolChange({ tool_number: position.tool_number,
+            changed_on: localDate(row['日期'], '換刀日期', index + 2)!, changed_time: time ? `${time[1].padStart(2, '0')}:${time[2]}` : '',
+            piece_count: number(row['壽命（顆）'], '壽命（顆）', index + 2, true), change_action: action as ToolChangeRow['change_action'],
+            reason: reason as ToolChangeRow['reason'], notes: text(row['說明']),
+          }) }
+        } catch (error) { throw new Error(`第 ${index + 2} 列 ${error instanceof Error ? error.message : '格式錯誤'}`) }
+      })
+    } catch (error) { errors.push(`換刀紀錄：${error instanceof Error ? error.message : '格式錯誤'}`) }
+  }
+
   if (!errors.length) {
     const productCodes = new Set(products.map((p) => p.code))
     const missing = movements.find((m) => !productCodes.has(m.product_code))
@@ -386,9 +459,11 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   }
   if (errors.length) throw new Error(errors.slice(0, 5).join('；'))
 
-  const payload = { products, movements, production_records: productionRecords, production_options: options, machine_profiles: machineProfiles, machine_service_records: machineService }
+  const payload = { products, movements, production_records: productionRecords, production_options: options, machine_profiles: machineProfiles, machine_service_records: machineService,
+    tool_positions: toolPositions, tool_change_records: toolChanges }
   return { payload, summary: {
     products: products.length, movements: movements.length, productionRecords: productionRecords.length, options: options.length,
     machineProfiles: machineProfiles.length, machineServiceRecords: machineService.length,
+    toolPositions: toolPositions?.length, toolChanges: toolChanges?.length,
   } }
 }

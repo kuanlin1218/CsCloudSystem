@@ -2,7 +2,8 @@ import { dataStorage, isLocalDataMode, supabase } from './supabase'
 import { composeProductName, today, todayInTaipei } from './format'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord, type StocktakeInput } from '../types'
 import { requireAuthenticatedUserId } from './auth'
-import type { MachineProfile, MachineServiceInput, MachineServiceRecord, OperationLogEntry } from '../types'
+import type { MachineProfile, MachineServiceInput, MachineServiceRecord, OperationLogEntry, ToolChangeData, ToolChangeInput, ToolChangeRecord, ToolPosition } from '../types'
+import { cleanToolChange, cleanToolPosition, toolChangeCode } from './toolChanges'
 
 type StoredOperationLogEntry = Omit<OperationLogEntry, 'id'> & { id: number }
 
@@ -307,6 +308,80 @@ export async function saveMachineServiceRecord(machineId: string, input: Machine
   const { data, error } = await supabase!.rpc('save_machine_service_record', { p_machine_id: machineId, p_record_id: recordId, p_record: input })
   if (error) throw error
   return data as MachineServiceRecord
+}
+
+const TOOL_CHANGES_KEY = 'cnc-tool-changes-v1'
+const readLocalToolChanges = () => readLocal<ToolChangeData>(TOOL_CHANGES_KEY, { positions: [], records: [] })
+
+export async function loadToolChanges(): Promise<ToolChangeData> {
+  if (isLocalDataMode) return readLocalToolChanges()
+  const { data, error } = await supabase!.rpc('read_tool_changes')
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-changes.sql，再使用換刀紀錄。')
+  if (error) throw error
+  return data as ToolChangeData
+}
+
+export async function saveToolPosition(input: ToolPosition, editing: boolean): Promise<ToolPosition> {
+  const position = cleanToolPosition(input)
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    if (!readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions).some((option) => option.option_type === 'machine' && toolChangeCode(option.value) === position.machine)) throw new Error('找不到這台機台')
+    const remaining = data.positions.filter((item) => item.product_code !== position.product_code || item.machine !== position.machine || item.tool_number !== position.tool_number)
+    if ((remaining.length < data.positions.length) !== editing) throw new Error('刀位設定已變更，請重新載入後再操作')
+    writeLocal(TOOL_CHANGES_KEY, { ...data, positions: [...remaining, position] })
+    return position
+  }
+  const { data, error } = await supabase!.rpc('save_tool_position', { p_position: position, p_editing: editing })
+  if (error?.code === '23505') throw new Error('刀位已存在，請重新載入後再編輯')
+  if (error) throw error
+  return data as ToolPosition
+}
+
+export async function saveToolChange(changeId: string, position: ToolPosition, input: ToolChangeInput): Promise<ToolChangeRecord> {
+  const change = cleanToolChange(input)
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    const existing = data.records.find((record) => record.id === changeId)
+    if (existing) return existing
+    const current = data.positions.find((item) => item.product_code === position.product_code && item.machine === position.machine && item.tool_number === position.tool_number && item.tool_number === change.tool_number)
+    if (!current || current.insert_spec !== position.insert_spec || current.holder_spec !== position.holder_spec) throw new Error('刀位規格已變更，請重新載入後再登記')
+    const saved = { ...current, ...change, id: changeId }
+    writeLocal(TOOL_CHANGES_KEY, { ...data, records: [...data.records, saved] })
+    return saved
+  }
+  const { data, error } = await supabase!.rpc('save_tool_change', { p_id: changeId, p_position: position, p_change: change })
+  if (error) throw error
+  return { ...data, changed_time: data.changed_time.slice(0, 5) } as ToolChangeRecord
+}
+
+export async function updateToolChange(id: string, input: ToolChangeInput): Promise<ToolChangeRecord> {
+  const change = cleanToolChange(input)
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    const record = data.records.find((item) => item.id === id)
+    if (!record) throw new Error('換刀紀錄已不存在，請重新載入')
+    const position = change.tool_number === record.tool_number ? record : data.positions.find((item) =>
+      item.product_code === record.product_code && item.machine === record.machine && item.tool_number === change.tool_number)
+    if (!position) throw new Error('找不到這個刀位，請重新載入')
+    const saved = { ...record, ...change, insert_spec: position.insert_spec, holder_spec: position.holder_spec }
+    writeLocal(TOOL_CHANGES_KEY, { ...data, records: data.records.map((item) => item.id === id ? saved : item) })
+    return saved
+  }
+  const { data, error } = await supabase!.rpc('update_tool_change', { p_id: id, p_change: change })
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-change-history-edit.sql，再編輯換刀紀錄。')
+  if (error) throw error
+  return { ...data, changed_time: data.changed_time.slice(0, 5) } as ToolChangeRecord
+}
+
+export async function deleteToolChange(id: string): Promise<void> {
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    writeLocal(TOOL_CHANGES_KEY, { ...data, records: data.records.filter((record) => record.id !== id) })
+    return
+  }
+  const { error } = await supabase!.rpc('delete_tool_change', { p_id: id })
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-change-history-edit.sql，再刪除換刀紀錄。')
+  if (error) throw error
 }
 
 export async function setProductionOrderLocked(orderId: string, locked: boolean): Promise<void> {

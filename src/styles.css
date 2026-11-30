@@ -4845,6 +4845,131 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 } /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 沒有產品或加工紀錄的提示內的圖示 → 結束此區設定 */
 
 /* 加工管理系統｜管理產品編號與管理機台卡片排列區 */
+.tool-changes-page { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 換刀卡各區排列 */
+  display: grid; /* 產品範圍、刀位、登記及紀錄依序排列 */
+  gap: 12px; /* 換刀卡各區間距 */
+}
+
+.tool-change-card { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 換刀卡各區外框 */
+  min-width: 0; /* 原生日期欄和長規格不將卡片撐破 */
+}
+
+.tool-change-card h3 { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀位設定、登記換刀、歷史紀錄標題 */
+  margin: 0 0 8px; /* 與下方欄位留出間距 */
+}
+
+.tool-change-card-head { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 小標題和操作按鈕 */
+  display: flex; /* 標題與按鈕並排 */
+  align-items: center; /* 對齊標題與圖示 */
+  justify-content: space-between; /* 兩端對齊 */
+  flex-wrap: wrap; /* 窄螢幕可換列 */
+  gap: 8px; /* 小標題與按鈕間距 */
+  margin-bottom: 8px; /* 與下方欄位的距離 */
+}
+
+.tool-change-actions { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 表單下方的儲存及取消 */
+  display: flex; /* 讓表單按鈕並排 */
+  justify-content: flex-end; /* 讓表單按鈕靠右 */
+  flex-wrap: wrap; /* 窄螢幕可換列 */
+  gap: 8px; /* 儲存與取消按鈕之間的間距 */
+  margin: 8px 0 0; /* 與上方表單分隔 */
+}
+
+.tool-change-action { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 設定刀號、編輯、下載與重載 */
+  border-color: #405f65; /* 共用換刀卡次要按鈕邊框 */
+  color: #b9e7df; /* 共用換刀卡次要按鈕文字 */
+  background: #172628; /* 共用換刀卡次要按鈕底色 */
+  justify-self: start; /* 重新載入按鈕不占滿整列 */
+}
+
+.tool-change-fields { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 產品、刀位、換刀及篩選輸入欄 */
+  display: grid; /* 窄螢幕減少並排欄位 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); /* 欄寬依卡片空間伸縮 */
+  gap: 8px; /* 輸入欄間距 */
+}
+
+.tool-change-fields .field { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 每個輸入欄位 */
+  min-width: 0; /* 原生選單和日期可縮到欄位寬度 */
+  margin: 0; /* 欄位間距由格線設定 */
+}
+
+.tool-change-fields .field > :is(input, select) { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 文字、日期、時間及下拉選單 */
+  width: 100%; /* 原生欄位使用整欄寬度 */
+  min-width: 0; /* 不依 iOS 日期與時間預設寬度撐開 */
+}
+
+.tool-spec-field .editable-combo-menu button span { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀片及刀柄搜尋結果的編號、品名與廠牌 */
+  white-space: normal; /* 多欄資訊在窄螢幕換行顯示 */
+  overflow-wrap: anywhere; /* 避免沒有空格的長規格被截斷 */
+}
+
+.tool-change-reasons { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 換刀方式及 A 到 D 原因 */
+  display: flex; /* 單選選項依可用空間排列 */
+  flex-wrap: wrap; /* 手機可分多列 */
+  gap: 4px 14px; /* 選項之間的距離 */
+  margin: 8px 0; /* 與欄位及按鈕分隔 */
+  min-width: 0; /* 選項文字可以在窄螢幕換行 */
+  padding: 4px 8px; /* 選項周圍留白 */
+  border: 1px solid #3b5056; /* 分隔換刀方式與原因 */
+  border-radius: 6px; /* 群組外框圓角 */
+}
+
+.tool-change-reasons > label { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 換刀理由的可點選區 */
+  display: flex; /* 單選按鈕與標籤並排 */
+  align-items: center; /* 單選按鈕垂直置中 */
+  gap: 5px; /* 單選按鈕與理由文字間距 */
+  min-height: 36px; /* 讓手機容易點選 */
+}
+
+.tool-position-list { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 已設定的刀位與歷史紀錄列表 */
+  display: grid; /* 每筆紀錄獨立一列 */
+  gap: 6px; /* 紀錄間距 */
+  list-style: none; /* 已有刀號可辨識每筆紀錄 */
+  padding: 0; /* 清單的左側對齊欄位 */
+  margin: 8px 0 0; /* 與上方篩選及操作分隔 */
+}
+
+.tool-position-list > li { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀位或歷史紀錄的單筆內容 */
+  display: flex; /* 刀位資料和編輯按鈕分列左右 */
+  align-items: center; /* 右側編輯按鈕置中 */
+  justify-content: space-between; /* 右側編輯按鈕靠邊 */
+  gap: 8px; /* 避免資料太靠近操作區 */
+  padding: 8px; /* 圖卡文字留白 */
+  background: #101619; /* 單筆紀錄與外卡色差 */
+  border-radius: 6px; /* 單筆紀錄的圓角 */
+  overflow-wrap: anywhere; /* 長刀片或刀柄規格可斷行閱讀 */
+}
+
+.tool-change-history-list > li { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄的明細與操作區 */
+  flex-wrap: wrap; /* 窄螢幕讓按鈕移到明細下方 */
+}
+
+.tool-change-history-actions { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄的「編輯」及「刪除」按鈕區 */
+  display: flex; /* 編輯及刪除並排 */
+  flex-wrap: wrap; /* 空間不足時按鈕可換行 */
+  gap: 6px; /* 兩個按鈕的間距 */
+  margin-inline-start: auto; /* 讓按鈕在單筆紀錄右側對齊 */
+}
+
+.tool-change-history-delete { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄的「刪除」按鈕 */
+  border-color: #814953; /* 刪除按鈕邊框 */
+  color: #ffc2ca; /* 刪除按鈕文字及圖示 */
+  background: #371e24; /* 刪除按鈕底色 */
+}
+
+.tool-position-list span, .tool-change-specs > span { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀片、刀柄與日期明細 */
+  display: block; /* 每組規格或日期明細單獨一行 */
+  color: #aec2c8; /* 次要資料文字顏色 */
+}
+
+.tool-change-specs { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 選刀號後自動帶出的規格 */
+  margin: 8px 0; /* 與日期欄和換刀方式分隔 */
+  padding: 8px; /* 刀片及刀柄文字內距 */
+  border-left: 3px solid #51b9a9; /* 標出自動帶入的資料 */
+  background: #122524; /* 規格摘要底色 */
+  overflow-wrap: anywhere; /* 長規格可在手機上換行 */
+}
+
 .production-settings-grid { /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號與管理機台卡片排列區 → 選取此元件 */
   display: grid; /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號與管理機台卡片排列區 → 顯示與排版方式 */
   grid-template-columns: 1fr 1fr; /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號與管理機台卡片排列區 → 網格欄的數量及寬度 */
