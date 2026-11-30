@@ -2416,6 +2416,42 @@ GitHub Summary：壽命分析平均值四捨五入至整數顆。
 SQL：不需要執行。
 GitHub Summary：壽命分析依機台、刀號與刀片規格分開計算。
 
+2026-11-30
+修改內容：換刀壽命分析採用黑底藍色配色，以刀片規格為主標題，機台與刀號縮為小字。實際與預設長條重疊並在長條上標示顆數。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析採黑底藍色重疊長條並突出刀片規格。
+
+2026-11-30
+修改內容：簡化壽命分析卡片邊框與配色，長條上的數值統一靠左對齊，差值靠右。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：簡化壽命分析卡片與數值排列。
+
+2026-11-30
+修改內容：壽命分析改為黑底紫色預設、薄荷綠實際平均，加入預設終點線。實際平均減預設的差值用綠色正號與紅色負號顯示。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：調整壽命分析配色及紅綠差值提示。
+
+2026-11-30
+修改內容：壽命分析改為以零為中心的紅綠正負差值圖，依差距排序並保留實際與預設顆數。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析改用正負差值圖。
+
+2026-11-30
+修改內容：壽命分析預設壽命與實際平均並排，差值維持右側並以紅綠正負數顯示。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析左預設右實際並保留差值數字。
+
+2026-11-30
+修改內容：壽命分析長條圖以中央 0 為起點，預設壽命向左、實際平均向右，差值保留在原位。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析以中央零線比較預設壽命與實際平均。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

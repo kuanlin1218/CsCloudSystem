@@ -1474,28 +1474,47 @@ function ToolChangeEditModal({ record, positions, close, save }: {
 const toolLifeDifference = new Intl.NumberFormat('zh-TW', { signDisplay: 'exceptZero' })
 
 function ToolLifeAnalysis({ data, productCode }: { data: ToolChangeData; productCode: string }) {
-  const groups = useMemo(() => summarizeToolLife(data, productCode), [data, productCode])
-  const scale = groups.reduce((max, group) => Math.max(max, group.average, group.defaultLife ?? 0), 1)
+  const groups = useMemo(() => summarizeToolLife(data, productCode)
+    .map((group) => ({ ...group, difference: group.defaultLife == null ? null : group.average - group.defaultLife }))
+    .sort((a, b) => (b.difference == null ? -1 : Math.abs(b.difference)) - (a.difference == null ? -1 : Math.abs(a.difference))),
+  [data, productCode])
+
+  const chartMax = groups.reduce((max, group) => Math.max(max, group.defaultLife ?? 0, group.average), 1)
 
   return <section className="production-card tool-change-card tool-life-analysis" aria-labelledby="tool-life-analysis-heading">
     <h3 id="tool-life-analysis-heading">壽命分析</h3>
-    <p className="tool-life-scope">{productCode} · 依機台、刀號及刀片規格分組 · 單位：顆</p>
-    {groups.length === 0 ? <p className="tool-life-empty">這個產品尚無換刀紀錄可分析。</p> : <ul className="tool-life-groups">
-      {groups.map(({ key, machine, tool, insert, average, count, defaultLife }) => <li key={key} className="tool-life-group">
-        <h4>{machine} · {tool} · {insert} <small>{formatNumber(count)} 筆紀錄</small></h4>
-        <div className="tool-life-series">
-          <span>平均實際壽命</span><strong>{formatNumber(average)} 顆</strong>
-          <div aria-hidden="true" className="tool-life-track"><div className="tool-life-actual" style={{ width: `${average / scale * 100}%` }} /></div>
-        </div>
-        {defaultLife == null ? <p className="tool-life-empty">此刀位與刀片規格無對應的預設壽命</p> : (
-          <div className="tool-life-series">
-            <span>預設壽命</span><strong>{formatNumber(defaultLife)} 顆</strong>
-            <div aria-hidden="true" className="tool-life-track"><div className="tool-life-default" style={{ width: `${defaultLife / scale * 100}%` }} /></div>
-            <small>平均與預設相差 {toolLifeDifference.format(average - defaultLife)} 顆</small>
+    <p className="tool-life-scope">{productCode} · 依機台、刀號及刀片規格分組</p>
+    {groups.length === 0 ? <p className="tool-life-empty">這個產品尚無換刀紀錄可分析。</p> : <>
+      <ul className="tool-life-groups">
+        {groups.map(({ key, machine, tool, insert, average, count, defaultLife, difference }) => <li key={key} className="tool-life-group">
+          <div>
+            <h4>{insert}</h4>
+            <p className="tool-life-group-meta">{machine} · {tool} · {formatNumber(count)} 筆紀錄</p>
           </div>
-        )}
-      </li>)}
-    </ul>}
+          <div>
+            <dl className="tool-life-values">
+              <div><dt>預設壽命</dt><dd>{defaultLife == null ? '未設定' : `${formatNumber(defaultLife)} 顆`}</dd></div>
+              <div><dt>實際平均</dt><dd>{formatNumber(average)} 顆</dd></div>
+            </dl>
+            <div className="tool-life-chart" aria-hidden="true">
+              <div className="tool-life-track">
+                {defaultLife != null && <span className="tool-life-bar-preset" style={{ width: `${defaultLife / chartMax * 100}%` }} />}
+              </div>
+              <div className="tool-life-track">
+                <span className="tool-life-bar-average" style={{ width: `${average / chartMax * 100}%` }} />
+              </div>
+              <span className="tool-life-chart-zero">0</span>
+            </div>
+          </div>
+          <dl className="tool-life-comparison">
+            <dt>差值</dt>
+            <dd className="tool-life-difference" data-difference={difference == null ? undefined : Math.sign(difference)}>
+              {difference == null ? '—' : `${toolLifeDifference.format(difference)} 顆`}
+            </dd>
+          </dl>
+        </li>)}
+      </ul>
+    </>}
   </section>
 }
 
