@@ -4187,6 +4187,35 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   color: #ffc23a; /* 已鎖定狀態用黃色標示 */
 }
 
+.option-list-item.production-order-sort-row { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 可拖曳的訂單列 */
+  display: grid; /* 左邊是把手，中間是編號，右邊是原有操作 */
+  grid-template-columns: auto minmax(0, 1fr) auto; /* 讓手機上的編號縮短時仍留得到操作按鈕 */
+  gap: 5px; /* 把手、訂單編號和操作區的間距 */
+  padding-left: 5px; /* 把手靠左，保留產品編號空間 */
+}
+
+.option-list-item .production-order-drag-handle { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 列左側的拖曳把手 */
+  cursor: grab; /* 滑鼠游標顯示可抓取 */
+  touch-action: none; /* 從把手開始的手勢用來排序，其餘區域仍能捲動 */
+  user-select: none; /* 拖曳把手時避免選取文字 */
+}
+
+.option-list-item[data-order-dragging] { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 正在拖曳的列 */
+  opacity: .6; /* 降低原位置亮度以辨識拖曳中的訂單 */
+}
+
+.option-list-item[data-order-dragging] .production-order-drag-handle { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 已抓住的拖曳把手 */
+  cursor: grabbing; /* 滑鼠游標顯示已抓住 */
+}
+
+.option-list-item[data-order-drop="before"] { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 放開後會插入的上緣 */
+  box-shadow: inset 0 3px #ffc23a; /* 指示插入到這筆訂單之前 */
+}
+
+.option-list-item[data-order-drop="after"] { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 清單最後一筆的下緣 */
+  box-shadow: inset 0 -3px #ffc23a; /* 指示插入到整份清單的最後 */
+}
+
 .option-list-actions .production-order-lock-button:hover { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 清單的鎖定與解鎖按鈕 */
   color: #ffc23a; /* 滑鼠移入時的鎖頭圖示顏色 */
   background: rgba(255,194,58,.09); /* 滑鼠移入時的按鈕底色 */

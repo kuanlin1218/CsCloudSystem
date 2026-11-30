@@ -47,6 +47,7 @@ export interface AdminOptionRow {
   due_date?: string | null
   completed_on?: string | null
   order_locked?: boolean
+  order_position?: number | null
 }
 
 export type AdminMachineProfileRow = MachineProfile & { machine_code: string; machine_active: boolean }
@@ -97,6 +98,11 @@ export async function exportAllAdminData(): Promise<Required<Pick<AdminExportRes
 
 export async function importAllAdminData(payload: AdminDataPayload): Promise<AdminImportResult['counts']> {
   const client = requireCloud()
+  if (payload.production_options.some((option) => option.order_position != null)) {
+    const { error } = await client.from('production_options').select('order_position').limit(0)
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-order-sorting.sql，再還原含訂單排序的備份。')
+    if (error) throw error
+  }
   if (payload.production_options.some((option) => option.order_locked)) {
     const { error } = await client.from('production_options').select('order_locked').limit(0)
     if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-order-lock.sql，再還原含鎖定訂單的備份。')

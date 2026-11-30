@@ -321,6 +321,21 @@ export async function setProductionOrderLocked(orderId: string, locked: boolean)
   if (error) throw error
 }
 
+export async function saveProductionOrderSequence(orderIds: string[]): Promise<void> {
+  if (isLocalDataMode) {
+    const options = readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions)
+    const positions = new Map(orderIds.map((id, index) => [id, index + 1]))
+    const orders = options.filter((option) => option.option_type === 'product')
+    if (positions.size !== orderIds.length || positions.size !== orders.length || orders.some((order) => !positions.has(order.id))) {
+      throw new Error('訂單清單已變更，請重新開啟後再排序')
+    }
+    writeLocal(PRODUCTION_OPTION_KEY, options.map((option) => option.option_type === 'product' ? { ...option, order_position: positions.get(option.id) } : option))
+    return
+  }
+  const { error } = await supabase!.rpc('save_production_order_sequence', { p_order_ids: orderIds })
+  if (error) throw error
+}
+
 export async function updateProductionOrder(currentValue: string, nextValue: string, settings: Pick<ProductionOption, 'order_quantity' | 'due_date'>): Promise<void> {
   const current = currentValue.trim().toUpperCase()
   const next = nextValue.trim().toUpperCase()

@@ -2218,6 +2218,12 @@ GitHub Summary：加工數量查詢只列出最新加工日有紀錄的產品。
 SQL：需執行 supabase/enable-production-order-lock.sql，新增訂單鎖定欄位、切換 RPC 及備份還原支援。
 GitHub Summary：新增訂單鎖定，並在加工登記與查詢選單隱藏鎖定訂單。
 
+2026-11-30
+修改內容：訂單管理可用把手拖曳調整順序，並自動儲存到雲端或本機測試資料。原本沿用訂單順序的選單會同步，完整 Excel 備份也保留順序。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-production-order-sorting.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需執行 supabase/enable-production-order-sorting.sql，新增訂單順序欄位、排序 RPC 及備份還原支援。
+GitHub Summary：訂單管理支援拖曳調整順序並儲存。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

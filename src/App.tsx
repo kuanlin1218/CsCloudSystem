@@ -4,7 +4,7 @@ import {
   ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUpFromLine, Boxes, CalendarDays, ChevronDown, ChevronUp,
   Calculator, Camera, Clock3, ClipboardCheck, ClipboardList, Database, Download, History, Home, LayoutGrid,
   FileSpreadsheet, FileUp, FlaskConical, ListPlus, LockKeyhole, LogOut, Menu, Pencil, Plus, QrCode, RefreshCw, Save, Search, ShieldCheck, Trash2, Triangle, UserRound, WandSparkles, Wrench, X,
-  Barcode,ScanBarcode,ScanLine,Factory,LayoutDashboard,Layers,DatabaseBackup,Combine,ChartColumnBig,CalendarClock,LaptopMinimal,LockKeyholeOpen
+  Barcode,ScanBarcode,ScanLine,Factory,LayoutDashboard,Layers,DatabaseBackup,Combine,ChartColumnBig,CalendarClock,LaptopMinimal,LockKeyholeOpen,GripVertical
 } from 'lucide-react'
 import { dataStorage, isDemoMode, isLocalDataMode, isTestMode, supabase, TEST_MODE_KEY } from './lib/supabase'
 import { isOwnerUser, OWNER_EMAIL, OWNER_USERNAME, registerOwnerPasskey, signInWithPasskey, supportsPasskeys, verifyOwnerPassword } from './lib/auth'
@@ -15,7 +15,7 @@ import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
-import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
+import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -545,7 +545,8 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const productionOrders = useMemo(() => productionOptions.filter((option) => option.option_type === 'product'), [productionOptions])
   const lockedProductionOrderCodes = useMemo(() => new Set(productionOrders.filter((order) => order.order_locked).map((order) => productionOrderKey(order.value))), [productionOrders])
   const productionOrderListCodes = useMemo(() => [...productionOrders]
-    .sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0) || a.value.localeCompare(b.value, 'zh-TW'))
+    .sort((a, b) => (a.order_position ?? Infinity) - (b.order_position ?? Infinity)
+      || (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0) || a.value.localeCompare(b.value, 'zh-TW'))
     .map((order) => order.value), [productionOrders])
   const productionQueryProductCodes = useMemo(() => {
     const historyCodes = [...new Set(productionRecords.map((record) => record.product_code).filter(Boolean))].sort()
@@ -700,6 +701,9 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
       } : undefined} changeOrderLock={async (id, locked) => {
         await setProductionOrderLocked(id, locked)
         await afterSave(locked ? '訂單已鎖定' : '訂單已解鎖')
+      }} saveOrderSequence={async (ids) => {
+        await saveProductionOrderSequence(ids)
+        await afterSave('訂單順序已更新')
       }} />}
       {!guestMode && !isTestMode && adminDataModal && <AdminDataModal close={() => setAdminDataModal(false)} afterImport={async () => {
         await refresh(); setToast('Excel 資料已完整匯入')
@@ -754,7 +758,7 @@ const operationFields: Record<string, string> = {
   purchased_at: '購入日期', notes: '備註', movement_type: '出入庫類型', quantity: '數量', movement_date: '出入庫日期',
   stock_after: '庫存餘額', work_date: '加工日期', product_code: '產品編號', machine: '機台', hours: '小時', minutes: '分鐘',
   option_type: '選項類型', value: '選項', products: '刀具', movements: '出入庫紀錄', production_records: '加工紀錄', production_options: '加工選項',
-  order_quantity: '訂單數量', due_date: '交期', completed_on: '完工日期', order_locked: '訂單鎖定',
+  order_quantity: '訂單數量', due_date: '交期', completed_on: '完工日期', order_locked: '訂單鎖定', order_position: '訂單排序',
   machine_active: '機台使用中', model: '型號', serial_number: '出廠序號', purchased_on: '購入日期', started_on: '啟用日期',
   service_date: '保養維修日期', service_type: '類型', description: '處理內容', technician: '處理人員或廠商', cost: '費用', downtime_minutes: '停機分鐘',
   machine_profiles: '機台基本資料', machine_service_records: '保養維修紀錄',
@@ -1643,7 +1647,16 @@ function ProductionOrderFields({ productInput, draft, setDraft }: { productInput
   </div>
 }
 
-function ProductionOptionModal({ type, values, orders, machines, close, save, remove, updateOrder, changeOrderLock, onMachineSaved }: { type: ProductionOptionType; values: string[]; orders: ProductionOption[]; machines: ProductionOption[]; close: () => void; save: (value: string, settings?: OrderSettings) => Promise<void>; remove: (value: string) => Promise<void>; updateOrder?: (currentValue: string, nextValue: string, settings: OrderSettings) => Promise<void>; changeOrderLock: (id: string, locked: boolean) => Promise<void>; onMachineSaved: () => Promise<void> }) {
+function productionOrderDropGap(list: HTMLElement, y: number) {
+  const rows = Array.from(list.children)
+  const gap = rows.findIndex((row) => {
+    const { top, height } = row.getBoundingClientRect()
+    return y < top + height / 2
+  })
+  return gap < 0 ? rows.length : gap
+}
+
+function ProductionOptionModal({ type, values, orders, machines, close, save, remove, updateOrder, changeOrderLock, saveOrderSequence, onMachineSaved }: { type: ProductionOptionType; values: string[]; orders: ProductionOption[]; machines: ProductionOption[]; close: () => void; save: (value: string, settings?: OrderSettings) => Promise<void>; remove: (value: string) => Promise<void>; updateOrder?: (currentValue: string, nextValue: string, settings: OrderSettings) => Promise<void>; changeOrderLock: (id: string, locked: boolean) => Promise<void>; saveOrderSequence: (ids: string[]) => Promise<void>; onMachineSaved: () => Promise<void> }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -1655,12 +1668,89 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
   const [changingLock, setChangingLock] = useState('')
   const [editSettings, setEditSettings] = useState<OrderSettingsDraft>(emptyOrderSettings)
   const [updating, setUpdating] = useState(false)
+  const [savingSequence, setSavingSequence] = useState(false)
+  const [draggedOrder, setDraggedOrder] = useState('')
+  const [dropGap, setDropGap] = useState<number | null>(null)
+  const orderList = useRef<HTMLDivElement>(null)
+  const orderDrag = useRef<{ item: string; pointerId: number; startY: number; y: number; moved: boolean; scrollBox: HTMLElement } | null>(null)
   const [machineView, setMachineView] = useState<{ id: string; mode: 'profile' | 'service' } | null>(null)
   const selectedMachine = machines.find((machine) => machine.id === machineView?.id)
   const label = type === 'product' ? '訂單' : '機台'
+  const sorting = Boolean(draggedOrder) || savingSequence
+  const orderControlsBusy = saving || Boolean(removing) || updating || Boolean(editing) || Boolean(changingLock)
+
+  useEffect(() => {
+    if (!draggedOrder) return
+    let frame: number
+    const scrollWhileDragging = () => {
+      const drag = orderDrag.current
+      const list = orderList.current
+      if (!drag || !list) return
+      const { top, bottom } = drag.scrollBox.getBoundingClientRect()
+      // 把手靠近清單或手機整個視窗的上下緣時捲動，讓較遠的訂單也能移到。
+      const step = drag.y < top + 36 ? -7 : drag.y > bottom - 36 ? 7 : 0
+      const lastScroll = drag.scrollBox.scrollTop
+      if (step) drag.scrollBox.scrollTop += step
+      if (drag.scrollBox.scrollTop !== lastScroll) setDropGap(productionOrderDropGap(list, drag.y))
+      frame = requestAnimationFrame(scrollWhileDragging)
+    }
+    frame = requestAnimationFrame(scrollWhileDragging)
+    return () => cancelAnimationFrame(frame)
+  }, [draggedOrder])
+
+  const moveOrder = async (item: string, gap: number) => {
+    const from = values.indexOf(item)
+    if (savingSequence || from < 0 || gap < 0 || gap > values.length || gap === from || gap === from + 1) return
+    const sequence = [...values]
+    sequence.splice(from, 1)
+    sequence.splice(gap > from ? gap - 1 : gap, 0, item)
+    const idsByCode = new Map(orders.map((order) => [order.value, order.id]))
+    const ids = sequence.map((code) => idsByCode.get(code) ?? '')
+    if (ids.includes('')) { setError('訂單清單已變更，請重新開啟後再排序'); return }
+    setError(''); setSavingSequence(true)
+    try { await saveOrderSequence(ids) }
+    catch (sortError) { setError(messageFor(sortError)) }
+    finally { setSavingSequence(false) }
+  }
+
+  const startOrderDrag = (event: ReactPointerEvent<HTMLButtonElement>, item: string) => {
+    const list = orderList.current
+    if (event.button !== 0 || !event.isPrimary || !list || orderDrag.current) return
+    const scrollBox = list.scrollHeight > list.clientHeight ? list : list.closest<HTMLElement>('.modal') ?? list
+    event.currentTarget.setPointerCapture(event.pointerId)
+    orderDrag.current = { item, pointerId: event.pointerId, startY: event.clientY, y: event.clientY, moved: false, scrollBox }
+  }
+
+  const updateOrderDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = orderDrag.current
+    if (drag?.pointerId !== event.pointerId) return
+    drag.y = event.clientY
+    if (!drag.moved) {
+      if (Math.abs(drag.startY - drag.y) < 5) return
+      drag.moved = true
+      setDraggedOrder(drag.item)
+    }
+    setDropGap(productionOrderDropGap(event.currentTarget, drag.y))
+  }
+
+  const finishOrderDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = orderDrag.current
+    if (drag?.pointerId !== event.pointerId) return
+    orderDrag.current = null
+    setDraggedOrder('')
+    setDropGap(null)
+    if (drag.moved && event.type === 'pointerup') void moveOrder(drag.item, productionOrderDropGap(event.currentTarget, event.clientY))
+  }
+
+  const moveOrderByKey = (event: ReactKeyboardEvent<HTMLButtonElement>, item: string, index: number) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    void moveOrder(item, event.key === 'ArrowUp' ? index - 1 : index + 2)
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setError('')
-    if (changingLock) return
+    if (changingLock || sorting) return
     if (!value.trim()) { setError(type === 'product' ? '請輸入產品編號' : '請輸入機台'); return }
     setSaving(true)
     try {
@@ -1710,15 +1800,18 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
       {type === 'product' && <label className="production-order-lock-field"><input type="checkbox" checked={newOrderLocked} onChange={(event) => setNewOrderLocked(event.target.checked)} />鎖定訂單</label>}
       <p className="option-help">{type === 'product' ? '鎖定的訂單會從加工登記與查詢的產品選單隱藏。訂單數量與交期可稍後補填。更改產品編號會同步更新既有加工紀錄。' : '更改機台編號會同步更新既有加工紀錄。已有保養維修紀錄的機台無法刪除。'}</p>
       {error && <div className="form-error">{error}</div>}
-      <button className="button primary option-add-button" disabled={saving || !!removing || updating || !!changingLock} type="submit"><Plus />{saving ? '新增中…' : `新增${label}`}</button>
+      <button className="button primary option-add-button" disabled={saving || !!removing || updating || !!changingLock || sorting} type="submit"><Plus />{saving ? '新增中…' : `新增${label}`}</button>
     </form>
-    <div className="option-list-head"><span>目前的{label}</span><small>{values.length} 筆</small></div>
-    <div className="option-list">
-      {values.length === 0 ? <div className="option-empty">尚未新增任何{label}</div> : values.map((item) => {
+    <div className="option-list-head"><span>目前的{label}</span><small>{savingSequence ? '儲存順序中…' : `${values.length} 筆`}</small></div>
+    <div className="option-list" ref={orderList} onPointerMove={updateOrderDrag} onPointerUp={finishOrderDrag} onPointerCancel={finishOrderDrag} onLostPointerCapture={finishOrderDrag}>
+      {values.length === 0 ? <div className="option-empty">尚未新增任何{label}</div> : values.map((item, index) => {
         const order = type === 'product' ? orders.find((entry) => entry.value === item) : undefined
         const machine = type === 'machine' ? machines.find((entry) => entry.value === item) : undefined
         const lockAction = order?.order_locked ? '解鎖訂單' : '鎖定訂單'
-        return <div className={`option-list-item${editing === item ? ' is-editing' : ''}${machine ? ' machine-management-item' : ''}`} key={item}>
+        return <div className={`option-list-item${editing === item ? ' is-editing' : ''}${machine ? ' machine-management-item' : ''}${order && editing !== item ? ' production-order-sort-row' : ''}`} key={item}
+          data-order-dragging={draggedOrder === item || undefined}
+          data-order-drop={dropGap === index ? 'before' : index === values.length - 1 && dropGap === values.length ? 'after' : undefined}>
+        {order && editing !== item && <button type="button" className="production-order-drag-handle" disabled={orderControlsBusy || savingSequence || values.length < 2} onPointerDown={(event) => startOrderDrag(event, item)} onKeyDown={(event) => moveOrderByKey(event, item, index)} aria-label={`調整 ${item} 的順序，可使用上下方向鍵`} title="拖曳排序"><GripVertical /></button>}
         {editing === item
           ? <ProductionOrderFields
             productInput={<input className="option-edit-input" autoFocus value={editValue} onChange={(event) => setEditValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void updateValue() } }} aria-label={`編輯產品編號 ${item}`} />}
@@ -1726,9 +1819,9 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
           />
           : <span>{item}{machine?.machine_active === false && <small className="production-order-summary">停用</small>}{order && <small className="production-order-summary">{order.order_locked && <strong className="production-order-lock-status">已鎖定 · </strong>}數量 {order.order_quantity == null ? '未設定' : formatNumber(order.order_quantity)} · 交期 {order.due_date ? formatDate(order.due_date) : '未設定'} · {order.completed_on ? `完工 ${formatDate(order.completed_on)}` : '未完工'}</small>}</span>}
         <div className="option-list-actions">
-          {order && editing !== item && <button type="button" className="production-order-lock-button" disabled={saving || !!removing || updating || !!editing || !!changingLock} onClick={() => void toggleOrderLock(order)} aria-label={`${lockAction} ${item}`} title={lockAction}>{changingLock === order.id ? '…' : order.order_locked ? <LockKeyholeOpen /> : <LockKeyhole />}</button>}
-          {order && (editing === item ? <><button className="option-save-edit" disabled={updating || saving} onClick={() => void updateValue()} aria-label={`儲存訂單 ${item}`} title="儲存修改">{updating ? '…' : <Save />}</button><button disabled={updating} onClick={() => { setEditing(''); setEditValue(''); setError('') }} aria-label="取消編輯" title="取消編輯"><X /></button></> : <button className="option-start-edit" disabled={saving || !!removing || updating || !!editing || !!changingLock} onClick={() => { setEditing(item); setEditValue(item); setEditSettings({ quantity: String(order.order_quantity ?? ''), dueDate: order.due_date ?? '' }); setError('') }} aria-label={`編輯訂單 ${item}`} title="編輯訂單"><Pencil /></button>)}
-          <button className="danger-icon" disabled={!!removing || updating || !!editing || !!changingLock} onClick={() => void removeValue(item)} aria-label={`刪除${label} ${item}`} title={`刪除${label}`}>{removing === item ? '…' : <Trash2 />}</button>
+          {order && editing !== item && <button type="button" className="production-order-lock-button" disabled={orderControlsBusy || sorting} onClick={() => void toggleOrderLock(order)} aria-label={`${lockAction} ${item}`} title={lockAction}>{changingLock === order.id ? '…' : order.order_locked ? <LockKeyholeOpen /> : <LockKeyhole />}</button>}
+          {order && (editing === item ? <><button className="option-save-edit" disabled={updating || saving} onClick={() => void updateValue()} aria-label={`儲存訂單 ${item}`} title="儲存修改">{updating ? '…' : <Save />}</button><button disabled={updating} onClick={() => { setEditing(''); setEditValue(''); setError('') }} aria-label="取消編輯" title="取消編輯"><X /></button></> : <button className="option-start-edit" disabled={orderControlsBusy || sorting} onClick={() => { setEditing(item); setEditValue(item); setEditSettings({ quantity: String(order.order_quantity ?? ''), dueDate: order.due_date ?? '' }); setError('') }} aria-label={`編輯訂單 ${item}`} title="編輯訂單"><Pencil /></button>)}
+          <button className="danger-icon" disabled={!!removing || updating || !!editing || !!changingLock || sorting} onClick={() => void removeValue(item)} aria-label={`刪除${label} ${item}`} title={`刪除${label}`}>{removing === item ? '…' : <Trash2 />}</button>
         </div>
         {machine && <div className="machine-management-actions">
           <button type="button" className="machine-management-button" onClick={() => setMachineView({ id: machine.id, mode: 'profile' })}><Pencil />基本資料</button>
