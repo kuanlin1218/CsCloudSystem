@@ -17,7 +17,7 @@ import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
-import { deleteToolChange, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
+import { createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { toolChangeCode, toolChangeNow } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
@@ -647,7 +647,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           return deleted
         }} />}
         {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} />}
-        {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage openOption={setProductionOptionModal} />}
+        {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-delete' && !guestMode && <ProductionDataManagementPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} onDeleteProductRecords={async (productCode, count) => {
           const deleted = await requestAdminDelete('永久刪除產品加工資料', `將刪除產品編號「${productCode}」、管理清單選項與全部 ${count} 筆加工紀錄。`, () => deleteProductionProductData(productCode))
@@ -757,7 +757,7 @@ function HomePage({ navigate, openAdmin, guestMode, showOperationLog, exitButton
 const operationEntities: Record<string, string> = {
   products: '刀具', stock_movements: '出入庫紀錄', production_records: '加工紀錄', production_options: '加工選項',
   machine_profiles: '機台基本資料', machine_service_records: '機台保養維修紀錄',
-  tool_positions: '換刀刀位設定', tool_change_records: '換刀紀錄',
+  tool_positions: '換刀刀位設定', tool_change_records: '換刀紀錄', tool_change_products: '換刀產品編號',
 }
 
 const operationFields: Record<string, string> = {
@@ -772,7 +772,7 @@ const operationFields: Record<string, string> = {
   machine_profiles: '機台基本資料', machine_service_records: '保養維修紀錄',
   tool_number: '刀號', insert_spec: '刀片規格', holder_spec: '刀柄規格', changed_on: '換刀日期', changed_time: '換刀時間',
   piece_count: '壽命（顆）', change_action: '換刀方式', reason: '原因', tool_positions: '刀位設定', tool_change_records: '換刀紀錄',
-  auth_event_id: '驗證事件編號',
+  tool_change_product_codes: '換刀產品編號', is_deleted: '已刪除', auth_event_id: '驗證事件編號',
 }
 
 function displayOperationValue(value: string | number | boolean | null | undefined) {
@@ -786,6 +786,10 @@ function describeOperation(entry: OperationLogEntry, fields: string[]) {
   const value = (key: string) => displayOperationValue(row[key])
   const action = { INSERT: '新增', UPDATE: '修改', DELETE: '刪除', RESTORE: '還原', LOGIN: '登入', LOGOUT: '登出' }[entry.operation]
   const changes = fields.map((key) => `${operationFields[key] || key}：${displayOperationValue(before[key])} → ${displayOperationValue(after[key])}`)
+  if (entry.entity === 'tool_change_products') {
+    const productAction = row.is_deleted || entry.operation === 'DELETE' ? '刪除' : entry.operation === 'UPDATE' ? '恢復' : '新增'
+    return { title: `${productAction}換刀產品編號 ${entry.target}`, lines: [] }
+  }
   if (entry.entity === 'tool_positions' || entry.entity === 'tool_change_records') {
     const detailKeys = entry.entity === 'tool_positions' ? ['insert_spec', 'holder_spec'] : ['changed_on', 'changed_time', 'piece_count', 'change_action', 'reason', 'notes']
     return {
@@ -1316,6 +1320,17 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
 
 const emptyToolPosition = { tool_number: '', insert_spec: '', holder_spec: '', editing: false }
 
+type ConfirmToolChangeDelete = (title: string, description: string, execute: () => Promise<void>) => Promise<boolean>
+
+function usedToolChangeProducts(data: ToolChangeData) {
+  return new Set([...data.positions, ...data.records].map((item) => item.product_code))
+}
+
+function activeToolChangeProducts(data: ToolChangeData) {
+  const deleted = new Set(data.deleted_product_codes)
+  return [...new Set([...(data.product_codes ?? []), ...usedToolChangeProducts(data)])].filter((code) => !deleted.has(code)).sort()
+}
+
 function toolSpecOptions(products: Product[], category: '刀片' | '刀柄'): EditableComboOption[] {
   return products.filter((product) => product.category === category).flatMap((product) => {
     const value = product.name?.trim() || composeProductName(category, product.specification, product.size, product.chipbreaker, product.material)
@@ -1338,9 +1353,13 @@ function newToolChangeDraft(tool = ''): ToolChangeDraft {
   return { tool, date, time, pieces: '', action: '', reason: '', notes: '' }
 }
 
+function formatToolChangeTime(value: string) {
+  return value.trim().replace(/^(\d{2})(\d{2})$/, '$1:$2')
+}
+
 function toolChangeInput({ tool, pieces, date, time, action, reason, notes }: ToolChangeDraft): ToolChangeInput {
   if (!action || !reason || !pieces.trim()) throw new Error('請填寫壽命顆數、換刀方式及原因')
-  return { tool_number: tool, changed_on: date, changed_time: time, piece_count: Number(pieces), change_action: action, reason, notes }
+  return { tool_number: tool, changed_on: date, changed_time: formatToolChangeTime(time), piece_count: Number(pieces), change_action: action, reason, notes }
 }
 
 function ToolChangeFields({ draft, change, positions, position, disabled, editing = false }: {
@@ -1352,7 +1371,9 @@ function ToolChangeFields({ draft, change, positions, position, disabled, editin
     <div className="tool-change-fields">
       <Field label="刀號"><select required disabled={disabled || !positions.length} value={tool} onChange={(event) => change({ ...draft, tool: event.target.value })}><option value="">請選擇刀號</option>{positions.map((item) => <option key={item.tool_number}>{item.tool_number}</option>)}</select></Field>
       <Field label="日期"><input required disabled={disabled} type="date" max={todayInTaipei()} value={date} onChange={(event) => change({ ...draft, date: event.target.value })} /></Field>
-      <Field label="時間"><input required disabled={disabled} type="time" value={time} onChange={(event) => change({ ...draft, time: event.target.value })} /></Field>
+      <Field label="時間（24 小時制）"><input required disabled={disabled} type="text" inputMode="numeric" placeholder="例如 1430" value={time}
+        onChange={(event) => change({ ...draft, time: event.target.value })}
+        onBlur={(event) => change({ ...draft, time: formatToolChangeTime(event.target.value) })} /></Field>
       <Field label="壽命（顆）"><input required disabled={disabled} type="number" inputMode="numeric" min="0" max="2147483647" step="1" value={pieces} onChange={(event) => change({ ...draft, pieces: event.target.value })} /></Field>
     </div>
     {position && <p className="tool-change-specs"><span>刀片規格 <strong>{position.insert_spec}</strong></span><span>刀柄規格 <strong>{position.holder_spec}</strong></span></p>}
@@ -1394,7 +1415,7 @@ function ToolChangeEditModal({ record, positions, close, save }: {
 
 function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   machines: string[]; inventoryProducts: Product[]
-  confirmDelete: (title: string, description: string, execute: () => Promise<void>) => Promise<boolean>
+  confirmDelete: ConfirmToolChangeDelete
 }) {
   const [data, setData] = useState<ToolChangeData | null>(null)
   const [error, setError] = useState('')
@@ -1412,13 +1433,13 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   const insertOptions = useMemo(() => toolSpecOptions(inventoryProducts, '刀片'), [inventoryProducts])
   const holderOptions = useMemo(() => toolSpecOptions(inventoryProducts, '刀柄'), [inventoryProducts])
   const pendingChange = useRef<{ key: string; id: string } | null>(null)
-  const productCode = toolChangeCode(product)
+  const products = data ? activeToolChangeProducts(data) : []
+  const productCode = products.includes(product) ? product : ''
   const hasContext = Boolean(productCode && machine)
   const canConfigureMachine = machines.some((code) => toolChangeCode(code) === machine)
   const matchesCard = (row: ToolPosition) => row.product_code === productCode && row.machine === machine
   const positions = (data?.positions ?? []).filter(matchesCard).sort((a, b) => a.tool_number.localeCompare(b.tool_number, 'zh-TW', { numeric: true }))
   const position = positions.find((item) => item.tool_number === draft.tool)
-  const products = [...new Set([...(data?.positions ?? []), ...(data?.records ?? [])].map((row) => row.product_code))].sort()
   const availableMachines = [...new Set([...machines.map(toolChangeCode), ...(data?.positions ?? []).map((row) => row.machine), ...(data?.records ?? []).map((row) => row.machine)])].sort()
   const cardRecords = (data?.records ?? []).filter(matchesCard)
   const historyTools = [...new Set(cardRecords.map((record) => record.tool_number))].sort((a, b) => a.localeCompare(b, 'zh-TW', { numeric: true }))
@@ -1502,15 +1523,14 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
     {!data ? !error && <PageSkeleton /> : <>
       <section className="production-card tool-change-card" aria-label="換刀卡範圍">
         <div className="tool-change-fields">
-          <Field label="產品編號"><input list="tool-change-product-codes" value={product} disabled={busy} onChange={(event) => { setProduct(event.target.value); resetCardSelection() }} placeholder="輸入換刀卡的產品編號" /></Field>
-          <datalist id="tool-change-product-codes">{products.map((code) => <option key={code} value={code} />)}</datalist>
+          <Field label="產品編號"><select value={productCode} disabled={busy || !products.length} onChange={(event) => { setProduct(event.target.value); resetCardSelection() }}><option value="">請選擇產品編號</option>{products.map((code) => <option key={code}>{code}</option>)}</select></Field>
           <Field label="機台"><select value={machine} disabled={busy} onChange={(event) => { setMachine(event.target.value); resetCardSelection() }}><option value="">請選擇機台</option>{availableMachines.map((code) => <option key={code}>{code}</option>)}</select></Field>
         </div>
-        {!hasContext && <p className="option-help">輸入產品編號並選擇機台，即可開啟該張換刀卡。</p>}
+        {!hasContext && <p className="option-help">{products.length ? '選擇產品編號及機台，即可開啟該張換刀卡。' : '請先到「基礎資料設定 → 換刀產品編號」新增產品編號。'}</p>}
       </section>
       {hasContext && <>
         <section className="production-card tool-change-card" aria-labelledby="tool-positions-heading">
-          <div className="tool-change-card-head"><h3 id="tool-positions-heading">刀位設定</h3><button type="button" className="button tool-change-action" disabled={busy || Boolean(positionDraft) || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus />設定刀號</button></div>
+          <div className="tool-change-card-head"><h3 id="tool-positions-heading">刀位設定</h3><button type="button" className="button tool-change-action tool-change-icon" aria-label="設定刀號" title="設定刀號" disabled={busy || Boolean(positionDraft) || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus aria-hidden="true" /></button></div>
           {positionDraft ? <form onSubmit={(event) => void savePosition(event)} onKeyDown={preventInputEnterSubmit}>
             <div className="tool-change-fields">
               <Field label="刀號"><input required disabled={busy} readOnly={positionDraft.editing} value={positionDraft.tool_number} onChange={(event) => setPositionDraft({ ...positionDraft, tool_number: event.target.value })} placeholder="例如 T03" /></Field>
@@ -1520,7 +1540,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             <div className="tool-change-actions"><button className="button tool-change-action" disabled={busy} type="button" onClick={() => setPositionDraft(null)}>取消</button><button className="button primary" disabled={busy} type="submit"><Save />儲存刀位</button></div>
           </form> : positions.length ? <ul className="tool-position-list">{positions.map((item) => <li key={item.tool_number}>
             <div><strong>{item.tool_number}</strong><span>刀片 {item.insert_spec} · 刀柄 {item.holder_spec}</span></div>
-            <button type="button" className="button tool-change-action" disabled={busy || !canConfigureMachine} onClick={() => setPositionDraft({ ...item, editing: true })} aria-label={`編輯 ${item.tool_number}`}><Pencil />編輯</button>
+            <button type="button" className="button tool-change-action tool-change-icon" disabled={busy || !canConfigureMachine} onClick={() => setPositionDraft({ ...item, editing: true })} aria-label={`編輯刀位 ${item.tool_number}`} title="編輯刀位"><Pencil aria-hidden="true" /></button>
           </li>)}</ul> : <p className="option-help">請先設定刀號及規格，再登記換刀。</p>}
         </section>
         <section className="production-card tool-change-card" aria-labelledby="tool-change-entry-heading">
@@ -1542,8 +1562,8 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
               <span>{formatDate(record.changed_on)} {record.changed_time.slice(0, 5)} · {record.reason} {TOOL_CHANGE_REASONS[record.reason]}{record.notes && ` · ${record.notes}`}</span>
               <span>刀片 {record.insert_spec} · 刀柄 {record.holder_spec}</span></div>
             <div className="tool-change-history-actions">
-              <button type="button" className="button tool-change-action" disabled={busy} onClick={() => { setError(''); setMessage(''); setEditingRecord(record) }}><Pencil />編輯</button>
-              <button type="button" className="button tool-change-action tool-change-history-delete" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 />刪除</button>
+              <button type="button" className="button tool-change-action tool-change-icon" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(''); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
+              <button type="button" className="button tool-change-action tool-change-icon tool-change-history-delete" aria-label={`刪除 ${record.tool_number} 的換刀紀錄`} title="刪除換刀紀錄" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 aria-hidden="true" /></button>
             </div>
           </li>)}</ul>}
         </section>
@@ -1560,7 +1580,69 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   </section>
 }
 
-function ProductionSettingsPage({ openOption }: { openOption: (type: ProductionOptionType) => void }) {
+function ToolChangeProductsModal({ close, confirmDelete }: { close: () => void; confirmDelete: ConfirmToolChangeDelete }) {
+  const [data, setData] = useState<ToolChangeData | null>(null)
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const codes = data ? activeToolChangeProducts(data) : []
+
+  useEffect(() => {
+    let current = true
+    void loadToolChanges().then((result) => { if (current) setData(result) }, (failure) => { if (current) setError(messageFor(failure)) })
+    return () => { current = false }
+  }, [])
+
+  const add = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!data || busy) return
+    const code = toolChangeCode(value)
+    if (codes.includes(code)) { setError('這個產品編號已存在'); return }
+    setBusy(true); setError('')
+    try {
+      const saved = await createToolChangeProduct(code)
+      setData((current) => current && {
+        ...current, product_codes: [...(current.product_codes ?? []), saved],
+        deleted_product_codes: (current.deleted_product_codes ?? []).filter((item) => item !== saved),
+      })
+      setValue('')
+    } catch (failure) { setError(messageFor(failure)) }
+    finally { setBusy(false) }
+  }
+
+  const remove = async (code: string) => {
+    if (busy) return
+    setBusy(true); setError('')
+    try {
+      const deleted = await confirmDelete('刪除換刀產品編號', `「${code}」會從產品選單移除，所有機台的換刀歷史紀錄將永久刪除。原有刀位設定會保留。`, () => deleteToolChangeProduct(code))
+      if (deleted) setData((current) => current && {
+        ...current, product_codes: (current.product_codes ?? []).filter((item) => item !== code),
+        deleted_product_codes: [...new Set([...(current.deleted_product_codes ?? []), code])],
+        records: current.records.filter((record) => record.product_code !== code),
+      })
+    } finally { setBusy(false) }
+  }
+
+  return <Modal title="換刀紀錄管理" close={() => { if (!busy) close() }}>
+    {!data ? (error ? <p role="alert" className="form-error">{error}</p> : <PageSkeleton />) : <>
+      <form onSubmit={(event) => void add(event)}>
+        <Field label="產品編號"><input required disabled={busy} value={value} onChange={(event) => setValue(event.target.value)} /></Field>
+        {error && <p role="alert" className="form-error">{error}</p>}
+        <button type="submit" className="button primary option-add-button" disabled={busy || !value.trim()}><Plus />新增產品編號</button>
+      </form>
+      <div className="option-list-head"><span>目前的產品編號</span><small>{codes.length} 筆</small></div>
+      {codes.length ? <ul className="tool-position-list">{codes.map((code) => <li key={code}>
+        <strong>{code}</strong>
+        <button type="button" className="button tool-change-action tool-change-icon tool-change-history-delete" aria-label={`刪除產品編號 ${code}`} title="刪除產品編號" disabled={busy} onClick={() => void remove(code)}><Trash2 aria-hidden="true" /></button>
+      </li>)}</ul> : <p className="option-help">目前沒有換刀產品編號。</p>}
+    </>}
+  </Modal>
+}
+
+function ProductionSettingsPage({ openOption, confirmDelete }: {
+  openOption: (type: ProductionOptionType) => void; confirmDelete: ConfirmToolChangeDelete
+}) {
+  const [showToolChangeProducts, setShowToolChangeProducts] = useState(false)
   return <section className="page-content production-system-page production-settings-page">
     <PageTitle eyebrow="PRODUCTION SETTINGS" title="基礎資料設定" />
     <div className="production-settings-grid">
@@ -1570,7 +1652,11 @@ function ProductionSettingsPage({ openOption }: { openOption: (type: ProductionO
       <button className="production-setting-card machine-setting" type="button" onClick={() => openOption('machine')}>
         <Wrench /><span><strong>機台管理</strong><small>機台基本資料與保養維修紀錄</small></span><Pencil />
       </button>
+      <button className="production-setting-card" type="button" onClick={() => setShowToolChangeProducts(true)}>
+        <ListPlus /><span><strong>換刀紀錄管理</strong><small>管理換刀紀錄卡的產品編號</small></span><Pencil />
+      </button>
     </div>
+    {showToolChangeProducts && <ToolChangeProductsModal close={() => setShowToolChangeProducts(false)} confirmDelete={confirmDelete} />}
   </section>
 }
 
@@ -3552,7 +3638,8 @@ function AdminDataModal({ close, afterImport }: { close: () => void; afterImport
       setSuccess(true)
       const toolCounts = counts?.tool_positions !== undefined || counts?.tool_change_records !== undefined
         ? `、刀位設定 ${counts.tool_positions ?? 0}、換刀紀錄 ${counts.tool_change_records ?? 0}` : ''
-      setMessage(`匯入完成：刀具 ${counts?.products ?? 0}、出入庫 ${counts?.movements ?? 0}、加工紀錄 ${counts?.production_records ?? 0}、機台資料 ${counts?.machine_profiles ?? 0}、保養維修紀錄 ${counts?.machine_service_records ?? 0}${toolCounts} 筆`)
+      const toolProductCount = counts?.tool_change_product_codes !== undefined ? `、換刀產品編號 ${counts.tool_change_product_codes}` : ''
+      setMessage(`匯入完成：刀具 ${counts?.products ?? 0}、出入庫 ${counts?.movements ?? 0}、加工紀錄 ${counts?.production_records ?? 0}、機台資料 ${counts?.machine_profiles ?? 0}、保養維修紀錄 ${counts?.machine_service_records ?? 0}${toolCounts}${toolProductCount} 筆`)
       await afterImport()
       setPreview(null); setFileName(''); setConfirmation('')
     } catch (error) { setMessage(messageFor(error)) }
@@ -3576,6 +3663,7 @@ function AdminDataModal({ close, afterImport }: { close: () => void; afterImport
         <span><b>{preview.summary.machineProfiles}</b> 機台資料</span><span><b>{preview.summary.machineServiceRecords}</b> 保養維修紀錄</span>
         {preview.summary.toolPositions !== undefined && <span><b>{preview.summary.toolPositions}</b> 刀位設定</span>}
         {preview.summary.toolChanges !== undefined && <span><b>{preview.summary.toolChanges}</b> 換刀紀錄</span>}
+        {preview.summary.toolChangeProducts !== undefined && <span><b>{preview.summary.toolChangeProducts}</b> 換刀產品編號</span>}
       </div>}
       {preview && <Field label="輸入「覆蓋資料」確認"><input value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder="覆蓋資料" disabled={Boolean(busy)}/></Field>}
       <button className="button outbound admin-action" type="button" onClick={() => void importExcel()} disabled={Boolean(busy) || !preview || isDemoMode}>{busy === 'import' ? '正在安全匯入…' : '覆蓋並匯入雲端資料'}</button>

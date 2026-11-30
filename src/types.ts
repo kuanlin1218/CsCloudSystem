@@ -140,7 +140,7 @@ export interface ToolChangeInput {
 
 export interface ToolChangeRow extends ToolPosition, ToolChangeInput {}
 export type ToolChangeRecord = ToolChangeRow & { id: string }
-export type ToolChangeData = { positions: ToolPosition[]; records: ToolChangeRecord[] }
+export type ToolChangeData = { positions: ToolPosition[]; records: ToolChangeRecord[]; product_codes?: string[]; deleted_product_codes?: string[] }
 
 export interface ProductionOption extends ProductionOrderSettings {
   id: string

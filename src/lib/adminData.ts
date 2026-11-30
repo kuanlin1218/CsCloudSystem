@@ -62,6 +62,8 @@ export interface AdminDataPayload {
   machine_service_records?: AdminMachineServiceRow[]
   tool_positions?: ToolPosition[]
   tool_change_records?: ToolChangeRow[]
+  tool_change_product_codes?: string[]
+  deleted_tool_change_product_codes?: string[]
 }
 
 export interface AdminExportResult {
@@ -83,6 +85,7 @@ export interface AdminImportResult {
     machine_service_records?: number
     tool_positions?: number
     tool_change_records?: number
+    tool_change_product_codes?: number
   }
 }
 
@@ -102,10 +105,16 @@ export async function exportAllAdminData(): Promise<Required<Pick<AdminExportRes
 
 export async function importAllAdminData(payload: AdminDataPayload): Promise<AdminImportResult['counts']> {
   const client = requireCloud()
-  if (payload.tool_positions !== undefined || payload.tool_change_records !== undefined) {
-    const { error } = await client.rpc('read_tool_changes')
+  if (payload.tool_positions !== undefined || payload.tool_change_records !== undefined || payload.tool_change_product_codes !== undefined || payload.deleted_tool_change_product_codes !== undefined) {
+    const { data, error } = await client.rpc('read_tool_changes')
     if (error?.code === 'PGRST202') throw new Error('請先執行 enable-tool-changes.sql，再還原含換刀資料的備份。')
     if (error) throw error
+    if (payload.tool_change_product_codes !== undefined && !Array.isArray(data?.product_codes)) {
+      throw new Error('請先執行 enable-tool-change-products.sql，再還原含換刀產品編號的備份。')
+    }
+    if (payload.deleted_tool_change_product_codes !== undefined && !Array.isArray(data?.deleted_product_codes)) {
+      throw new Error('請先套用新版 enable-tool-change-products.sql，再還原含換刀產品編號狀態的備份。')
+    }
   }
   if (payload.production_options.some((option) => option.order_position != null)) {
     const { error } = await client.from('production_options').select('order_position').limit(0)

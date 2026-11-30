@@ -4882,6 +4882,13 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   justify-self: start; /* 重新載入按鈕不占滿整列 */
 }
 
+.button.tool-change-icon { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 設定刀號、編輯及刪除的圖示按鈕 */
+  flex: 0 0 auto; /* 明細較長時保留圖示按鈕寬度 */
+  width: 44px; /* 手機保留容易點按的範圍 */
+  min-height: 44px; /* 手機保留容易點按的高度 */
+  padding: 0; /* 讓圖示在按鈕中央排列 */
+}
+
 .tool-change-fields { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 產品、刀位、換刀及篩選輸入欄 */
   display: grid; /* 窄螢幕減少並排欄位 */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); /* 欄寬依卡片空間伸縮 */
@@ -4890,12 +4897,29 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .tool-change-fields .field { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 每個輸入欄位 */
   min-width: 0; /* 原生選單和日期可縮到欄位寬度 */
+  grid-template-columns: minmax(0, 1fr); /* 標籤和輸入框共用的欄寬受換刀卡限制 */
   margin: 0; /* 欄位間距由格線設定 */
 }
 
 .tool-change-fields .field > :is(input, select) { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 文字、日期、時間及下拉選單 */
   width: 100%; /* 原生欄位使用整欄寬度 */
   min-width: 0; /* 不依 iOS 日期與時間預設寬度撐開 */
+  max-width: 100%; /* 框線維持在登記、編輯及查詢的各欄中 */
+  box-sizing: border-box; /* 寬度已包含欄位左右內距及邊框 */
+}
+
+@media (max-width: 620px) { /* 手機版｜加工管理系統 → 換刀紀錄 → 登記、編輯及歷史查詢的日期欄 */
+  .tool-change-fields .field > input[type="date"] { /* 登記與編輯的日期、歷史查詢的開始與結束日期 */
+    display: block; /* 讓日期框貼合所在格線 */
+    -webkit-appearance: none; /* 取消 iOS 日期框會撐開欄位的預設外觀 */
+    appearance: none; /* 維持原生日期選擇器並使用網站的外框 */
+  }
+
+  .tool-change-fields .field > input[type="date"]::-webkit-date-and-time-value { /* iOS 日期框內的日期文字 */
+    min-width: 0; /* 允許日期文字區縮至日期框內 */
+    max-width: 100%; /* 日期文字區不超過輸入框 */
+    text-align: left; /* 與同列的時間輸入值對齊 */
+  }
 }
 
 .tool-spec-field .editable-combo-menu button span { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀片及刀柄搜尋結果的編號、品名與廠牌 */

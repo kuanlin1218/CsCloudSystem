@@ -8,7 +8,7 @@ import { cleanToolChange, cleanToolPosition } from './toolChanges'
 const SHEETS = {
   guide: '使用說明', products: '刀具資料', movements: '出入庫歷史', production: '加工數量', options: '管理選項',
   machineProfiles: '機台基本資料', machineService: '保養維修紀錄', qrLabels: 'QR Code 標籤',
-  toolPositions: '換刀刀位設定', toolChanges: '換刀紀錄',
+  toolPositions: '換刀刀位設定', toolChanges: '換刀紀錄', toolChangeProducts: '換刀產品編號',
 } as const
 
 type CellRow = Record<string, unknown>
@@ -286,6 +286,13 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     { header: '停機分鐘', key: 'downtime', width: 14 },
   ])
 
+  if (payload.tool_change_product_codes || payload.deleted_tool_change_product_codes) {
+    const columns = [{ header: '產品編號', key: 'code', width: 24 }]
+    if (payload.deleted_tool_change_product_codes) columns.push({ header: '狀態', key: 'status', width: 14 })
+    const active = (payload.tool_change_product_codes ?? []).map((code) => ({ code, status: '使用中' }))
+    const deleted = (payload.deleted_tool_change_product_codes ?? []).map((code) => ({ code, status: '已刪除' }))
+    addDataSheet(workbook, SHEETS.toolChangeProducts, [...active, ...deleted], columns)
+  }
   if (payload.tool_positions) addDataSheet(workbook, SHEETS.toolPositions, payload.tool_positions.map((item) => ({ ...item })), toolPositionColumns)
   if (payload.tool_change_records) addToolChangeSheet(workbook, payload.tool_change_records)
   await addQrLabelSheet(workbook, payload.products)
@@ -295,7 +302,7 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
 
 export interface WorkbookPreview {
   payload: AdminDataPayload
-  summary: { products: number; movements: number; productionRecords: number; options: number; machineProfiles: number; machineServiceRecords: number; toolPositions?: number; toolChanges?: number }
+  summary: { products: number; movements: number; productionRecords: number; options: number; machineProfiles: number; machineServiceRecords: number; toolPositions?: number; toolChanges?: number; toolChangeProducts?: number }
 }
 
 function parseToolPosition(row: CellRow): ToolPosition {
@@ -316,6 +323,8 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   let machineService: AdminMachineServiceRow[] = []
   let toolPositions: ToolPosition[] | undefined
   let toolChanges: ToolChangeRow[] | undefined
+  let toolChangeProducts: string[] | undefined
+  let deletedToolChangeProducts: string[] | undefined
 
   try {
     products = rows(workbook, SHEETS.products).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
@@ -421,6 +430,25 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
     } catch (error) { errors.push(error instanceof Error ? error.message : '保養維修紀錄格式錯誤') }
   }
 
+  if (workbook.Sheets[SHEETS.toolChangeProducts]) {
+    try {
+      const sheet = workbook.Sheets[SHEETS.toolChangeProducts]
+      if (text(sheet.A1?.v) !== '產品編號') throw new Error('第一欄標題必須是「產品編號」')
+      const hasStatus = text(sheet.B1?.v) === '狀態'
+      const codes = new Map<string, boolean>()
+      rows(workbook, SHEETS.toolChangeProducts).filter((row) => Object.values(row).some(text)).forEach((row, index) => {
+        const code = upper(row['產品編號'])
+        if (!code) throw new Error(`第 ${index + 2} 列缺少產品編號`)
+        const status = hasStatus ? text(row['狀態']) : ''
+        if (status && status !== '使用中' && status !== '已刪除') throw new Error(`第 ${index + 2} 列的狀態不正確`)
+        const deleted = status === '已刪除'
+        if (codes.has(code) && codes.get(code) !== deleted) throw new Error(`第 ${index + 2} 列的產品編號有不同狀態`)
+        codes.set(code, deleted)
+      })
+      toolChangeProducts = [...codes.keys()].filter((code) => !codes.get(code))
+      if (hasStatus) deletedToolChangeProducts = [...codes.keys()].filter((code) => codes.get(code))
+    } catch (error) { errors.push(`換刀產品編號：${error instanceof Error ? error.message : '格式錯誤'}`) }
+  }
   if (workbook.Sheets[SHEETS.toolPositions]) {
     try {
       const seen = new Set<string>()
@@ -460,10 +488,11 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   if (errors.length) throw new Error(errors.slice(0, 5).join('；'))
 
   const payload = { products, movements, production_records: productionRecords, production_options: options, machine_profiles: machineProfiles, machine_service_records: machineService,
-    tool_positions: toolPositions, tool_change_records: toolChanges }
+    tool_positions: toolPositions, tool_change_records: toolChanges,
+    tool_change_product_codes: toolChangeProducts, deleted_tool_change_product_codes: deletedToolChangeProducts }
   return { payload, summary: {
     products: products.length, movements: movements.length, productionRecords: productionRecords.length, options: options.length,
     machineProfiles: machineProfiles.length, machineServiceRecords: machineService.length,
-    toolPositions: toolPositions?.length, toolChanges: toolChanges?.length,
+    toolPositions: toolPositions?.length, toolChanges: toolChanges?.length, toolChangeProducts: toolChangeProducts?.length,
   } }
 }

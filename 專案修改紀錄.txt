@@ -2248,6 +2248,36 @@ GitHub Summary：換刀卡的刀片與刀柄規格支援搜尋庫存刀具。
 SQL：需在 supabase/enable-tool-changes.sql 之後執行 supabase/enable-tool-change-history-edit.sql，新增編輯與刪除 RPC。
 GitHub Summary：新增換刀歷史編輯與刪除並調整登記欄位順序。
 
+2026-11-30
+修改內容：登記與編輯換刀的時間欄統一採 24 小時制，支援 1430 或 14:30 並統一儲存為 HH:mm。
+修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：換刀登記與歷史編輯統一使用 24 小時制。
+
+2026-11-30
+修改內容：換刀卡的設定刀號、編輯及刪除改為圖示按鈕，限制手機登記、編輯及歷史篩選欄位寬度，保留原生日期選擇。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：換刀操作改用圖示並修正手機日期與時間欄溢出。
+
+2026-11-30
+修改內容：基礎資料設定新增換刀產品編號管理，換刀紀錄以獨立清單及既有紀錄的產品編號組成下拉選單，完整 Excel 備份及還原支援清單。
+修改檔案：src/App.tsx、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-tool-change-products.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：在基礎換刀 SQL 和其他備份／還原更新之後執行 supabase/enable-tool-change-products.sql。
+GitHub Summary：新增換刀產品編號設定及下拉選單。
+
+2026-11-30
+修改內容：已使用的換刀產品編號也可刪除，從預設下拉選單移除並保留刀位及歷史。可查詢已刪除產品或重新新增同一編號，完整備份保留其狀態。
+修改檔案：src/App.tsx、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-tool-change-products.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需套用新版 supabase/enable-tool-change-products.sql，已套用舊版者需重跑。
+GitHub Summary：開放刪除已使用的換刀產品編號並保留歷史。
+
+2026-11-30
+修改內容：刪除換刀產品編號時同步永久刪除所有機台的該產品換刀歷史，保留刀位設定，移除已刪除產品查詢入口。
+修改檔案：src/App.tsx、src/lib/repository.ts、supabase/enable-tool-change-products.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需套用新版 supabase/enable-tool-change-products.sql，已套用舊版者需重跑，新增同時刪除產品與歷史的管理員 RPC。
+GitHub Summary：刪除換刀產品時同步刪除歷史紀錄。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

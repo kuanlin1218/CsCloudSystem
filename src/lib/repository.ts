@@ -311,14 +311,51 @@ export async function saveMachineServiceRecord(machineId: string, input: Machine
 }
 
 const TOOL_CHANGES_KEY = 'cnc-tool-changes-v1'
-const readLocalToolChanges = () => readLocal<ToolChangeData>(TOOL_CHANGES_KEY, { positions: [], records: [] })
+const readLocalToolChanges = () => readLocal<ToolChangeData>(TOOL_CHANGES_KEY, { positions: [], records: [], product_codes: [] })
 
 export async function loadToolChanges(): Promise<ToolChangeData> {
-  if (isLocalDataMode) return readLocalToolChanges()
+  if (isLocalDataMode) return { deleted_product_codes: [], ...readLocalToolChanges() }
   const { data, error } = await supabase!.rpc('read_tool_changes')
   if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-changes.sql，再使用換刀紀錄。')
   if (error) throw error
   return data as ToolChangeData
+}
+
+export async function createToolChangeProduct(rawValue: string): Promise<string> {
+  const code = toolChangeCode(rawValue)
+  if (!code) throw new Error('請輸入產品編號')
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    const codes = data.product_codes ?? []
+    if (codes.includes(code)) throw new Error('這個產品編號已存在')
+    writeLocal(TOOL_CHANGES_KEY, {
+      ...data, product_codes: [...codes, code],
+      deleted_product_codes: (data.deleted_product_codes ?? []).filter((item) => item !== code),
+    })
+    return code
+  }
+  const { data, error } = await supabase!.rpc('create_tool_change_product', { p_code: code })
+  if (error?.code === '23505') throw new Error('這個產品編號已存在')
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-change-products.sql，再新增換刀產品編號。')
+  if (error) throw error
+  return data as string
+}
+
+export async function deleteToolChangeProduct(code: string): Promise<void> {
+  code = toolChangeCode(code)
+  if (!code) throw new Error('請輸入產品編號')
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    writeLocal(TOOL_CHANGES_KEY, {
+      ...data, product_codes: (data.product_codes ?? []).filter((item) => item !== code),
+      deleted_product_codes: [...new Set([...(data.deleted_product_codes ?? []), code])],
+      records: data.records.filter((record) => record.product_code !== code),
+    })
+    return
+  }
+  const { error } = await supabase!.rpc('delete_tool_change_product_with_history', { p_code: code })
+  if (error?.code === 'PGRST202') throw new Error('請先套用新版 enable-tool-change-products.sql，再刪除產品與歷史紀錄。')
+  if (error) throw error
 }
 
 export async function saveToolPosition(input: ToolPosition, editing: boolean): Promise<ToolPosition> {
@@ -341,6 +378,7 @@ export async function saveToolChange(changeId: string, position: ToolPosition, i
   const change = cleanToolChange(input)
   if (isLocalDataMode) {
     const data = readLocalToolChanges()
+    if (data.deleted_product_codes?.includes(position.product_code)) throw new Error('這個換刀產品編號已刪除，請重新載入')
     const existing = data.records.find((record) => record.id === changeId)
     if (existing) return existing
     const current = data.positions.find((item) => item.product_code === position.product_code && item.machine === position.machine && item.tool_number === position.tool_number && item.tool_number === change.tool_number)
