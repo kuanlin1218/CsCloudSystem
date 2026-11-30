@@ -2374,6 +2374,12 @@ GitHub Summary：換刀登記欄位聚焦時顯示橘色邊框。
 SQL：不需要執行。
 GitHub Summary：換刀歷史紀錄顯示機台編號。
 
+2026-11-30
+修改內容：編輯換刀紀錄視窗改為左側欄名、右側輸入框及選項，規格對齊刀號下拉選單。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：編輯換刀紀錄改為左欄名右輸入。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

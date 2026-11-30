@@ -1458,7 +1458,7 @@ function ToolChangeEditModal({ record, positions, close, save }: {
     catch (failure) { setError(messageFor(failure)) }
     finally { setSaving(false) }
   }
-  return <Modal title="編輯換刀紀錄" close={dismiss}>
+  return <Modal title="編輯換刀紀錄" size="tool-change-edit-modal" close={dismiss}>
     <form onSubmit={(event) => void submit(event)} onKeyDown={handleToolChangeEnter}>
       <p className="option-help">{record.product_code} · {record.machine}</p>
       <ToolChangeFields draft={draft} change={setDraft} positions={available} position={position} disabled={saving} editing />

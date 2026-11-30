@@ -5052,6 +5052,43 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   height: 1.12em;
 }
 
+/* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 編輯換刀紀錄視窗 */
+.tool-change-edit-modal { /* 編輯視窗 → 左欄寬度與左右欄間距 */
+  --tool-change-edit-label-width: clamp(4.5rem, 24%, 7rem);
+  --tool-change-edit-gap: 8px;
+}
+
+.tool-change-edit-modal form > .option-help { /* 編輯視窗 → 產品編號及機台摘要與表單的距離 */
+  margin: 0 0 12px;
+}
+
+.tool-change-edit-modal .tool-change-fields { /* 編輯視窗 → 刀號、日期、時間、壽命各占一列 */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tool-change-edit-modal form .field, .tool-change-edit-modal .tool-change-choice { /* 編輯視窗 → 欄名在左，輸入框或選項在右 */
+  display: grid;
+  grid-template-columns: var(--tool-change-edit-label-width) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--tool-change-edit-gap);
+}
+
+.tool-change-edit-modal form > :is(.field, .tool-change-choice) { /* 編輯視窗 → 原因、處置方式與說明的列距 */
+  margin: 8px 0 0;
+}
+
+.tool-change-edit-modal .tool-change-choice > span { /* 編輯視窗 → 原因與處置方式的欄名 */
+  font-weight: 800;
+}
+
+.tool-change-edit-modal .tool-change-reasons { /* 編輯視窗 → 右側的原因及處置方式選項 */
+  margin: 0;
+}
+
+.tool-change-edit-modal .tool-change-specs { /* 編輯視窗 → 刀號下方的規格摘要和右側輸入框對齊 */
+  margin-inline-start: calc(var(--tool-change-edit-label-width) + var(--tool-change-edit-gap));
+}
+
 /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄 */
 .tool-change-history h3 { /* 歷史紀錄 → 區塊標題 */
   color: #ffad72;
