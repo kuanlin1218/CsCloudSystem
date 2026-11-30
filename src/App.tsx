@@ -18,7 +18,7 @@ import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
-import { toolChangeCode, toolChangeNow } from './lib/toolChanges'
+import { formatToolChangeDate, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -757,7 +757,7 @@ function HomePage({ navigate, openAdmin, guestMode, showOperationLog, exitButton
 const operationEntities: Record<string, string> = {
   products: '刀具', stock_movements: '出入庫紀錄', production_records: '加工紀錄', production_options: '加工選項',
   machine_profiles: '機台基本資料', machine_service_records: '機台保養維修紀錄',
-  tool_positions: '換刀刀位設定', tool_change_records: '換刀紀錄', tool_change_products: '換刀產品編號',
+  tool_positions: '換刀刀具配置', tool_change_records: '換刀紀錄', tool_change_products: '換刀產品編號',
 }
 
 const operationFields: Record<string, string> = {
@@ -771,7 +771,7 @@ const operationFields: Record<string, string> = {
   service_date: '保養維修日期', service_type: '類型', description: '處理內容', technician: '處理人員或廠商', cost: '費用', downtime_minutes: '停機分鐘',
   machine_profiles: '機台基本資料', machine_service_records: '保養維修紀錄',
   tool_number: '刀號', insert_spec: '刀片規格', holder_spec: '刀柄規格', changed_on: '換刀日期', changed_time: '換刀時間',
-  piece_count: '壽命（顆）', change_action: '換刀方式', reason: '原因', tool_positions: '刀位設定', tool_change_records: '換刀紀錄',
+  piece_count: '壽命（顆）', change_action: '處置方式', reason: '原因', tool_positions: '刀具配置', tool_change_records: '換刀紀錄',
   tool_change_product_codes: '換刀產品編號', is_deleted: '已刪除', auth_event_id: '驗證事件編號',
 }
 
@@ -1349,8 +1349,7 @@ type ToolChangeDraft = {
 }
 
 function newToolChangeDraft(tool = ''): ToolChangeDraft {
-  const [date, time] = toolChangeNow()
-  return { tool, date, time, pieces: '', action: '', reason: '', notes: '' }
+  return { tool, date: '', time: '', pieces: '', action: '', reason: '', notes: '' }
 }
 
 function formatToolChangeTime(value: string) {
@@ -1358,8 +1357,8 @@ function formatToolChangeTime(value: string) {
 }
 
 function toolChangeInput({ tool, pieces, date, time, action, reason, notes }: ToolChangeDraft): ToolChangeInput {
-  if (!action || !reason || !pieces.trim()) throw new Error('請填寫壽命顆數、換刀方式及原因')
-  return { tool_number: tool, changed_on: date, changed_time: formatToolChangeTime(time), piece_count: Number(pieces), change_action: action, reason, notes }
+  if (!action || !reason || !pieces.trim()) throw new Error('請填寫壽命顆數、處置方式及原因')
+  return { tool_number: tool, changed_on: formatToolChangeDate(date, todayInTaipei().slice(0, 4)), changed_time: formatToolChangeTime(time), piece_count: Number(pieces), change_action: action, reason, notes }
 }
 
 function ToolChangeFields({ draft, change, positions, position, disabled, editing = false }: {
@@ -1367,18 +1366,39 @@ function ToolChangeFields({ draft, change, positions, position, disabled, editin
   position?: ToolPosition; disabled: boolean; editing?: boolean
 }) {
   const { tool, pieces, date, time, action, reason, notes } = draft
+  const dateInputId = useId()
+  const todayDate = todayInTaipei()
+  const normalizedDate = formatToolChangeDate(date, todayDate.slice(0, 4))
   return <>
     <div className="tool-change-fields">
       <Field label="刀號"><select required disabled={disabled || !positions.length} value={tool} onChange={(event) => change({ ...draft, tool: event.target.value })}><option value="">請選擇刀號</option>{positions.map((item) => <option key={item.tool_number}>{item.tool_number}</option>)}</select></Field>
-      <Field label="日期"><input required disabled={disabled} type="date" max={todayInTaipei()} value={date} onChange={(event) => change({ ...draft, date: event.target.value })} /></Field>
+      <div className="field">
+        <span><label htmlFor={dateInputId}>日期</label></span>
+        <div className="tool-change-date-control">
+          <input id={dateInputId} required disabled={disabled} type="text" inputMode="numeric" placeholder="10/20 或 1020" value={date}
+            onChange={(event) => change({ ...draft, date: event.target.value })}
+            onBlur={(event) => change({ ...draft, date: formatToolChangeDate(event.target.value, todayDate.slice(0, 4)) })} />
+          <span className="tool-change-date-picker">
+            <CalendarDays aria-hidden="true" />
+            <input type="date" aria-label="開啟日期選擇器" disabled={disabled} max={todayDate} value={/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate) ? normalizedDate : ''}
+              onChange={(event) => change({ ...draft, date: event.target.value })} />
+          </span>
+        </div>
+      </div>
       <Field label="時間（24 小時制）"><input required disabled={disabled} type="text" inputMode="numeric" placeholder="例如 1430" value={time}
         onChange={(event) => change({ ...draft, time: event.target.value })}
         onBlur={(event) => change({ ...draft, time: formatToolChangeTime(event.target.value) })} /></Field>
       <Field label="壽命（顆）"><input required disabled={disabled} type="number" inputMode="numeric" min="0" max="2147483647" step="1" value={pieces} onChange={(event) => change({ ...draft, pieces: event.target.value })} /></Field>
     </div>
     {position && <p className="tool-change-specs"><span>刀片規格 <strong>{position.insert_spec}</strong></span><span>刀柄規格 <strong>{position.holder_spec}</strong></span></p>}
-    <fieldset className="tool-change-reasons" disabled={disabled}><legend>原因</legend>{Object.entries(TOOL_CHANGE_REASONS).map(([value, label]) => <label key={value}><input type="radio" required name="tool-change-reason" checked={reason === value} onChange={() => change({ ...draft, reason: value as ToolChangeInput['reason'] })} />{value} {label}</label>)}</fieldset>
-    <fieldset className="tool-change-reasons" disabled={disabled}><legend>換刀方式</legend>{Object.entries(TOOL_CHANGE_ACTIONS).map(([value, label]) => <label key={value}><input type="radio" required name="tool-change-action" checked={action === value} onChange={() => change({ ...draft, action: value as ToolChangeInput['change_action'] })} />{label}</label>)}</fieldset>
+    <div className="tool-change-choice">
+      <span id={`${dateInputId}-reason`}>原因</span>
+      <fieldset className="tool-change-reasons" aria-labelledby={`${dateInputId}-reason`} disabled={disabled}>{Object.entries(TOOL_CHANGE_REASONS).map(([value, label]) => <label key={value}><input type="radio" required name="tool-change-reason" checked={reason === value} onChange={() => change({ ...draft, reason: value as ToolChangeInput['reason'] })} />{value} {label}</label>)}</fieldset>
+    </div>
+    <div className="tool-change-choice">
+      <span id={`${dateInputId}-action`}>處置方式</span>
+      <fieldset className="tool-change-reasons" aria-labelledby={`${dateInputId}-action`} disabled={disabled}>{Object.entries(TOOL_CHANGE_ACTIONS).map(([value, label]) => <label key={value}><input type="radio" required name="tool-change-action" checked={action === value} onChange={() => change({ ...draft, action: value as ToolChangeInput['change_action'] })} />{label}</label>)}</fieldset>
+    </div>
     {(reason === 'D' || editing) && <Field label={reason === 'D' ? '其他原因說明' : '說明'}><textarea required={reason === 'D'} disabled={disabled} value={notes} onChange={(event) => change({ ...draft, notes: event.target.value })} /></Field>}
   </>
 }
@@ -1529,29 +1549,32 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
         {!hasContext && <p className="option-help">{products.length ? '選擇產品編號及機台，即可開啟該張換刀卡。' : '請先到「基礎資料設定 → 換刀產品編號」新增產品編號。'}</p>}
       </section>
       {hasContext && <>
-        <section className="production-card tool-change-card" aria-labelledby="tool-positions-heading">
-          <div className="tool-change-card-head"><h3 id="tool-positions-heading">刀位設定</h3><button type="button" className="button tool-change-action tool-change-icon" aria-label="設定刀號" title="設定刀號" disabled={busy || Boolean(positionDraft) || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus aria-hidden="true" /></button></div>
+        <section className="production-card tool-change-card tool-change-positions" aria-labelledby="tool-positions-heading">
+          <div className="tool-change-card-head"><h3 id="tool-positions-heading">刀具配置</h3><button type="button" className="button tool-change-icon tool-position-add" aria-label="設定刀號" title="設定刀號" disabled={busy || Boolean(positionDraft) || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus aria-hidden="true" /></button></div>
           {positionDraft ? <form onSubmit={(event) => void savePosition(event)} onKeyDown={preventInputEnterSubmit}>
-            <div className="tool-change-fields">
+            <div className="tool-change-fields tool-position-columns">
               <Field label="刀號"><input required disabled={busy} readOnly={positionDraft.editing} value={positionDraft.tool_number} onChange={(event) => setPositionDraft({ ...positionDraft, tool_number: event.target.value })} placeholder="例如 T03" /></Field>
-              <Field label="刀片規格" className="tool-spec-field"><EditableCombo required disabled={busy} options={insertOptions} value={positionDraft.insert_spec} onChange={(value) => setPositionDraft({ ...positionDraft, insert_spec: value })} placeholder="搜尋刀片或輸入規格" /></Field>
-              <Field label="刀柄規格" className="tool-spec-field"><EditableCombo required disabled={busy} options={holderOptions} value={positionDraft.holder_spec} onChange={(value) => setPositionDraft({ ...positionDraft, holder_spec: value })} placeholder="搜尋刀柄或輸入規格" /></Field>
+              <div className="tool-position-spec-fields">
+                <Field label="刀片規格" className="tool-spec-field"><EditableCombo required disabled={busy} options={insertOptions} value={positionDraft.insert_spec} onChange={(value) => setPositionDraft({ ...positionDraft, insert_spec: value })} placeholder="搜尋刀片或輸入規格" /></Field>
+                <Field label="刀柄規格" className="tool-spec-field"><EditableCombo required disabled={busy} options={holderOptions} value={positionDraft.holder_spec} onChange={(value) => setPositionDraft({ ...positionDraft, holder_spec: value })} placeholder="搜尋刀柄或輸入規格" /></Field>
+              </div>
             </div>
-            <div className="tool-change-actions"><button className="button tool-change-action" disabled={busy} type="button" onClick={() => setPositionDraft(null)}>取消</button><button className="button primary" disabled={busy} type="submit"><Save />儲存刀位</button></div>
+            <div className="tool-change-actions"><button className="button tool-position-cancel" disabled={busy} type="button" onClick={() => setPositionDraft(null)}>取消</button><button className="button tool-position-save" disabled={busy} type="submit"><Save />儲存刀位</button></div>
           </form> : positions.length ? <ul className="tool-position-list">{positions.map((item) => <li key={item.tool_number}>
-            <div><strong>{item.tool_number}</strong><span>刀片 {item.insert_spec} · 刀柄 {item.holder_spec}</span></div>
-            <button type="button" className="button tool-change-action tool-change-icon" disabled={busy || !canConfigureMachine} onClick={() => setPositionDraft({ ...item, editing: true })} aria-label={`編輯刀位 ${item.tool_number}`} title="編輯刀位"><Pencil aria-hidden="true" /></button>
+            <strong>{item.tool_number}</strong>
+            <div className="tool-position-specs"><span>刀片 {item.insert_spec}</span><span>刀柄 {item.holder_spec}</span></div>
+            <button type="button" className="button tool-change-icon tool-position-edit" disabled={busy || !canConfigureMachine} onClick={() => setPositionDraft({ ...item, editing: true })} aria-label={`編輯刀位 ${item.tool_number}`} title="編輯刀位"><Pencil aria-hidden="true" /></button>
           </li>)}</ul> : <p className="option-help">請先設定刀號及規格，再登記換刀。</p>}
         </section>
-        <section className="production-card tool-change-card" aria-labelledby="tool-change-entry-heading">
-          <h3 id="tool-change-entry-heading">登記換刀</h3>
+        <section className="production-card tool-change-card tool-change-entry" aria-labelledby="tool-change-entry-heading">
+          <h3 id="tool-change-entry-heading">換刀紀錄</h3>
           <form onSubmit={(event) => void submit(event)} onKeyDown={preventInputEnterSubmit}>
             <ToolChangeFields draft={draft} change={setDraft} positions={positions} position={position} disabled={busy} />
-            <div className="tool-change-actions"><button className="button primary" disabled={busy || !position} type="submit"><Save />登記換刀</button></div>
+            <div className="tool-change-actions"><button className="button tool-entry-submit" disabled={busy || !position} type="submit"><Save />儲存</button></div>
           </form>
         </section>
-        <section className="production-card tool-change-card" aria-labelledby="tool-change-history-heading">
-          <div className="tool-change-card-head"><h3 id="tool-change-history-heading">歷史紀錄</h3><button type="button" className="button tool-change-action" disabled={busy || !history.length} onClick={() => void exportHistory()}><Download />匯出 Excel</button></div>
+        <section className="production-card tool-change-card tool-change-history" aria-labelledby="tool-change-history-heading">
+          <div className="tool-change-card-head"><h3 id="tool-change-history-heading">歷史紀錄</h3><button type="button" className="button tool-history-export" disabled={busy || !history.length} onClick={() => void exportHistory()}><Download />匯出 Excel</button></div>
           <div className="tool-change-fields">
             <Field label="刀號"><select disabled={busy} value={historyTool} onChange={(event) => setHistoryTool(event.target.value)}><option value="">全部刀號</option>{historyTools.map((number) => <option key={number}>{number}</option>)}</select></Field>
             <Field label="開始日期"><input type="date" max={historyTo || undefined} value={historyFrom} onChange={(event) => setHistoryFrom(event.target.value)} /></Field>
@@ -1562,8 +1585,8 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
               <span>{formatDate(record.changed_on)} {record.changed_time.slice(0, 5)} · {record.reason} {TOOL_CHANGE_REASONS[record.reason]}{record.notes && ` · ${record.notes}`}</span>
               <span>刀片 {record.insert_spec} · 刀柄 {record.holder_spec}</span></div>
             <div className="tool-change-history-actions">
-              <button type="button" className="button tool-change-action tool-change-icon" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(''); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
-              <button type="button" className="button tool-change-action tool-change-icon tool-change-history-delete" aria-label={`刪除 ${record.tool_number} 的換刀紀錄`} title="刪除換刀紀錄" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 aria-hidden="true" /></button>
+              <button type="button" className="button tool-change-icon tool-history-edit" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(''); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
+              <button type="button" className="button tool-change-icon tool-history-delete" aria-label={`刪除 ${record.tool_number} 的換刀紀錄`} title="刪除換刀紀錄" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 aria-hidden="true" /></button>
             </div>
           </li>)}</ul>}
         </section>
@@ -1614,7 +1637,7 @@ function ToolChangeProductsModal({ close, confirmDelete }: { close: () => void; 
     if (busy) return
     setBusy(true); setError('')
     try {
-      const deleted = await confirmDelete('刪除換刀產品編號', `「${code}」會從產品選單移除，所有機台的換刀歷史紀錄將永久刪除。原有刀位設定會保留。`, () => deleteToolChangeProduct(code))
+      const deleted = await confirmDelete('刪除換刀產品編號', `「${code}」會從產品選單移除，所有機台的換刀歷史紀錄將永久刪除。原有刀具配置會保留。`, () => deleteToolChangeProduct(code))
       if (deleted) setData((current) => current && {
         ...current, product_codes: (current.product_codes ?? []).filter((item) => item !== code),
         deleted_product_codes: [...new Set([...(current.deleted_product_codes ?? []), code])],
@@ -1633,7 +1656,7 @@ function ToolChangeProductsModal({ close, confirmDelete }: { close: () => void; 
       <div className="option-list-head"><span>目前的產品編號</span><small>{codes.length} 筆</small></div>
       {codes.length ? <ul className="tool-position-list">{codes.map((code) => <li key={code}>
         <strong>{code}</strong>
-        <button type="button" className="button tool-change-action tool-change-icon tool-change-history-delete" aria-label={`刪除產品編號 ${code}`} title="刪除產品編號" disabled={busy} onClick={() => void remove(code)}><Trash2 aria-hidden="true" /></button>
+        <button type="button" className="button tool-change-action tool-change-icon tool-change-product-delete" aria-label={`刪除產品編號 ${code}`} title="刪除產品編號" disabled={busy} onClick={() => void remove(code)}><Trash2 aria-hidden="true" /></button>
       </li>)}</ul> : <p className="option-help">目前沒有換刀產品編號。</p>}
     </>}
   </Modal>
@@ -3637,7 +3660,7 @@ function AdminDataModal({ close, afterImport }: { close: () => void; afterImport
       const counts = await importAllAdminData(preview.payload)
       setSuccess(true)
       const toolCounts = counts?.tool_positions !== undefined || counts?.tool_change_records !== undefined
-        ? `、刀位設定 ${counts.tool_positions ?? 0}、換刀紀錄 ${counts.tool_change_records ?? 0}` : ''
+        ? `、刀具配置 ${counts.tool_positions ?? 0}、換刀紀錄 ${counts.tool_change_records ?? 0}` : ''
       const toolProductCount = counts?.tool_change_product_codes !== undefined ? `、換刀產品編號 ${counts.tool_change_product_codes}` : ''
       setMessage(`匯入完成：刀具 ${counts?.products ?? 0}、出入庫 ${counts?.movements ?? 0}、加工紀錄 ${counts?.production_records ?? 0}、機台資料 ${counts?.machine_profiles ?? 0}、保養維修紀錄 ${counts?.machine_service_records ?? 0}${toolCounts}${toolProductCount} 筆`)
       await afterImport()
@@ -3661,7 +3684,7 @@ function AdminDataModal({ close, afterImport }: { close: () => void; afterImport
       {preview && <div className="admin-preview">
         <span><b>{preview.summary.products}</b> 刀具</span><span><b>{preview.summary.movements}</b> 出入庫</span><span><b>{preview.summary.productionRecords}</b> 加工紀錄</span><span><b>{preview.summary.options}</b> 管理選項</span>
         <span><b>{preview.summary.machineProfiles}</b> 機台資料</span><span><b>{preview.summary.machineServiceRecords}</b> 保養維修紀錄</span>
-        {preview.summary.toolPositions !== undefined && <span><b>{preview.summary.toolPositions}</b> 刀位設定</span>}
+        {preview.summary.toolPositions !== undefined && <span><b>{preview.summary.toolPositions}</b> 刀具配置</span>}
         {preview.summary.toolChanges !== undefined && <span><b>{preview.summary.toolChanges}</b> 換刀紀錄</span>}
         {preview.summary.toolChangeProducts !== undefined && <span><b>{preview.summary.toolChangeProducts}</b> 換刀產品編號</span>}
       </div>}

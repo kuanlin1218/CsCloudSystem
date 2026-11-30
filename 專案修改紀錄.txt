@@ -2278,6 +2278,30 @@ GitHub Summary：開放刪除已使用的換刀產品編號並保留歷史。
 SQL：需套用新版 supabase/enable-tool-change-products.sql，已套用舊版者需重跑，新增同時刪除產品與歷史的管理員 RPC。
 GitHub Summary：刪除換刀產品時同步刪除歷史紀錄。
 
+2026-11-30
+修改內容：登記換刀的日期及時間預設空白，登記成功後清空，兩欄維持必填。
+修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：登記換刀日期與時間預設空白並於成功後清空。
+
+2026-11-30
+修改內容：新增換刀外觀設定，可依區塊調整標題、內容、按鈕的顏色及字級。登記和編輯日期支援月日簡寫與日曆選擇。
+修改檔案：src/App.tsx、src/styles.css、src/lib/toolChanges.ts、src/lib/toolChangeAppearance.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：新增換刀外觀設定與日期簡寫輸入。
+
+2026-11-30
+修改內容：移除換刀外觀設定視窗，改為在 CSS 分開設定刀位設定、登記換刀、歷史紀錄的標題、內容與各按鈕樣式。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。移除 src/lib/toolChangeAppearance.ts。
+SQL：不需要執行。
+GitHub Summary：拆分換刀三區的 CSS 文字與按鈕樣式。
+
+2026-11-30
+修改內容：將換刀紀錄的刀位設定、登記換刀、歷史紀錄改為橘色系，保留各區原有字級與版面。
+修改檔案：src/styles.css、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：將換刀紀錄三個區塊調整為橘色系。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

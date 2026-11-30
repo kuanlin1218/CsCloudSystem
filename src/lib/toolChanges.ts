@@ -8,6 +8,18 @@ export function toolChangeNow() {
   }).format(new Date()).split(' ')
 }
 
+export function formatToolChangeDate(value: string, year: string) {
+  const date = value.trim()
+  const full = date.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/)
+  const short = date.match(/^(\d{1,2})\/(\d{1,2})$/) ?? date.match(/^(\d{2})(\d{2})$/)
+  const parts = full?.slice(1) ?? (short && [year, ...short.slice(1)])
+  if (!parts) return date
+  const [inputYear, month, day] = parts
+  const result = `${inputYear}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+  const parsed = new Date(`${result}T00:00:00Z`)
+  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === result ? result : date
+}
+
 export function cleanToolPosition(input: ToolPosition): ToolPosition {
   const position = {
     product_code: toolChangeCode(input.product_code), machine: toolChangeCode(input.machine), tool_number: toolChangeCode(input.tool_number),

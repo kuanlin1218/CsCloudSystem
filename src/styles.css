@@ -4858,6 +4858,194 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin: 0 0 8px; /* 與下方欄位留出間距 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀位設定 */
+.tool-change-positions h3 { /* 刀位設定 → 區塊標題 */
+  color: #ffad72;
+  font-size: 19px;
+}
+
+.tool-change-positions .field > span { /* 刀位設定 → 刀號、刀片規格、刀柄規格的欄名 */
+  color: #ffd6b9;
+  font-size: 16px;
+}
+
+.tool-change-positions :is(.field input, .editable-combo-menu button) { /* 刀位設定 → 輸入值及搜尋候選規格 */
+  color: #fff0e2;
+  font-size: 16px;
+}
+
+.tool-change-positions .tool-position-list strong { /* 刀位設定 → 清單中的刀號 */
+  color: #ffe0c9;
+  font-size: 16px;
+}
+
+.tool-change-positions .tool-position-list span { /* 刀位設定 → 清單的刀片與刀柄規格 */
+  color: #e6bda2;
+  font-size: 16px;
+}
+
+.tool-change-positions .option-help { /* 刀位設定 → 尚無刀位的提示 */
+  color: #bc9a83;
+  font-size: 13px;
+}
+
+.tool-change-positions .tool-position-add { /* 刀位設定 → 設定刀號的加號 */
+  color: #ffd4b4;
+  background: #392419;
+  border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-change-positions .tool-position-edit { /* 刀位設定 → 編輯刀位的鉛筆 */
+  color: #ffd4b4;
+  background: #392419;
+  border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-change-positions .tool-position-cancel { /* 刀位設定 → 取消按鈕 */
+  color: #ffd4b4;
+  background: #392419;
+  border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-change-positions .tool-position-save { /* 刀位設定 → 儲存刀位按鈕 */
+  color: #28150b;
+  background: linear-gradient(100deg, #ff8b3d, #ffb16c);
+  border-color: #f28c49;
+  font-size: 17px;
+}
+
+.tool-change-positions .button svg { /* 刀位設定 → 按鈕圖示跟隨各自的字級 */
+  width: 1.12em;
+  height: 1.12em;
+}
+
+/* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 登記換刀 */
+.tool-change-entry h3 { /* 登記換刀 → 區塊標題 */
+  color: #ffad72;
+  font-size: 19px;
+}
+
+.tool-change-entry .field > span { /* 登記換刀 → 刀號、日期、時間、壽命與說明的欄名 */
+  color: #ffd6b9;
+  font-size: 16px;
+}
+
+.tool-change-entry .field :is(input, select, textarea) { /* 登記換刀 → 表單的輸入值 */
+  color: #fff0e2;
+  font-size: 16px;
+}
+
+.tool-change-entry .tool-change-reasons { /* 登記換刀 → 原因與換刀方式的單選文字 */
+  color: #fff0e2;
+  border-color: #754a33;
+  font-size: 16px;
+}
+
+.tool-change-entry .tool-change-specs { /* 登記換刀 → 刀片與刀柄規格摘要的底色及左側色條 */
+  background: #302017;
+  border-left-color: #e88b54;
+}
+
+.tool-change-entry :is(.tool-change-specs > span, .tool-change-date-picker) { /* 登記換刀 → 帶入的刀片、刀柄規格與日曆圖示 */
+  color: #e6bda2;
+  font-size: 16px;
+}
+
+.tool-change-entry .tool-entry-submit { /* 登記換刀 → 登記換刀按鈕 */
+  color: #28150b;
+  background: linear-gradient(100deg, #ff8b3d, #ffb16c);
+  border-color: #f28c49;
+  font-size: 17px;
+}
+
+.tool-change-entry .tool-entry-submit svg { /* 登記換刀 → 登記按鈕的儲存圖示跟隨字級 */
+  width: 1.12em;
+  height: 1.12em;
+}
+
+/* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄 */
+.tool-change-history h3 { /* 歷史紀錄 → 區塊標題 */
+  color: #ffad72;
+  font-size: 19px;
+}
+
+.tool-change-history .field > span { /* 歷史紀錄 → 刀號、開始日期及結束日期的篩選欄名 */
+  color: #ffd6b9;
+  font-size: 16px;
+}
+
+.tool-change-history .field :is(input, select) { /* 歷史紀錄 → 刀號及日期的篩選輸入值 */
+  color: #fff0e2;
+  font-size: 16px;
+}
+
+.tool-change-history .tool-change-history-list strong { /* 歷史紀錄 → 每筆的刀號、顆數與換刀方式 */
+  color: #ffe0c9;
+  font-size: 16px;
+}
+
+.tool-change-history .tool-change-history-list span { /* 歷史紀錄 → 日期、原因和刀片、刀柄規格 */
+  color: #e6bda2;
+  font-size: 16px;
+}
+
+.tool-change-history .option-help { /* 歷史紀錄 → 無符合紀錄的提示 */
+  color: #bc9a83;
+  font-size: 13px;
+}
+
+.tool-change-history .form-error { /* 歷史紀錄 → 日期區間錯誤的提示 */
+  color: #ff9a83;
+  font-size: 14px;
+}
+
+.tool-change-history .tool-history-export { /* 歷史紀錄 → 匯出 Excel 按鈕 */
+  color: #ffd4b4;
+  background: #392419;
+  border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-change-history .tool-history-edit { /* 歷史紀錄 → 編輯換刀紀錄的鉛筆 */
+  color: #ffd4b4;
+  background: #392419;
+  border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-change-history .tool-history-delete { /* 歷史紀錄 → 刪除換刀紀錄的垃圾桶 */
+  color: #ffd2c1;
+  background: #4a2219;
+  border-color: #a84a30;
+  font-size: 17px;
+}
+
+.tool-change-history .button svg { /* 歷史紀錄 → 按鈕圖示跟隨各自的字級 */
+  width: 1.12em;
+  height: 1.12em;
+}
+
+@media (max-width: 620px) { /* 手機版｜加工管理系統 → 換刀紀錄 → 各區表單輸入字級 */
+  .tool-change-positions .field input { /* 刀位設定 → 刀號與規格輸入值 */
+    font-size: 18px;
+  }
+
+  .tool-change-entry .field :is(input, select) { /* 登記換刀 → 刀號、日期、時間、壽命輸入值 */
+    font-size: 18px;
+  }
+
+  .tool-change-entry .field textarea { /* 登記換刀 → 其他原因說明輸入值 */
+    font-size: 20px;
+  }
+
+  .tool-change-history .field :is(input, select) { /* 歷史紀錄 → 刀號與日期篩選輸入值 */
+    font-size: 18px;
+  }
+}
+
 .tool-change-card-head { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 小標題和操作按鈕 */
   display: flex; /* 標題與按鈕並排 */
   align-items: center; /* 對齊標題與圖示 */
@@ -4875,7 +5063,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin: 8px 0 0; /* 與上方表單分隔 */
 }
 
-.tool-change-action { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 設定刀號、編輯、下載與重載 */
+.tool-change-action { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄的重新載入與編輯視窗的取消 */
   border-color: #405f65; /* 共用換刀卡次要按鈕邊框 */
   color: #b9e7df; /* 共用換刀卡次要按鈕文字 */
   background: #172628; /* 共用換刀卡次要按鈕底色 */
@@ -4906,6 +5094,57 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   min-width: 0; /* 不依 iOS 日期與時間預設寬度撐開 */
   max-width: 100%; /* 框線維持在登記、編輯及查詢的各欄中 */
   box-sizing: border-box; /* 寬度已包含欄位左右內距及邊框 */
+}
+
+.tool-change-date-control { /* 換刀紀錄 → 登記與編輯 → 可輸入縮寫的日期欄 */
+  display: block; /* 日期文字與日曆點選區共用一個欄位 */
+  position: relative; /* 讓日曆點選區貼齊日期欄的右側 */
+  min-width: 0; /* 在手機上依卡片寬度收縮 */
+}
+
+.tool-change-date-control > input { /* 換刀紀錄 → 登記與編輯 → 日期文字輸入框 */
+  box-sizing: border-box; /* 內距及邊框包含於日期欄寬 */
+  min-width: 0;
+  padding-inline-end: 44px; /* 保留右側日曆按鈕的寬度 */
+}
+
+.tool-change-date-picker { /* 換刀紀錄 → 登記與編輯 → 日期欄右側日曆按鈕 */
+  display: grid;
+  place-items: center; /* 日曆圖示在點選區置中 */
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 44px; /* 保留手機點選面積 */
+  overflow: hidden; /* 原生輸入控制項維持在日曆按鈕內 */
+  color: #aec2c8; /* 日曆圖示前景色 */
+}
+
+.tool-change-date-picker:focus-within { /* 換刀紀錄 → 登記與編輯 → 鍵盤聚焦日期欄的日曆按鈕 */
+  outline: 2px solid #ffc23a;
+  outline-offset: -3px;
+}
+
+.tool-change-date-picker svg { /* 換刀紀錄 → 登記與編輯 → 日期欄日曆圖示 */
+  width: 18px;
+  height: 18px;
+}
+
+.tool-change-date-picker > input { /* 換刀紀錄 → 登記與編輯 → 疊在日曆圖示上的原生日期選擇器 */
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  opacity: 0; /* 維持原生日期選取，畫面使用固定日曆圖示 */
+}
+
+.tool-change-date-picker > input::-webkit-calendar-picker-indicator { /* 換刀紀錄 → 登記與編輯 → WebKit 日曆圖示的點選區 */
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
 }
 
 @media (max-width: 620px) { /* 手機版｜加工管理系統 → 換刀紀錄 → 登記、編輯及歷史查詢的日期欄 */
@@ -4975,7 +5214,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin-inline-start: auto; /* 讓按鈕在單筆紀錄右側對齊 */
 }
 
-.tool-change-history-delete { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄的「刪除」按鈕 */
+.tool-change-product-delete { /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 換刀產品編號的「刪除」按鈕 */
   border-color: #814953; /* 刪除按鈕邊框 */
   color: #ffc2ca; /* 刪除按鈕文字及圖示 */
   background: #371e24; /* 刪除按鈕底色 */
