@@ -552,7 +552,9 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     const historyCodes = [...new Set(productionRecords.map((record) => record.product_code).filter(Boolean))].sort()
     return [...new Set([...productionOrderListCodes, ...historyCodes])]
   }, [productionOrderListCodes, productionRecords])
-  const productionDashboardProductCodes = useMemo(() => [...productionQueryProductCodes].sort(), [productionQueryProductCodes])
+  const productionDashboardProductCodes = useMemo(() => productionQueryProductCodes
+    .filter((code) => !lockedProductionOrderCodes.has(productionOrderKey(code)))
+    .sort(), [productionQueryProductCodes, lockedProductionOrderCodes])
   const productionEntryProductCodes = useMemo(() => productionOrderListCodes.filter((code) => !lockedProductionOrderCodes.has(productionOrderKey(code))), [productionOrderListCodes, lockedProductionOrderCodes])
   const machineOptions = useMemo(() => productionOptions.filter((option) => option.option_type === 'machine'), [productionOptions])
   const productionMachines = useMemo(() => machineOptions.map((option) => option.value).sort(), [machineOptions])
@@ -942,7 +944,7 @@ function ProductionDashboard({ records, productCodes, orders, loading }: { recor
     {loading ? <PageSkeleton /> : <div className="production-chart-list">
       {productCharts.length
         ? productCharts.map((chart) => <ProductionQuantityChart key={chart.productCode} productLabel={chart.label} days={chart.days} total={chart.total} />)
-        : <article className="chart-card production-chart-card"><div className="production-chart-empty"><ClipboardList />尚未建立產品編號</div></article>}
+        : <article className="chart-card production-chart-card"><div className="production-chart-empty"><ClipboardList />沒有可顯示的產品</div></article>}
     </div>}
   </section>
 }
