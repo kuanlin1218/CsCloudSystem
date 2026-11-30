@@ -4928,12 +4928,12 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .tool-change-positions .tool-position-list strong { /* 刀位設定 → 清單中的刀號 */
-  color: #ffe0c9;
+  color: #ff6d00;
   font-size: 16px;
 }
 
 .tool-change-positions .tool-position-list span { /* 刀位設定 → 清單的刀片與刀柄規格 */
-  color: #e6bda2;
+  color: #ffffff;
   font-size: 16px;
 }
 
@@ -5013,11 +5013,20 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: 16px;
 }
 
+.tool-change-entry .field > :is(input, select, textarea):focus, /* 換刀紀錄 → 刀號、時間、壽命與說明取得焦點 */
+.tool-change-entry .tool-change-date-control:focus-within > input { /* 換刀紀錄 → 日期輸入或日曆按鈕取得焦點 */
+  border-color: #ff9a55; /* 目前操作的輸入框邊色 */
+}
+
 .tool-change-entry .tool-change-reasons { /* 登記換刀 → 原因與換刀方式的單選文字 */
   color: #fff0e2;
   border-color: #754a33;
   font-size: 16px;
   margin: 0; /* 讓右側選項與左側欄名對齊 */
+}
+
+.tool-change-entry .tool-change-reasons:focus-within { /* 換刀紀錄 → 原因或處置方式中的選項取得焦點 */
+  border-color: #ff9a55; /* 目前操作的單選群組邊色 */
 }
 
 .tool-change-entry .tool-change-specs { /* 登記換刀 → 刀號下方的刀片與刀柄規格摘要 */
@@ -5070,12 +5079,12 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .tool-change-history .tool-change-history-list strong { /* 歷史紀錄 → 每筆的刀號、顆數與換刀方式 */
-  color: #ffe0c9;
+  color: #fa8732;
   font-size: 16px;
 }
 
 .tool-change-history .tool-change-history-list span { /* 歷史紀錄 → 日期、原因和刀片、刀柄規格 */
-  color: #e6bda2;
+  color: #ffffff;
   font-size: 16px;
 }
 
