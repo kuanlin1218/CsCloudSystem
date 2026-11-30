@@ -5383,6 +5383,84 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   overflow-wrap: anywhere; /* 長規格可在手機上換行 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 壽命分析 */
+.tool-life-analysis h3 { /* 壽命分析標題 */
+  color: #ffad72;
+  font-size: 19px;
+}
+
+.tool-life-analysis :is(.tool-life-scope, .tool-life-empty) { /* 統計範圍、單位及缺少資料的提示 */
+  margin: 6px 0 0;
+  color: #bfcbd2;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.tool-life-groups { /* 刀片規格的圖表清單 */
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-life-group { /* 單一刀片規格的圖表卡片 */
+  min-width: 0;
+  padding: 12px;
+  background: #101619;
+  border: 1px solid #303a40;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.tool-life-group h4 { /* 刀片規格與歷史筆數 */
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  color: #fff0e2;
+  font-size: 16px;
+}
+
+.tool-life-series { /* 每根長條的名稱、顆數及刀位明細 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  margin-top: 10px;
+  color: #fff0e2;
+  font-size: 15px;
+}
+
+.tool-life-series strong { /* 長條圖右側顯示的實際與預設顆數 */
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-life-group small { /* 刀片的歷史筆數及預設壽命的差距和來源刀位 */
+  grid-column: 1 / -1;
+  color: #bfcbd2;
+  font-size: 13px;
+}
+
+.tool-life-track { /* 實際與預設壽命共用顆數比例的軌道 */
+  grid-column: 1 / -1;
+  height: 9px;
+  overflow: hidden;
+  background: #2c353b;
+  border-radius: 8px;
+}
+
+.tool-life-actual { /* 平均實際壽命的橘色長條 */
+  height: 100%;
+  background: #ff9a55;
+}
+
+.tool-life-default { /* 預設壽命的藍色長條 */
+  height: 100%;
+  background: #7abce7;
+}
+
 .production-settings-grid { /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號與管理機台卡片排列區 → 選取此元件 */
   display: grid; /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號與管理機台卡片排列區 → 顯示與排版方式 */
   grid-template-columns: 1fr 1fr; /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號與管理機台卡片排列區 → 網格欄的數量及寬度 */

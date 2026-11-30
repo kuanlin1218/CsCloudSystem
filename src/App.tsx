@@ -18,7 +18,7 @@ import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
-import { formatToolChangeDate, toolChangeCode } from './lib/toolChanges'
+import { formatToolChangeDate, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -1471,6 +1471,34 @@ function ToolChangeEditModal({ record, positions, close, save }: {
   </Modal>
 }
 
+const toolLifeDifference = new Intl.NumberFormat('zh-TW', { signDisplay: 'exceptZero' })
+
+function ToolLifeAnalysis({ data, productCode }: { data: ToolChangeData; productCode: string }) {
+  const groups = useMemo(() => summarizeToolLife(data, productCode), [data, productCode])
+  const scale = groups.reduce((max, group) => Math.max(max, group.average, group.defaultLife ?? 0), 1)
+
+  return <section className="production-card tool-change-card tool-life-analysis" aria-labelledby="tool-life-analysis-heading">
+    <h3 id="tool-life-analysis-heading">壽命分析</h3>
+    <p className="tool-life-scope">{productCode} · 依機台、刀號及刀片規格分組 · 單位：顆</p>
+    {groups.length === 0 ? <p className="tool-life-empty">這個產品尚無換刀紀錄可分析。</p> : <ul className="tool-life-groups">
+      {groups.map(({ key, machine, tool, insert, average, count, defaultLife }) => <li key={key} className="tool-life-group">
+        <h4>{machine} · {tool} · {insert} <small>{formatNumber(count)} 筆紀錄</small></h4>
+        <div className="tool-life-series">
+          <span>平均實際壽命</span><strong>{formatNumber(average)} 顆</strong>
+          <div aria-hidden="true" className="tool-life-track"><div className="tool-life-actual" style={{ width: `${average / scale * 100}%` }} /></div>
+        </div>
+        {defaultLife == null ? <p className="tool-life-empty">此刀位與刀片規格無對應的預設壽命</p> : (
+          <div className="tool-life-series">
+            <span>預設壽命</span><strong>{formatNumber(defaultLife)} 顆</strong>
+            <div aria-hidden="true" className="tool-life-track"><div className="tool-life-default" style={{ width: `${defaultLife / scale * 100}%` }} /></div>
+            <small>平均與預設相差 {toolLifeDifference.format(average - defaultLife)} 顆</small>
+          </div>
+        )}
+      </li>)}
+    </ul>}
+  </section>
+}
+
 function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   machines: string[]; inventoryProducts: Product[]
   confirmDelete: ConfirmToolChangeDelete
@@ -1651,6 +1679,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
           setMessage({ text: `${saved.tool_number} 的換刀紀錄已更新`, location: 'page' })
         }} />}
       </>}
+      {productCode && <ToolLifeAnalysis data={data} productCode={productCode} />}
     </>}
   </section>
 }

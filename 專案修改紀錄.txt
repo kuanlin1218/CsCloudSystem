@@ -2398,6 +2398,24 @@ GitHub Summary：刀具配置的刀號與預設壽命並排。
 SQL：不需要執行。
 GitHub Summary：刀具配置清單依刀號、壽命與規格同列排列。
 
+2026-11-30
+修改內容：換刀頁新增壽命分析，以同產品及同刀片規格計算實際壽命平均，圖示比較現行預設值及差距。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次壽命分析不需要執行。
+GitHub Summary：新增同產品同刀片的壽命平均與預設值比較圖。
+
+2026-11-30
+修改內容：壽命分析的實際平均四捨五入為整數顆，長條圖與預設壽命差值使用同一整數。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、README.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析平均值四捨五入至整數顆。
+
+2026-11-30
+修改內容：壽命分析同產品按機台、刀號及刀片規格各自計算，只比較相同組合的預設壽命。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析依機台、刀號與刀片規格分開計算。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

@@ -1,6 +1,34 @@
-import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeInput, type ToolPosition } from '../types'
+import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeInput, type ToolChangeData, type ToolPosition } from '../types'
 
 export const toolChangeCode = (value: string) => value.trim().toUpperCase()
+
+export function summarizeToolLife(data: ToolChangeData, productCode: string) {
+  const keyFor = ({ machine, tool_number, insert_spec }: Pick<ToolPosition, 'machine' | 'tool_number' | 'insert_spec'>) =>
+    JSON.stringify([machine, tool_number, toolChangeCode(insert_spec)])
+  const groups = new Map<string, { machine: string; tool: string; insert: string; total: number; count: number; defaultLife: number | null }>()
+  for (const record of data.records) {
+    if (record.product_code !== productCode) continue
+    const key = keyFor(record)
+    const group = groups.get(key) ?? {
+      machine: record.machine, tool: record.tool_number, insert: toolChangeCode(record.insert_spec),
+      total: 0, count: 0, defaultLife: null,
+    }
+    group.total += record.piece_count
+    group.count += 1
+    groups.set(key, group)
+  }
+
+  for (const position of data.positions) {
+    if (position.product_code !== productCode || position.default_life == null) continue
+    const group = groups.get(keyFor(position))
+    if (group) group.defaultLife = position.default_life
+  }
+
+  const compare = new Intl.Collator('zh-TW', { numeric: true }).compare
+  return [...groups].map(([key, { total, ...group }]) => ({
+    key, ...group, average: Math.round(total / group.count),
+  })).sort((a, b) => compare(a.machine, b.machine) || compare(a.tool, b.tool) || compare(a.insert, b.insert))
+}
 
 export function toolChangeNow() {
   return new Intl.DateTimeFormat('sv-SE', {
