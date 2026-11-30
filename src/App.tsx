@@ -4,7 +4,7 @@ import {
   ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUpFromLine, Boxes, CalendarDays, ChevronDown, ChevronUp,
   Calculator, Camera, Clock3, ClipboardCheck, ClipboardList, Database, Download, History, Home, LayoutGrid,
   FileSpreadsheet, FileUp, FlaskConical, ListPlus, LockKeyhole, LogOut, Menu, Pencil, Plus, QrCode, RefreshCw, Save, Search, ShieldCheck, Trash2, Triangle, UserRound, WandSparkles, Wrench, X,
-  Barcode,ScanBarcode,ScanLine,Factory,LayoutDashboard,Layers,DatabaseBackup,Combine,ChartColumnBig,CalendarClock,LaptopMinimal
+  Barcode,ScanBarcode,ScanLine,Factory,LayoutDashboard,Layers,DatabaseBackup,Combine,ChartColumnBig,CalendarClock,LaptopMinimal,LockKeyholeOpen
 } from 'lucide-react'
 import { dataStorage, isDemoMode, isLocalDataMode, isTestMode, supabase, TEST_MODE_KEY } from './lib/supabase'
 import { isOwnerUser, OWNER_EMAIL, OWNER_USERNAME, registerOwnerPasskey, signInWithPasskey, supportsPasskeys, verifyOwnerPassword } from './lib/auth'
@@ -15,7 +15,7 @@ import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
-import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
+import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -543,6 +543,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const isSystem = isInventory || isProduction
   const showTableScrollControls = activePage === 'production-query' || activePage === 'production-delete' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products'
   const productionOrders = useMemo(() => productionOptions.filter((option) => option.option_type === 'product'), [productionOptions])
+  const lockedProductionOrderCodes = useMemo(() => new Set(productionOrders.filter((order) => order.order_locked).map((order) => productionOrderKey(order.value))), [productionOrders])
   const productionOrderListCodes = useMemo(() => [...productionOrders]
     .sort((a, b) => (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0) || a.value.localeCompare(b.value, 'zh-TW'))
     .map((order) => order.value), [productionOrders])
@@ -551,6 +552,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     return [...new Set([...productionOrderListCodes, ...historyCodes])]
   }, [productionOrderListCodes, productionRecords])
   const productionDashboardProductCodes = useMemo(() => [...productionQueryProductCodes].sort(), [productionQueryProductCodes])
+  const productionEntryProductCodes = useMemo(() => productionOrderListCodes.filter((code) => !lockedProductionOrderCodes.has(productionOrderKey(code))), [productionOrderListCodes, lockedProductionOrderCodes])
   const machineOptions = useMemo(() => productionOptions.filter((option) => option.option_type === 'machine'), [productionOptions])
   const productionMachines = useMemo(() => machineOptions.map((option) => option.value).sort(), [machineOptions])
   const activeProductionMachines = useMemo(() => machineOptions.filter((option) => option.machine_active !== false).map((option) => option.value).sort(), [machineOptions])
@@ -613,7 +615,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           showOperationLog={canReadOperationLog} exitButton={portalExitButton} />}
         {activePage === 'operation-log' && <OperationLogPage goHome={() => nav('home')} />}
         {activePage === 'production-dashboard' && <ProductionDashboard records={productionRecords} productCodes={productionDashboardProductCodes} orders={productionOrders} loading={loading} />}
-        {activePage === 'production-entry' && !guestMode && <ProductionEntryPage records={productionRecords} productCodes={productionOrderListCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading} onSave={async (input, overwrite, completedOn) => {
+        {activePage === 'production-entry' && !guestMode && <ProductionEntryPage records={productionRecords} productCodes={productionEntryProductCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading} onSave={async (input, overwrite, completedOn) => {
           if (completedOn) {
             await saveCompletedProductionRecord(input, completedOn, overwrite)
             await afterSave(`加工數量及完工日期 ${formatDate(completedOn)} 已登記`)
@@ -629,7 +631,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           const deleted = await requestAdminDelete('刪除最後一筆加工紀錄', `${record.product_code}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
           if (deleted) await afterSave('最後一筆加工紀錄已刪除')
         }} />}
-        {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} onUpdateRecord={async (record, input) => {
+        {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} onUpdateRecord={async (record, input) => {
           await updateProductionRecord(record.id, input)
           await afterSave('加工紀錄已更新')
         }} onDeleteRecord={async (record) => {
@@ -695,7 +697,10 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
       }} updateOrder={productionOptionModal === 'product' ? async (currentValue, nextValue, settings) => {
         await updateProductionOrder(currentValue, nextValue, settings)
         await afterSave('訂單已更新')
-      } : undefined} />}
+      } : undefined} changeOrderLock={async (id, locked) => {
+        await setProductionOrderLocked(id, locked)
+        await afterSave(locked ? '訂單已鎖定' : '訂單已解鎖')
+      }} />}
       {!guestMode && !isTestMode && adminDataModal && <AdminDataModal close={() => setAdminDataModal(false)} afterImport={async () => {
         await refresh(); setToast('Excel 資料已完整匯入')
       }} />}
@@ -749,7 +754,7 @@ const operationFields: Record<string, string> = {
   purchased_at: '購入日期', notes: '備註', movement_type: '出入庫類型', quantity: '數量', movement_date: '出入庫日期',
   stock_after: '庫存餘額', work_date: '加工日期', product_code: '產品編號', machine: '機台', hours: '小時', minutes: '分鐘',
   option_type: '選項類型', value: '選項', products: '刀具', movements: '出入庫紀錄', production_records: '加工紀錄', production_options: '加工選項',
-  order_quantity: '訂單數量', due_date: '交期', completed_on: '完工日期',
+  order_quantity: '訂單數量', due_date: '交期', completed_on: '完工日期', order_locked: '訂單鎖定',
   machine_active: '機台使用中', model: '型號', serial_number: '出廠序號', purchased_on: '購入日期', started_on: '啟用日期',
   service_date: '保養維修日期', service_type: '類型', description: '處理內容', technician: '處理人員或廠商', cost: '費用', downtime_minutes: '停機分鐘',
   machine_profiles: '機台基本資料', machine_service_records: '保養維修紀錄',
@@ -792,6 +797,7 @@ function describeOperation(entry: OperationLogEntry, fields: string[]) {
       row.order_quantity == null ? '' : `訂單數量：${value('order_quantity')}`,
       row.due_date ? `交期：${value('due_date')}` : '',
       row.completed_on ? `完工日期：${value('completed_on')}` : '',
+      row.order_locked === true ? '已鎖定' : '',
     ].filter(Boolean)
     const kind = row.option_type === 'machine' ? '加工機台' : '訂單'
     return { title: `${action}${kind} ${entry.target}`, lines: entry.operation === 'UPDATE' ? changes : orderDetails }
@@ -1022,6 +1028,11 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
 
   const saveEntry = async (input: ProductionInput, completionDate?: string, decision?: ProductionRecord | 'new') => {
     if (saveInProgress.current) return
+    if (orders.some((order) => order.order_locked && productionOrderKey(order.value) === productionOrderKey(input.product_code))) {
+      setPendingDuplicate(null)
+      setFormError('此訂單已鎖定，請先到訂單管理解鎖')
+      return
+    }
     saveInProgress.current = true
     setSaving(true)
     setFormError('')
@@ -1201,7 +1212,7 @@ function ProductionMachineTotals({ records }: { records: ProductionRecord[] }) {
   </section>
 }
 
-function ProductionQueryPage({ records, productCodes, orders, machines, loading, readOnly, onUpdateRecord, onDeleteRecord }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: string[]; loading: boolean; readOnly: boolean; onUpdateRecord: (record: ProductionRecord, input: ProductionInput) => Promise<void>; onDeleteRecord: (record: ProductionRecord) => Promise<boolean> }) {
+function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machines, loading, readOnly, onUpdateRecord, onDeleteRecord }: { records: ProductionRecord[]; productCodes: string[]; lockedCodes: ReadonlySet<string>; orders: ProductionOption[]; machines: string[]; loading: boolean; readOnly: boolean; onUpdateRecord: (record: ProductionRecord, input: ProductionInput) => Promise<void>; onDeleteRecord: (record: ProductionRecord) => Promise<boolean> }) {
   const [productCode, setProductCode] = useState('')
   const [from, setFrom] = useState(`${today().slice(0, 8)}01`)
   const [to, setTo] = useState(today())
@@ -1209,26 +1220,35 @@ function ProductionQueryPage({ records, productCodes, orders, machines, loading,
   const [editingRecord, setEditingRecord] = useState<ProductionRecord | null>(null)
   const [queryError, setQueryError] = useState('')
   const [deletingRecordId, setDeletingRecordId] = useState('')
-  const selectedCode = productCode.trim().toUpperCase()
+  const selectedCode = productionOrderKey(productCode)
+  const selectedCodeLocked = lockedCodes.has(selectedCode)
+  const selectableProductCodes = useMemo(() => productCodes.filter((code) => !lockedCodes.has(productionOrderKey(code))), [productCodes, lockedCodes])
+  useEffect(() => {
+    if (!selectedCodeLocked) return
+    setProductCode('')
+    setMode(null)
+    setQueryError('')
+  }, [selectedCodeLocked])
   const resultGroups = useMemo(() => {
-    if (!mode) return []
+    if (!mode || selectedCodeLocked) return []
     const matchingRecords = records
       .filter((record) => !selectedCode || record.product_code.trim().toUpperCase() === selectedCode)
       .sort((a, b) => `${b.work_date}-${b.created_at}-${b.id}`.localeCompare(`${a.work_date}-${a.created_at}-${a.id}`))
+    const latestWorkDate = matchingRecords[0]?.work_date
     const groups = new Map<string, ProductionRecord[]>()
     if (selectedCode) groups.set(selectedCode, [])
 
-    // 依加工日期由新到舊掃過，各產品第一筆的日期就是該產品的最新加工日。
+    // 「查詢最後一筆」先取符合產品篩選的最新加工日，再按產品整理當天明細。
     for (const record of matchingRecords) {
+      if (mode === 'latest' && record.work_date !== latestWorkDate) break
       if (mode === 'range' && ((from && record.work_date < from) || (to && record.work_date > to))) continue
       const code = record.product_code.trim().toUpperCase()
       const group = groups.get(code) ?? []
-      if (mode === 'latest' && group.length && record.work_date !== group[0].work_date) continue
       group.push(record)
       groups.set(code, group)
     }
     return [...groups].map(([code, results]) => ({ code, results, totals: calculateProductionTotals(results) }))
-  }, [mode, records, selectedCode, from, to])
+  }, [mode, records, selectedCode, selectedCodeLocked, from, to])
   const runQuery = (nextMode: ProductionQueryMode) => {
     setQueryError('')
     if (!selectedCode && nextMode !== 'latest') { setMode(null); setQueryError('請先輸入或選擇產品編號'); return }
@@ -1248,7 +1268,7 @@ function ProductionQueryPage({ records, productCodes, orders, machines, loading,
       <div className="query-fields">
         <div className="production-field-row"><label>開始日期</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div className="production-field-row"><label>結束日期</label><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-      <div className="production-field-row"><label>產品編號</label><select value={productCode} onChange={(e) => { setProductCode(e.target.value); setMode(null); setQueryError('') }}><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
+      <div className="production-field-row"><label>產品編號</label><select value={selectedCodeLocked ? '' : productCode} onChange={(e) => { setProductCode(e.target.value); setMode(null); setQueryError('') }}><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={selectableProductCodes} orders={orders} /></select></div>
       </div>
       <div className="query-actions">
         <button className="query-button latest" onClick={() => runQuery('latest')}><Clock3 />查詢最後一筆</button>
@@ -1603,7 +1623,7 @@ function OrderForecastPanel({ productCode, records, referenceOrders, order }: { 
   </div>
 }
 
-type OrderSettings = Pick<ProductionOption, 'order_quantity' | 'due_date'>
+type OrderSettings = Pick<ProductionOption, 'order_quantity' | 'due_date' | 'order_locked'>
 type OrderSettingsDraft = { quantity: string; dueDate: string }
 const emptyOrderSettings = { quantity: '', dueDate: '' }
 
@@ -1623,7 +1643,7 @@ function ProductionOrderFields({ productInput, draft, setDraft }: { productInput
   </div>
 }
 
-function ProductionOptionModal({ type, values, orders, machines, close, save, remove, updateOrder, onMachineSaved }: { type: ProductionOptionType; values: string[]; orders: ProductionOption[]; machines: ProductionOption[]; close: () => void; save: (value: string, settings?: OrderSettings) => Promise<void>; remove: (value: string) => Promise<void>; updateOrder?: (currentValue: string, nextValue: string, settings: OrderSettings) => Promise<void>; onMachineSaved: () => Promise<void> }) {
+function ProductionOptionModal({ type, values, orders, machines, close, save, remove, updateOrder, changeOrderLock, onMachineSaved }: { type: ProductionOptionType; values: string[]; orders: ProductionOption[]; machines: ProductionOption[]; close: () => void; save: (value: string, settings?: OrderSettings) => Promise<void>; remove: (value: string) => Promise<void>; updateOrder?: (currentValue: string, nextValue: string, settings: OrderSettings) => Promise<void>; changeOrderLock: (id: string, locked: boolean) => Promise<void>; onMachineSaved: () => Promise<void> }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -1631,6 +1651,8 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
   const [editing, setEditing] = useState('')
   const [editValue, setEditValue] = useState('')
   const [newSettings, setNewSettings] = useState<OrderSettingsDraft>(emptyOrderSettings)
+  const [newOrderLocked, setNewOrderLocked] = useState(false)
+  const [changingLock, setChangingLock] = useState('')
   const [editSettings, setEditSettings] = useState<OrderSettingsDraft>(emptyOrderSettings)
   const [updating, setUpdating] = useState(false)
   const [machineView, setMachineView] = useState<{ id: string; mode: 'profile' | 'service' } | null>(null)
@@ -1638,12 +1660,16 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
   const label = type === 'product' ? '訂單' : '機台'
   const submit = async (event: FormEvent) => {
     event.preventDefault(); setError('')
+    if (changingLock) return
     if (!value.trim()) { setError(type === 'product' ? '請輸入產品編號' : '請輸入機台'); return }
     setSaving(true)
     try {
-      await save(value, type === 'product' ? readOrderSettings(newSettings) : undefined)
+      const settings = type === 'product' ? readOrderSettings(newSettings) : undefined
+      if (settings && newOrderLocked) settings.order_locked = true
+      await save(value, settings)
       setValue('')
       setNewSettings(emptyOrderSettings)
+      setNewOrderLocked(false)
     } catch (submitError) { setError(messageFor(submitError)) }
     finally { setSaving(false) }
   }
@@ -1662,6 +1688,13 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
     catch (updateError) { setError(messageFor(updateError)) }
     finally { setUpdating(false) }
   }
+  const toggleOrderLock = async (order: ProductionOption) => {
+    setError('')
+    setChangingLock(order.id)
+    try { await changeOrderLock(order.id, !order.order_locked) }
+    catch (lockError) { setError(messageFor(lockError)) }
+    finally { setChangingLock('') }
+  }
   if (type === 'machine' && machineView && selectedMachine) {
     const back = () => setMachineView(null)
     return machineView.mode === 'profile'
@@ -1674,25 +1707,28 @@ function ProductionOptionModal({ type, values, orders, machines, close, save, re
         productInput={<input value={value} onChange={(event) => setValue(event.target.value)} placeholder="產品編號<訂單編號>" />}
         draft={newSettings} setDraft={setNewSettings}
       /> : <Field label={label} wide><input value={value} onChange={(event) => setValue(event.target.value)} placeholder="例如 MT04" /></Field>}
-      <p className="option-help">{type === 'product' ? '訂單數量與交期可稍後補填。更改產品編號會同步更新既有加工紀錄。' : '更改機台編號會同步更新既有加工紀錄。已有保養維修紀錄的機台無法刪除。'}</p>
+      {type === 'product' && <label className="production-order-lock-field"><input type="checkbox" checked={newOrderLocked} onChange={(event) => setNewOrderLocked(event.target.checked)} />鎖定訂單</label>}
+      <p className="option-help">{type === 'product' ? '鎖定的訂單會從加工登記與查詢的產品選單隱藏。訂單數量與交期可稍後補填。更改產品編號會同步更新既有加工紀錄。' : '更改機台編號會同步更新既有加工紀錄。已有保養維修紀錄的機台無法刪除。'}</p>
       {error && <div className="form-error">{error}</div>}
-      <button className="button primary option-add-button" disabled={saving || !!removing || updating} type="submit"><Plus />{saving ? '新增中…' : `新增${label}`}</button>
+      <button className="button primary option-add-button" disabled={saving || !!removing || updating || !!changingLock} type="submit"><Plus />{saving ? '新增中…' : `新增${label}`}</button>
     </form>
     <div className="option-list-head"><span>目前的{label}</span><small>{values.length} 筆</small></div>
     <div className="option-list">
       {values.length === 0 ? <div className="option-empty">尚未新增任何{label}</div> : values.map((item) => {
         const order = type === 'product' ? orders.find((entry) => entry.value === item) : undefined
         const machine = type === 'machine' ? machines.find((entry) => entry.value === item) : undefined
+        const lockAction = order?.order_locked ? '解鎖訂單' : '鎖定訂單'
         return <div className={`option-list-item${editing === item ? ' is-editing' : ''}${machine ? ' machine-management-item' : ''}`} key={item}>
         {editing === item
           ? <ProductionOrderFields
             productInput={<input className="option-edit-input" autoFocus value={editValue} onChange={(event) => setEditValue(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void updateValue() } }} aria-label={`編輯產品編號 ${item}`} />}
             draft={editSettings} setDraft={setEditSettings}
           />
-          : <span>{item}{machine?.machine_active === false && <small className="production-order-summary">停用</small>}{order && <small className="production-order-summary">數量 {order.order_quantity == null ? '未設定' : formatNumber(order.order_quantity)} · 交期 {order.due_date ? formatDate(order.due_date) : '未設定'} · {order.completed_on ? `完工 ${formatDate(order.completed_on)}` : '未完工'}</small>}</span>}
+          : <span>{item}{machine?.machine_active === false && <small className="production-order-summary">停用</small>}{order && <small className="production-order-summary">{order.order_locked && <strong className="production-order-lock-status">已鎖定 · </strong>}數量 {order.order_quantity == null ? '未設定' : formatNumber(order.order_quantity)} · 交期 {order.due_date ? formatDate(order.due_date) : '未設定'} · {order.completed_on ? `完工 ${formatDate(order.completed_on)}` : '未完工'}</small>}</span>}
         <div className="option-list-actions">
-          {order && (editing === item ? <><button className="option-save-edit" disabled={updating || saving} onClick={() => void updateValue()} aria-label={`儲存訂單 ${item}`} title="儲存修改">{updating ? '…' : <Save />}</button><button disabled={updating} onClick={() => { setEditing(''); setEditValue(''); setError('') }} aria-label="取消編輯" title="取消編輯"><X /></button></> : <button className="option-start-edit" disabled={saving || !!removing || updating || !!editing} onClick={() => { setEditing(item); setEditValue(item); setEditSettings({ quantity: String(order.order_quantity ?? ''), dueDate: order.due_date ?? '' }); setError('') }} aria-label={`編輯訂單 ${item}`} title="編輯訂單"><Pencil /></button>)}
-          <button className="danger-icon" disabled={!!removing || updating || !!editing} onClick={() => void removeValue(item)} aria-label={`刪除${label} ${item}`} title={`刪除${label}`}>{removing === item ? '…' : <Trash2 />}</button>
+          {order && editing !== item && <button type="button" className="production-order-lock-button" disabled={saving || !!removing || updating || !!editing || !!changingLock} onClick={() => void toggleOrderLock(order)} aria-label={`${lockAction} ${item}`} title={lockAction}>{changingLock === order.id ? '…' : order.order_locked ? <LockKeyholeOpen /> : <LockKeyhole />}</button>}
+          {order && (editing === item ? <><button className="option-save-edit" disabled={updating || saving} onClick={() => void updateValue()} aria-label={`儲存訂單 ${item}`} title="儲存修改">{updating ? '…' : <Save />}</button><button disabled={updating} onClick={() => { setEditing(''); setEditValue(''); setError('') }} aria-label="取消編輯" title="取消編輯"><X /></button></> : <button className="option-start-edit" disabled={saving || !!removing || updating || !!editing || !!changingLock} onClick={() => { setEditing(item); setEditValue(item); setEditSettings({ quantity: String(order.order_quantity ?? ''), dueDate: order.due_date ?? '' }); setError('') }} aria-label={`編輯訂單 ${item}`} title="編輯訂單"><Pencil /></button>)}
+          <button className="danger-icon" disabled={!!removing || updating || !!editing || !!changingLock} onClick={() => void removeValue(item)} aria-label={`刪除${label} ${item}`} title={`刪除${label}`}>{removing === item ? '…' : <Trash2 />}</button>
         </div>
         {machine && <div className="machine-management-actions">
           <button type="button" className="machine-management-button" onClick={() => setMachineView({ id: machine.id, mode: 'profile' })}><Pencil />基本資料</button>

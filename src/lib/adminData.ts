@@ -46,6 +46,7 @@ export interface AdminOptionRow {
   order_quantity?: number | null
   due_date?: string | null
   completed_on?: string | null
+  order_locked?: boolean
 }
 
 export type AdminMachineProfileRow = MachineProfile & { machine_code: string; machine_active: boolean }
@@ -96,6 +97,11 @@ export async function exportAllAdminData(): Promise<Required<Pick<AdminExportRes
 
 export async function importAllAdminData(payload: AdminDataPayload): Promise<AdminImportResult['counts']> {
   const client = requireCloud()
+  if (payload.production_options.some((option) => option.order_locked)) {
+    const { error } = await client.from('production_options').select('order_locked').limit(0)
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-order-lock.sql，再還原含鎖定訂單的備份。')
+    if (error) throw error
+  }
   const args = { p_payload: payload }
   const hasMachineData = Boolean(payload.machine_profiles?.length || payload.machine_service_records?.length)
   let { data, error } = await client.rpc(hasMachineData ? 'admin_import_all_with_machine_data' : 'admin_import_all_with_operation_log', args)

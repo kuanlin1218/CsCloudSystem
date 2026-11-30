@@ -183,7 +183,7 @@ export async function loadProductionOptions(): Promise<ProductionOption[]> {
   return data as ProductionOption[]
 }
 
-export async function createProductionOption(optionType: ProductionOptionType, rawValue: string, settings?: Pick<ProductionOption, 'order_quantity' | 'due_date'>): Promise<void> {
+export async function createProductionOption(optionType: ProductionOptionType, rawValue: string, settings?: Pick<ProductionOption, 'order_quantity' | 'due_date' | 'order_locked'>): Promise<void> {
   const value = rawValue.trim().toUpperCase()
   if (!value) throw new Error(optionType === 'product' ? '產品編號不能空白' : '機台名稱不能空白')
   if (isLocalDataMode) {
@@ -307,6 +307,18 @@ export async function saveMachineServiceRecord(machineId: string, input: Machine
   const { data, error } = await supabase!.rpc('save_machine_service_record', { p_machine_id: machineId, p_record_id: recordId, p_record: input })
   if (error) throw error
   return data as MachineServiceRecord
+}
+
+export async function setProductionOrderLocked(orderId: string, locked: boolean): Promise<void> {
+  if (isLocalDataMode) {
+    const options = readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions)
+    const order = options.find((option) => option.id === orderId && option.option_type === 'product')
+    if (!order) throw new Error('找不到要更新的訂單')
+    writeLocal(PRODUCTION_OPTION_KEY, options.map((option) => option === order ? { ...option, order_locked: locked } : option))
+    return
+  }
+  const { error } = await supabase!.rpc('set_production_order_locked', { p_order_id: orderId, p_locked: locked })
+  if (error) throw error
 }
 
 export async function updateProductionOrder(currentValue: string, nextValue: string, settings: Pick<ProductionOption, 'order_quantity' | 'due_date'>): Promise<void> {

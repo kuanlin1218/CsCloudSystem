@@ -215,10 +215,12 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
   addDataSheet(workbook, SHEETS.options, payload.production_options.map((o) => ({
     type: o.option_type === 'product' ? '產品編號' : '機台', value: o.value,
     orderQuantity: o.order_quantity ?? '', dueDate: o.due_date ?? '', completedOn: o.completed_on ?? '',
+    orderLocked: o.option_type === 'product' ? (o.order_locked ? '已鎖定' : '未鎖定') : '',
   })), [
     { header: '類型', key: 'type', width: 16 }, { header: '值', key: 'value', width: 32 },
     { header: '訂單數量', key: 'orderQuantity', width: 16 }, { header: '交期', key: 'dueDate', width: 16 },
     { header: '完工日期', key: 'completedOn', width: 16 },
+    { header: '訂單鎖定', key: 'orderLocked', width: 14 },
   ])
 
   addDataSheet(workbook, SHEETS.machineProfiles, (payload.machine_profiles ?? []).map((machine) => ({
@@ -316,10 +318,13 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       const row = i + 2
       const orderQuantity = text(r['訂單數量']) ? number(r['訂單數量'], '管理選項「訂單數量」', row, true) : null
       if (orderQuantity !== null && (orderQuantity < 1 || orderQuantity > 2147483647)) throw new Error(`管理選項第 ${row} 列訂單數量超出有效範圍`)
+      const orderLocked = text(r['訂單鎖定'])
+      if (orderLocked && orderLocked !== '已鎖定' && orderLocked !== '未鎖定') throw new Error(`管理選項第 ${row} 列「訂單鎖定」須為已鎖定或未鎖定`)
       return {
         option_type: 'product' as const, value, order_quantity: orderQuantity,
         due_date: localDate(r['交期'], '管理選項「交期」', row, true),
         completed_on: localDate(r['完工日期'], '管理選項「完工日期」', row, true),
+        order_locked: orderLocked === '已鎖定',
       }
     })
     options = options.filter((item, index) => options.findIndex((other) => other.option_type === item.option_type && other.value === item.value) === index)

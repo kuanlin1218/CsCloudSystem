@@ -2206,6 +2206,18 @@ GitHub Summary：新增維修人員核取選項並改用小時輸入停機時間
 SQL：不需要執行。
 GitHub Summary：庫存三個頁面支援空格分隔多關鍵字搜尋。
 
+2026-11-30
+修改內容：加工數量查詢的「查詢最後一筆」在產品編號留空時，只顯示全站最新加工日有紀錄的產品及當日明細。選定產品時顯示該產品最新加工日的明細。
+修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：加工數量查詢只列出最新加工日有紀錄的產品。
+
+2026-11-30
+修改內容：訂單可在新增時鎖定，也可在管理清單鎖定或解鎖。鎖定時從加工登記與查詢的產品選單隱藏，並將狀態納入完整 Excel 備份與還原。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-production-order-lock.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需執行 supabase/enable-production-order-lock.sql，新增訂單鎖定欄位、切換 RPC 及備份還原支援。
+GitHub Summary：新增訂單鎖定，並在加工登記與查詢選單隱藏鎖定訂單。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

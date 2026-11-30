@@ -4176,6 +4176,22 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   white-space: normal; /* 手機上允許摘要換行 */
 }
 
+.production-order-lock-field { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 新增訂單的「鎖定訂單」核取項目 */
+  display: flex; /* 核取方塊與文字並排 */
+  align-items: center; /* 讓核取方塊與文字垂直置中 */
+  gap: 8px; /* 核取方塊與文字間距 */
+  margin-top: 8px; /* 與上方交期欄位的間距 */
+}
+
+.production-order-lock-status { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 清單中的「已鎖定」文字 */
+  color: #ffc23a; /* 已鎖定狀態用黃色標示 */
+}
+
+.option-list-actions .production-order-lock-button:hover { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 清單的鎖定與解鎖按鈕 */
+  color: #ffc23a; /* 滑鼠移入時的鎖頭圖示顏色 */
+  background: rgba(255,194,58,.09); /* 滑鼠移入時的按鈕底色 */
+}
+
 .production-order-modal .option-list-item.is-editing {
   display: grid; /* 編輯表單在上，儲存與取消操作列在下 */
   grid-template-columns: minmax(0, 1fr); /* 編輯表單使用整列寬度 */

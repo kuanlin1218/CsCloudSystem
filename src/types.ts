@@ -113,6 +113,7 @@ export interface ProductionOrderSettings {
   order_quantity?: number | null
   due_date?: string | null
   completed_on?: string | null
+  order_locked?: boolean
 }
 
 export interface ProductionOption extends ProductionOrderSettings {
