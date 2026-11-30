@@ -5440,79 +5440,71 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: 12px;
 }
 
-.tool-life-values { /* 左側預設壽命、右側實際平均 */
+.tool-life-chart { /* 每組以左側 0 到右側預設壽命為刻度 */
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+  overflow: hidden;
   color: #a6b5c3;
   font-size: 13px;
 }
 
-.tool-life-values dd { /* 預設壽命與實際平均的顆數 */
-  margin: 3px 0 0;
+.tool-life-chart strong { /* 實際平均及預設壽命的顆數 */
   color: #edf7ff;
   font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.tool-life-values > div:first-child { /* 將左側預設壽命的標籤對齊中央零線 */
-  text-align: right;
+.tool-life-chart-label { /* 實際平均標籤在長條正上方 */
+  grid-area: 1 / 2;
 }
 
-.tool-life-chart { /* 預設壽命與實際平均的等寬刻度 */
+.tool-life-chart-average { /* 實際平均標籤隨長條終點移動 */
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 6px;
-  padding-bottom: 16px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
 }
 
-.tool-life-track { /* 零線左右兩側的長條底色 */
-  display: flex;
+.tool-life-track { /* 左側起點到右側紫色預設刻線的長條底色 */
+  grid-area: 2 / 2;
   height: 9px;
+  border-right: 2px solid #ad8ce7;
+  border-radius: 4px 0 0 4px;
   background: #24313a;
 }
 
-.tool-life-track:first-child { /* 預設壽命從中央零線往左延伸 */
-  justify-content: flex-end;
+.tool-life-bar-average { /* 薄荷綠長條自 0 填到實際平均的位置 */
+  position: relative;
+  display: block;
+  height: 100%;
   border-radius: 4px 0 0 4px;
-}
-
-.tool-life-track:nth-child(2) { /* 實際平均從中央零線往右延伸 */
-  border-radius: 0 4px 4px 0;
-}
-
-.tool-life-bar-preset { /* 左側紫色預設壽命長條 */
-  border-radius: 4px 0 0 4px;
-  background: #ad8ce7;
-}
-
-.tool-life-bar-average { /* 右側薄荷綠實際平均長條 */
-  border-radius: 0 4px 4px 0;
   background: #72d8b6;
 }
 
-.tool-life-chart-zero { /* 長條交界處的零線及 0 刻度 */
+.tool-life-bar-average::after { /* 實際平均終點的向下箭頭 */
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #a6b5c3;
-  font-size: 11px;
-  line-height: 13px;
+  right: 0;
+  bottom: 100%;
+  transform: translateX(50%);
+  border: 4px solid transparent;
+  border-top: 5px solid #72d8b6;
+  border-bottom: 0;
+  content: "";
 }
 
-.tool-life-chart-zero::before { /* 從 0 刻度指向兩條長條共同起點 */
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  width: 1px;
-  height: 13px;
-  transform: translateX(-50%);
-  background: #edf7ff;
-  content: "";
+.tool-life-chart-zero { /* 長條左側的 0 */
+  grid-area: 2 / 1;
+}
+
+.tool-life-chart-preset { /* 長條右側的預設壽命標籤 */
+  grid-area: 2 / 3;
+  text-align: left;
+  white-space: nowrap;
 }
 
 .tool-life-comparison { /* 維持右側顯示差值 */

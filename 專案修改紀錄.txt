@@ -2452,6 +2452,36 @@ GitHub Summary：壽命分析左預設右實際並保留差值數字。
 SQL：不需要執行。
 GitHub Summary：壽命分析以中央零線比較預設壽命與實際平均。
 
+2026-11-30
+修改內容：壽命分析在每組的紀錄筆數旁顯示換片數，每筆「換一片」計為一片。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析顯示各組換片數。
+
+2026-11-30
+修改內容：壽命分析在每組的換片數旁顯示換角數，每筆「換一角」計為一角。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析在換片數旁顯示換角數。
+
+2026-11-30
+修改內容：移除壽命分析的換角數，保留換片數和既有換刀紀錄。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析移除換角數並保留換片數。
+
+2026-11-30
+修改內容：壽命分析將 0 移至左端、預設壽命移至右端，長條顯示實際平均占預設壽命的比例。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析長條改用左起零點及右端預設壽命。
+
+2026-11-30
+修改內容：長條圖只顯示左側 0、右側預設顆數及上方實際顆數，實際長條終點新增向下箭頭。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析調整兩側標籤並加上實際平均箭頭。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

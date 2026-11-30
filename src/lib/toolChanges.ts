@@ -5,16 +5,25 @@ export const toolChangeCode = (value: string) => value.trim().toUpperCase()
 export function summarizeToolLife(data: ToolChangeData, productCode: string) {
   const keyFor = ({ machine, tool_number, insert_spec }: Pick<ToolPosition, 'machine' | 'tool_number' | 'insert_spec'>) =>
     JSON.stringify([machine, tool_number, toolChangeCode(insert_spec)])
-  const groups = new Map<string, { machine: string; tool: string; insert: string; total: number; count: number; defaultLife: number | null }>()
+  const groups = new Map<string, {
+    machine: string
+    tool: string
+    insert: string
+    total: number
+    count: number
+    replacedInserts: number
+    defaultLife: number | null
+  }>()
   for (const record of data.records) {
     if (record.product_code !== productCode) continue
     const key = keyFor(record)
     const group = groups.get(key) ?? {
       machine: record.machine, tool: record.tool_number, insert: toolChangeCode(record.insert_spec),
-      total: 0, count: 0, defaultLife: null,
+      total: 0, count: 0, replacedInserts: 0, defaultLife: null,
     }
     group.total += record.piece_count
     group.count += 1
+    if (record.change_action === 'insert') group.replacedInserts += 1
     groups.set(key, group)
   }
 
