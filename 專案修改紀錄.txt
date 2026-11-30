@@ -2380,6 +2380,24 @@ GitHub Summary：換刀歷史紀錄顯示機台編號。
 SQL：不需要執行。
 GitHub Summary：編輯換刀紀錄改為左欄名右輸入。
 
+2026-11-30
+修改內容：刀具配置每個刀號新增選填預設壽命，換刀登記顯示供參考，完整 Excel 備份及還原支援新欄位。
+修改檔案：src/App.tsx、src/types.ts、src/lib/toolChanges.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-tool-position-default-life.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需在換刀及其他備份／還原 SQL 後執行 supabase/enable-tool-position-default-life.sql。
+GitHub Summary：刀具配置新增預設壽命與換刀登記參考值。
+
+2026-11-30
+修改內容：縮窄刀號與預設壽命並相鄰排列，電腦版的刀具配置四個輸入欄同列顯示。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次排版不需要執行。
+GitHub Summary：刀具配置的刀號與預設壽命並排。
+
+2026-11-30
+修改內容：電腦版刀具配置清單依刀號、預設壽命、刀片規格、刀柄規格同列顯示，手機版預設壽命置於兩個規格前。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：刀具配置清單依刀號、壽命與規格同列排列。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

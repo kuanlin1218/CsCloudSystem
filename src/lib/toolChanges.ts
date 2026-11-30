@@ -26,7 +26,11 @@ export function cleanToolPosition(input: ToolPosition): ToolPosition {
     insert_spec: input.insert_spec.trim(), holder_spec: input.holder_spec.trim(),
   }
   if (Object.values(position).some((value) => !value)) throw new Error('請填寫產品編號、機台、刀號、刀片及刀柄規格')
-  return position
+  const { default_life } = input
+  if (default_life != null && (!Number.isInteger(default_life) || default_life < 1 || default_life > 2147483647)) {
+    throw new Error('預設壽命須為 1 至 2,147,483,647 的整數')
+  }
+  return default_life === undefined ? position : { ...position, default_life }
 }
 
 export function cleanToolChange(input: ToolChangeInput): ToolChangeInput {

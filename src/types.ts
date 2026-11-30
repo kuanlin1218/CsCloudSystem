@@ -126,6 +126,7 @@ export interface ToolPosition {
   tool_number: string
   insert_spec: string
   holder_spec: string
+  default_life?: number | null
 }
 
 export interface ToolChangeInput {
@@ -138,7 +139,7 @@ export interface ToolChangeInput {
   notes: string
 }
 
-export interface ToolChangeRow extends ToolPosition, ToolChangeInput {}
+export interface ToolChangeRow extends Omit<ToolPosition, 'default_life'>, ToolChangeInput {}
 export type ToolChangeRecord = ToolChangeRow & { id: string }
 export type ToolChangeData = { positions: ToolPosition[]; records: ToolChangeRecord[]; product_codes?: string[]; deleted_product_codes?: string[] }
 

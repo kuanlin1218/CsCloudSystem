@@ -115,6 +115,13 @@ export async function importAllAdminData(payload: AdminDataPayload): Promise<Adm
     if (payload.deleted_tool_change_product_codes !== undefined && !Array.isArray(data?.deleted_product_codes)) {
       throw new Error('請先套用新版 enable-tool-change-products.sql，再還原含換刀產品編號狀態的備份。')
     }
+    if (payload.tool_positions?.some((position) => position.default_life !== undefined)) {
+      const { data: supported, error: checkError } = await client.rpc('check_tool_position_default_life')
+      if (checkError?.code === 'PGRST202' || (!checkError && !supported)) {
+        throw new Error('請先套用 enable-tool-position-default-life.sql，再還原含預設壽命的備份。')
+      }
+      if (checkError) throw checkError
+    }
   }
   if (payload.production_options.some((option) => option.order_position != null)) {
     const { error } = await client.from('production_options').select('order_position').limit(0)

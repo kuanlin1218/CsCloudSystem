@@ -363,13 +363,16 @@ export async function saveToolPosition(input: ToolPosition, editing: boolean): P
   if (isLocalDataMode) {
     const data = readLocalToolChanges()
     if (!readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions).some((option) => option.option_type === 'machine' && toolChangeCode(option.value) === position.machine)) throw new Error('找不到這台機台')
-    const remaining = data.positions.filter((item) => item.product_code !== position.product_code || item.machine !== position.machine || item.tool_number !== position.tool_number)
-    if ((remaining.length < data.positions.length) !== editing) throw new Error('刀位設定已變更，請重新載入後再操作')
-    writeLocal(TOOL_CHANGES_KEY, { ...data, positions: [...remaining, position] })
-    return position
+    const existing = data.positions.find((item) => item.product_code === position.product_code && item.machine === position.machine && item.tool_number === position.tool_number)
+    if (Boolean(existing) !== editing) throw new Error('刀位設定已變更，請重新載入後再操作')
+    const saved = { ...existing, ...position }
+    writeLocal(TOOL_CHANGES_KEY, { ...data, positions: [...data.positions.filter((item) => item !== existing), saved] })
+    return saved
   }
-  const { data, error } = await supabase!.rpc('save_tool_position', { p_position: position, p_editing: editing })
+  const rpc = position.default_life === undefined ? 'save_tool_position' : 'save_tool_position_with_default_life'
+  const { data, error } = await supabase!.rpc(rpc, { p_position: position, p_editing: editing })
   if (error?.code === '23505') throw new Error('刀位已存在，請重新載入後再編輯')
+  if (error?.code === 'PGRST202' && position.default_life !== undefined) throw new Error('請先套用 enable-tool-position-default-life.sql，再儲存預設壽命。')
   if (error) throw error
   return data as ToolPosition
 }
@@ -383,7 +386,8 @@ export async function saveToolChange(changeId: string, position: ToolPosition, i
     if (existing) return existing
     const current = data.positions.find((item) => item.product_code === position.product_code && item.machine === position.machine && item.tool_number === position.tool_number && item.tool_number === change.tool_number)
     if (!current || current.insert_spec !== position.insert_spec || current.holder_spec !== position.holder_spec) throw new Error('刀位規格已變更，請重新載入後再登記')
-    const saved = { ...current, ...change, id: changeId }
+    const saved = { ...change, id: changeId, product_code: current.product_code, machine: current.machine,
+      insert_spec: current.insert_spec, holder_spec: current.holder_spec }
     writeLocal(TOOL_CHANGES_KEY, { ...data, records: [...data.records, saved] })
     return saved
   }

@@ -293,7 +293,12 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     const deleted = (payload.deleted_tool_change_product_codes ?? []).map((code) => ({ code, status: '已刪除' }))
     addDataSheet(workbook, SHEETS.toolChangeProducts, [...active, ...deleted], columns)
   }
-  if (payload.tool_positions) addDataSheet(workbook, SHEETS.toolPositions, payload.tool_positions.map((item) => ({ ...item })), toolPositionColumns)
+  if (payload.tool_positions) {
+    const columns = payload.tool_positions.some((item) => item.default_life !== undefined)
+      ? [...toolPositionColumns, { header: '預設壽命（顆）', key: 'default_life', width: 16 }]
+      : toolPositionColumns
+    addDataSheet(workbook, SHEETS.toolPositions, payload.tool_positions.map((item) => ({ ...item, default_life: item.default_life ?? '' })), columns)
+  }
   if (payload.tool_change_records) addToolChangeSheet(workbook, payload.tool_change_records)
   await addQrLabelSheet(workbook, payload.products)
   const day = new Date().toLocaleDateString('sv-SE')
@@ -305,10 +310,11 @@ export interface WorkbookPreview {
   summary: { products: number; movements: number; productionRecords: number; options: number; machineProfiles: number; machineServiceRecords: number; toolPositions?: number; toolChanges?: number; toolChangeProducts?: number }
 }
 
-function parseToolPosition(row: CellRow): ToolPosition {
+function parseToolPosition(row: CellRow, defaultLife?: number | null): ToolPosition {
   return cleanToolPosition({
     product_code: text(row['產品編號']), machine: text(row['機台']), tool_number: text(row['刀號']),
     insert_spec: text(row['刀片規格']), holder_spec: text(row['刀柄規格']),
+    default_life: defaultLife,
   })
 }
 
@@ -453,7 +459,12 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
     try {
       const seen = new Set<string>()
       toolPositions = rows(workbook, SHEETS.toolPositions).filter((row) => Object.values(row).some(text)).map((row, index) => {
-        const item = parseToolPosition(row)
+        const header = '預設壽命（顆）'
+        const life = Object.hasOwn(row, header) ? optionalNumber(row[header], header, index + 2) : undefined
+        if (life != null && (!Number.isInteger(life) || life < 1 || life > 2147483647)) {
+          throw new Error(`第 ${index + 2} 列的預設壽命須為 1 至 2,147,483,647 的整數`)
+        }
+        const item = parseToolPosition(row, life)
         const key = JSON.stringify([item.product_code, item.machine, item.tool_number])
         if (seen.has(key)) throw new Error(`換刀刀位設定第 ${index + 2} 列重複`)
         seen.add(key)

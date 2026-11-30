@@ -4864,9 +4864,17 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: 19px;
 }
 
-.tool-change-positions .tool-position-columns { /* 刀具配置 → 新增與編輯時左邊刀號、右邊刀片和刀柄規格 */
-  grid-template-columns: minmax(5.5rem, 25%) minmax(0, 1fr);
+.tool-change-positions .tool-position-columns { /* 刀具配置 → 新增與編輯的刀號、壽命及兩個規格 */
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
+}
+
+.tool-change-positions .tool-position-basic-fields { /* 刀具配置 → 刀號與預設壽命並排，保留較短的輸入框 */
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1fr);
+  min-width: 0;
+  max-width: 15rem;
+  gap: 8px;
 }
 
 .tool-change-positions .tool-position-spec-fields { /* 刀具配置 → 右欄的刀片與刀柄輸入框 */
@@ -4876,7 +4884,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   gap: 8px;
 }
 
-.tool-change-positions .tool-position-specs { /* 刀具配置 → 清單右欄的刀片與刀柄文字 */
+.tool-change-positions .tool-position-specs { /* 刀具配置 → 清單右側的預設壽命、刀片與刀柄 */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
@@ -4888,6 +4896,10 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 @media (min-width: 621px) { /* 電腦版｜加工管理系統 → 換刀紀錄 → 刀具配置 → 清單間距與規格並排 */
+  .tool-change-positions .tool-position-columns { /* 新增與編輯 → 刀號、壽命、刀片及刀柄同一列 */
+    grid-template-columns: clamp(12.75rem, 22%, 15rem) minmax(0, 1fr);
+  }
+
   .tool-change-positions .tool-position-spec-fields { /* 新增與編輯 → 刀片及刀柄輸入框 */
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
@@ -4902,14 +4914,18 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     padding-block: 3px;
   }
 
-  .tool-change-positions .tool-position-specs { /* 清單 → 刀片、刀柄並排，限制兩欄總寬以靠左閱讀 */
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 36rem;
+  .tool-change-positions .tool-position-specs { /* 清單 → 刀號後依序排列預設壽命、刀片及刀柄 */
+    grid-template-columns: minmax(6rem, .67fr) repeat(2, minmax(0, 1fr));
+    max-width: 44rem;
     column-gap: 8px;
   }
 }
 
 @media (max-width: 620px) { /* 手機版｜加工管理系統 → 換刀紀錄 → 刀具配置 → 清單欄寬 */
+  .tool-change-positions .tool-position-life:empty { /* 清單 → 尚未設定預設壽命的刀號不留空列 */
+    display: none;
+  }
+
   .tool-change-positions .tool-position-list > li { /* 清單 → 縮窄刀號，讓刀片與刀柄欄多留空間 */
     grid-template-columns: clamp(2.25rem, 13%, 3rem) minmax(0, 1fr) auto;
     column-gap: 6px;
