@@ -963,22 +963,21 @@ function ProductionDashboard({ records, productCodes, orders, loading }: { recor
     {loading ? <PageSkeleton /> : <div className="production-chart-list">
       {productCharts.length
         ? productCharts.map((chart) => <ProductionQuantityChart key={chart.productCode} productLabel={chart.label} days={chart.days} total={chart.total} />)
-        : <article className="chart-card production-chart-card"><div className="production-chart-empty"><ClipboardList />沒有可顯示的產品</div></article>}
+        : <article className="production-chart-card"><div className="production-chart-empty"><ClipboardList />沒有可顯示的產品</div></article>}
     </div>}
   </section>
 }
 
 function ProductionQuantityChart({ productLabel, days, total }: { productLabel: string; days: { date: string; quantity: number }[]; total: number }) {
   const chartScrollRef = useRef<HTMLDivElement>(null)
-  const maximum = Math.max(1, ...days.map((day) => day.quantity))
-  const roundedMaximum = Math.ceil(maximum / 10) * 10 || 10
-  /* 「加工管理系統總覽」的「全部日期長條圖寬度」：日期越多，圖表越寬並由外層提供左右捲動。 */
-  const chartWidth = Math.max(760, 82 + days.length * 92)
-  const step = (chartWidth - 82) / Math.max(days.length, 1)
-  const barWidth = Math.min(42, Math.max(20, step * .48))
-  const dateRange = days.length ? ` ${formatProductionChartDate(days[0].date, true)} ～ ${formatProductionChartDate(days[days.length - 1].date, true)}` : '尚無加工日期'
+  const maximum = days.reduce((highest, day) => Math.max(highest, day.quantity), 0)
+  const minimumInterval = Math.max(1, maximum / 4)
+  const magnitude = 10 ** Math.floor(Math.log10(minimumInterval))
+  const interval = ([1, 2, 2.5, 5].find((step) => step >= minimumInterval / magnitude) ?? 10) * magnitude
+  const axisMaximum = interval * 4
+  const dateRange = days.length ? `${formatProductionChartDate(days[0].date, true)} ～ ${formatProductionChartDate(days[days.length - 1].date, true)}` : '尚無加工日期'
   const latestChartDate = days[days.length - 1]?.date || ''
-  /* 「加工總覽」的「每個產品長條圖」：初次顯示或新增日期後，自動捲到最右側的最新一筆。 */
+
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       const chart = chartScrollRef.current
@@ -986,17 +985,28 @@ function ProductionQuantityChart({ productLabel, days, total }: { productLabel: 
     })
     return () => window.cancelAnimationFrame(frame)
   }, [days.length, latestChartDate])
-  return <article className="chart-card production-chart-card">
-    <div className="chart-head production-chart-head"><span>{dateRange}</span><div><strong>{productLabel}</strong><small className="production-chart-total"><span>總加工數量</span><b>{formatNumber(total)}</b></small></div></div>
-    {days.length ? <div ref={chartScrollRef} className="chart-wrap production-chart-wrap">
-      <svg viewBox={`0 0 ${chartWidth} 270`} style={{ width: `${chartWidth}px`, minWidth: '100%' }} role="img" aria-label={`${productLabel} 依日期統計的加工數量長條圖`}>
-        {[0, 1, 2, 3, 4].map((index) => { const y = 22 + index * 44; const value = Math.round(roundedMaximum * (1 - index / 4)); return <g key={index}><line x1="52" x2={chartWidth - 18} y1={y} y2={y}/><text x="43" y={y + 5} textAnchor="end">{formatNumber(value)}</text></g> })}
-        {days.map((day, index) => {
-          const x = 58 + step * index + (step - barWidth) / 2
-          const height = day.quantity / roundedMaximum * 176
-          return <g key={day.date}><rect className="production-bar" x={x} y={198 - height} width={barWidth} height={height} rx="3"/><text className="production-bar-value" x={x + barWidth / 2} y={Math.max(16, 190 - height)} textAnchor="middle">{formatNumber(day.quantity)}</text><text x={x + barWidth / 2} y="224" textAnchor="middle">{formatProductionChartDate(day.date)}</text></g>
-        })}
-      </svg>
+  return <article className="production-chart-card">
+    <div className="production-chart-head">
+      <div>
+        <h2>{productLabel}</h2>
+        <p className="production-chart-range">{dateRange}</p>
+      </div>
+      <div className="production-chart-total"><span>總加工數量</span><b>{formatNumber(total)}</b></div>
+    </div>
+    {days.length ? <div className="production-chart-plot">
+      <div className="production-chart-axis" aria-hidden="true">
+        {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{formatNumber(tick * interval)}</span>)}
+      </div>
+      <div ref={chartScrollRef} className="production-chart-wrap" tabIndex={0} role="region" aria-label={`${productLabel} 依日期統計的加工數量長條圖`}>
+        <ol className="production-chart-days" role="list" style={{ minWidth: days.length * 80 }}>
+          {days.map(({ date, quantity }) => <li key={date} className="production-chart-day">
+            <div className="production-bar" style={{ height: `${Math.max(0, quantity) / axisMaximum * 100}%` }}>
+              <span className="production-bar-value">{formatNumber(quantity)}</span>
+            </div>
+            <time dateTime={date} title={formatProductionChartDate(date, true)}>{formatProductionChartDate(date)}</time>
+          </li>)}
+        </ol>
+      </div>
     </div> : <div className="production-chart-empty"><ClipboardList />此產品尚無加工紀錄</div>}
   </article>
 }
