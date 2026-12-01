@@ -2939,7 +2939,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   /* 手機版｜登入畫面 → Logo、公司名稱、登入標題與年份整組的位置 */
   .auth-login-card .auth-brand {
     position: relative; /* 在原本版面位置調整上方品牌區的位置 */
-    inset-block-start: clamp(60px, 1.5dvh, 70px); /* 將品牌區稍往下移，位移小於與按鈕區的間距 */
+    inset-block-start: 0; /* 將品牌區稍往下移，位移小於與按鈕區的間距 */
   }
 
   /* 手機版｜登入畫面 → 公司標誌與公司名稱間距 */
