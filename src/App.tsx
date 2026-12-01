@@ -1652,7 +1652,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         </Field>
         <div className="tool-batch-quick-actions">
           <p>每行一筆，以空格或 + 分隔刀號、日期、時間、壽命、原因、處置。原因用 A～D 或說明，處置 1 換一角、2 換一片。</p>
-          <button type="button" className="button tool-change-action" disabled={locked || !hasQuickText || !positions.length} onClick={importQuickRows}>帶入批次</button>
+          <button type="button" className="button tool-change-action" disabled={locked || !hasQuickText || !positions.length} onClick={importQuickRows}>批次填入</button>
         </div>
         {quickFeedback && <p className={quickFeedback.invalid ? 'form-error' : 'form-message'} role={quickFeedback.invalid ? 'alert' : 'status'}>{quickFeedback.text}</p>}
       </div>
@@ -1678,7 +1678,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
       </ul>}
       {savedCount > 0 && <p className="form-message" role="status">已登記 {formatNumber(savedCount)} 筆，可修正後再儲存剩餘紀錄。</p>}
       <div className="tool-change-actions tool-batch-actions">
-        <button type="button" className="button tool-change-action" disabled={locked || !positions.length} onClick={addRow}><Plus aria-hidden="true" />加入下一筆</button>
+        <button type="button" className="button tool-change-action" disabled={locked || !positions.length} onClick={addRow}><Plus aria-hidden="true" />下一筆</button>
         <button type="submit" className="button tool-entry-submit" disabled={locked || hasQuickText || !filledRows.length}><Save aria-hidden="true" />{saving ? '儲存中…' : filledRows.length > 1 ? `儲存 ${formatNumber(filledRows.length)} 筆` : '儲存'}</button>
       </div>
     </form>
@@ -2007,7 +2007,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             setHistoryTool(''); setHistoryFrom(''); setHistoryTo('')
           }} />
         <section className="production-card tool-change-card tool-change-history" aria-labelledby="tool-change-history-heading">
-          <div className="tool-change-card-head"><h3 id="tool-change-history-heading">歷史紀錄</h3><button type="button" className="button tool-history-export" disabled={busy || !history.length} onClick={() => void exportHistory()}><Download />匯出 Excel</button></div>
+          <div className="tool-change-card-head"><h3 id="tool-change-history-heading">歷史紀錄</h3><button type="button" className="button tool-history-export" disabled={busy || !history.length} onClick={() => void exportHistory()}><Download />下載</button></div>
           <div className="tool-change-fields">
             <Field label="刀號"><select disabled={busy} value={historyTool} onChange={(event) => setHistoryTool(event.target.value)}><option value="">全部刀號</option>{historyTools.map((number) => <option key={number}>{number}</option>)}</select></Field>
             <Field label="開始日期"><input type="date" max={historyTo || undefined} value={historyFrom} onChange={(event) => setHistoryFrom(event.target.value)} /></Field>

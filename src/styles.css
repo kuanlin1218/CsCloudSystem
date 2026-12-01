@@ -5475,7 +5475,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   }
 
   .tool-change-entry .field textarea { /* 登記換刀 → 其他原因說明輸入值 */
-    font-size: 20px;
+    font-size: 16px;
   }
 
   .tool-change-history .field :is(input, select) { /* 歷史紀錄 → 刀號與日期篩選輸入值 */
@@ -5501,9 +5501,9 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .tool-change-action { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄的重新載入與編輯視窗的取消 */
-  border-color: #405f65; /* 共用換刀卡次要按鈕邊框 */
-  color: #b9e7df; /* 共用換刀卡次要按鈕文字 */
-  background: #172628; /* 共用換刀卡次要按鈕底色 */
+  border-color: #67a0eb; /* 共用換刀卡次要按鈕邊框 */
+  color: #67a0eb; /* 共用換刀卡次要按鈕文字 */
+  background: #192530; /* 共用換刀卡次要按鈕底色 */
   justify-self: start; /* 重新載入按鈕不占滿整列 */
 }
 
