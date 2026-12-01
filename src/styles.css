@@ -5068,6 +5068,186 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   height: 1.12em;
 }
 
+.tool-batch-open { /* 換刀紀錄標題旁的批次登記按鈕 */
+  color: #ffcfaf;
+  background: #342319;
+  border-color: #9e5f39;
+}
+
+/* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 批次登記視窗 */
+.modal.tool-change-batch-modal { /* 批次登記可用較寬的畫面並排欄位 */
+  width: min(960px, 100%);
+  padding: clamp(12px, 2.3vw, 20px);
+}
+
+.tool-change-batch-modal .modal-head { /* 批次登記標題與表單之間的留白 */
+  margin-bottom: 6px;
+}
+
+.tool-batch-context { /* 批次登記的產品與機台摘要 */
+  margin: 0 0 6px;
+  color: #a6b5c3;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.tool-batch-row { /* 選取紀錄共用的輸入欄及移除按鈕 */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 5px 6px;
+  min-width: 0;
+  margin: 0 0 5px;
+  padding: 3px 7px 6px;
+  border: 1px solid #5a3d2c;
+  border-radius: 8px;
+}
+
+.tool-batch-row legend { /* 對應錯誤提示的筆次 */
+  padding-inline: 4px;
+  color: #ffbf95;
+  font-size: 13px;
+}
+
+.tool-batch-row .field { /* 選取紀錄的欄名及操作欄位可隨畫面縮小 */
+  min-width: 0;
+  margin: 0;
+}
+
+.tool-change-batch-modal .field { /* 快速輸入及選取紀錄欄名的下方間距 */
+  gap: 3px;
+}
+
+.tool-change-batch-modal :is(input, select, textarea) { /* 批次日期與逐筆欄位的輸入字級 */
+  min-width: 0;
+  font-size: 16px;
+}
+
+.tool-change-batch-modal .field :is(input:not([type="date"]), select) { /* 日期、時間、壽命及選單的高度和內距 */
+  min-height: 38px;
+  padding-block: 4px;
+  padding-inline-start: 7px;
+}
+
+.tool-change-batch-modal .tool-change-date-control > input { /* 日期文字與右側日曆圖示之間的空間 */
+  padding-inline-end: 25px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+
+.tool-change-batch-modal .tool-change-date-picker { /* 批次日期欄右端的日曆圖示 */
+  width: 24px;
+  right: 0;
+}
+
+.tool-change-batch-modal form .button { /* 批次視窗內的帶入、移除、新增與儲存按鈕 */
+  min-height: 38px;
+}
+
+.tool-change-batch-modal :is(input, select, textarea):focus { /* 批次登記目前操作的欄位 */
+  border-color: #ff9a55;
+}
+
+.tool-batch-remove { /* 移除尚未儲存的這筆資料 */
+  justify-self: end;
+  color: #ffb6bf;
+  border-color: #7a4650;
+  background: #302025;
+}
+
+.tool-batch-notes, .tool-batch-row .form-error { /* 其他原因說明與單筆錯誤占滿該筆寬度 */
+  grid-column: 1 / -1;
+}
+
+.tool-batch-quick { /* 產品與機台下方的多筆快速輸入及帶入按鈕 */
+  margin: 0 0 7px;
+}
+
+.tool-batch-quick .field { /* 快速輸入欄與格式提示的間距 */
+  margin: 0 0 4px;
+}
+
+.tool-batch-quick .tool-batch-quick-input { /* 可展開的多行快速輸入框 */
+  min-height: 4.5rem;
+  padding: 5px 7px;
+  resize: vertical;
+}
+
+.tool-batch-quick-actions { /* 快速輸入格式提示與帶入按鈕並排 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-batch-quick-actions p { /* 快速輸入欄位順序和代號說明 */
+  margin: 0;
+  color: #a6b5c3;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.tool-batch-quick .form-error { /* 依輸入行號逐行顯示錯誤 */
+  white-space: pre-line;
+}
+
+.tool-batch-actions { /* 批次登記底部的新增與儲存 */
+  justify-content: space-between;
+  margin-top: 5px;
+}
+
+.tool-batch-list { /* 選取紀錄輸入框下方的待儲存清單 */
+  display: grid;
+  gap: 3px;
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-batch-list-item { /* 可選取的待儲存紀錄摘要 */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 7px;
+  border: 1px solid #303a40;
+  border-radius: 5px;
+  color: #e9eef1;
+  background: #12191d;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.tool-batch-list-item[aria-pressed="true"] { /* 清單中帶入上方欄位的紀錄 */
+  border-color: #b76d40;
+  background: #342319;
+}
+
+.tool-batch-list-item:focus-visible { /* 鍵盤在待儲存清單中選取紀錄 */
+  outline: 2px solid #ffad72;
+  outline-offset: -2px;
+}
+
+@media (min-width: 621px) { /* 電腦版｜批次登記 → 每筆輸入欄位並排 */
+  .tool-batch-row { /* 選取紀錄的刀號、日期、時間、壽命、原因和處置方式 */
+    grid-template-columns: minmax(0, .7fr) minmax(7.5rem, 1.35fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  }
+
+  .tool-batch-remove { /* 有日期或其他原因說明時，仍與該筆輸入欄位並排 */
+    grid-column: -2 / -1;
+    grid-row: 1;
+  }
+
+  .tool-batch-list-item { /* 待儲存清單按欄對齊刀號、日期時間、壽命、原因與處置方式 */
+    display: grid;
+    grid-template-columns: minmax(0, .75fr) minmax(0, 1.5fr) minmax(0, .75fr) minmax(0, 1.35fr) minmax(0, .75fr);
+  }
+}
+
 /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 編輯換刀紀錄視窗 */
 .tool-change-edit-modal { /* 編輯視窗 → 左欄寬度與左右欄間距 */
   --tool-change-edit-label-width: clamp(4.5rem, 24%, 7rem);

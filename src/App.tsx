@@ -18,7 +18,7 @@ import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
-import { formatToolChangeDate, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
+import { cleanToolChange, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -1352,10 +1352,6 @@ function newToolChangeDraft(tool = ''): ToolChangeDraft {
   return { tool, date: '', time: '', pieces: '', action: '', reason: '', notes: '' }
 }
 
-function formatToolChangeTime(value: string) {
-  return value.trim().replace(/^(\d{2})(\d{2})$/, '$1:$2')
-}
-
 function toolChangeInput({ tool, pieces, date, time, action, reason, notes }: ToolChangeDraft): ToolChangeInput {
   if (!action || !reason || !pieces.trim()) throw new Error('請填寫壽命顆數、處置方式及原因')
   return { tool_number: tool, changed_on: formatToolChangeDate(date, todayInTaipei().slice(0, 4)), changed_time: formatToolChangeTime(time), piece_count: Number(pieces), change_action: action, reason, notes }
@@ -1382,14 +1378,31 @@ function handleToolChangeEnter(event: ReactKeyboardEvent<HTMLFormElement>) {
   }
 }
 
+function ToolChangeDateField({ date, change, disabled }: { date: string; change: (date: string) => void; disabled: boolean }) {
+  const dateInputId = useId()
+  const todayDate = todayInTaipei()
+  const normalizedDate = formatToolChangeDate(date, todayDate.slice(0, 4))
+  return <div className="field">
+    <span><label htmlFor={dateInputId}>日期</label></span>
+    <div className="tool-change-date-control">
+      <input id={dateInputId} required disabled={disabled} type="text" inputMode="numeric" enterKeyHint="next" placeholder="10/20 或 1020" value={date}
+        onChange={(event) => change(event.target.value)}
+        onBlur={(event) => change(formatToolChangeDate(event.target.value, todayDate.slice(0, 4)))} />
+      <span className="tool-change-date-picker">
+        <CalendarDays aria-hidden="true" />
+        <input type="date" aria-label="開啟日期選擇器" disabled={disabled} max={todayDate} value={/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate) ? normalizedDate : ''}
+          onChange={(event) => change(event.target.value)} />
+      </span>
+    </div>
+  </div>
+}
+
 function ToolChangeFields({ draft, change, positions, position, disabled, editing = false, toolSelectRef }: {
   draft: ToolChangeDraft; change: (draft: ToolChangeDraft) => void; positions: ToolPosition[]
   position?: ToolPosition; disabled: boolean; editing?: boolean; toolSelectRef?: RefObject<HTMLSelectElement>
 }) {
   const { tool, pieces, date, time, action, reason, notes } = draft
-  const dateInputId = useId()
-  const todayDate = todayInTaipei()
-  const normalizedDate = formatToolChangeDate(date, todayDate.slice(0, 4))
+  const choiceId = useId()
   return <>
     <div className="tool-change-fields">
       <Field label="刀號"><select ref={toolSelectRef} required disabled={disabled || !positions.length} value={tool} onChange={(event) => change({ ...draft, tool: event.target.value })}><option value="">請選擇刀號</option>{positions.map((item) => <option key={item.tool_number}>{item.tool_number}</option>)}</select></Field>
@@ -1397,27 +1410,15 @@ function ToolChangeFields({ draft, change, positions, position, disabled, editin
         <span>刀片  <strong>{position.insert_spec}</strong></span><span>刀柄  <strong>{position.holder_spec}</strong></span>
         {!editing && position.default_life != null && <span>預設壽命 <strong>{formatNumber(position.default_life)} 顆</strong></span>}
       </p>}
-      <div className="field">
-        <span><label htmlFor={dateInputId}>日期</label></span>
-        <div className="tool-change-date-control">
-          <input id={dateInputId} required disabled={disabled} type="text" inputMode="numeric" enterKeyHint="next" placeholder="10/20 或 1020" value={date}
-            onChange={(event) => change({ ...draft, date: event.target.value })}
-            onBlur={(event) => change({ ...draft, date: formatToolChangeDate(event.target.value, todayDate.slice(0, 4)) })} />
-          <span className="tool-change-date-picker">
-            <CalendarDays aria-hidden="true" />
-            <input type="date" aria-label="開啟日期選擇器" disabled={disabled} max={todayDate} value={/^\d{4}-\d{2}-\d{2}$/.test(normalizedDate) ? normalizedDate : ''}
-              onChange={(event) => change({ ...draft, date: event.target.value })} />
-          </span>
-        </div>
-      </div>
+      <ToolChangeDateField date={date} disabled={disabled} change={(value) => change({ ...draft, date: value })} />
       <Field label="時間"><input required disabled={disabled} type="text" inputMode="numeric" enterKeyHint="next" placeholder="24小時制" value={time}
         onChange={(event) => change({ ...draft, time: event.target.value })}
         onBlur={(event) => change({ ...draft, time: formatToolChangeTime(event.target.value) })} /></Field>
       <Field label="壽命"><input required disabled={disabled} type="number" inputMode="numeric" enterKeyHint="next" min="0" max="2147483647" step="1" value={pieces} onChange={(event) => change({ ...draft, pieces: event.target.value })} /></Field>
     </div>
     <div className="tool-change-choice">
-      <span id={`${dateInputId}-reason`}>原因</span>
-      <fieldset className="tool-change-reasons" aria-labelledby={`${dateInputId}-reason`} disabled={disabled}>
+      <span id={`${choiceId}-reason`}>原因</span>
+      <fieldset className="tool-change-reasons" aria-labelledby={`${choiceId}-reason`} disabled={disabled}>
         {Object.entries(TOOL_CHANGE_REASONS).map(([value, label]) => {
           const select = () => {
             if (reason !== value) change({ ...draft, reason: value as ToolChangeInput['reason'] })
@@ -1427,8 +1428,8 @@ function ToolChangeFields({ draft, change, positions, position, disabled, editin
       </fieldset>
     </div>
     <div className="tool-change-choice">
-      <span id={`${dateInputId}-action`}>處置方式</span>
-      <fieldset className="tool-change-reasons" aria-labelledby={`${dateInputId}-action`} disabled={disabled}>
+      <span id={`${choiceId}-action`}>處置方式</span>
+      <fieldset className="tool-change-reasons" aria-labelledby={`${choiceId}-action`} disabled={disabled}>
         {Object.entries(TOOL_CHANGE_ACTIONS).map(([value, label]) => {
           const select = () => {
             if (action !== value) change({ ...draft, action: value as ToolChangeInput['change_action'] })
@@ -1467,6 +1468,217 @@ function ToolChangeEditModal({ record, positions, close, save }: {
       <ToolChangeFields draft={draft} change={setDraft} positions={available} position={position} disabled={saving} editing />
       {error && <p role="alert" className="form-error">{error}</p>}
       <div className="tool-change-actions"><button type="button" className="button tool-change-action" disabled={saving} onClick={dismiss}>取消</button><button type="submit" className="button primary" disabled={saving}><Save />{saving ? '儲存中' : '儲存修改'}</button></div>
+    </form>
+  </Modal>
+}
+
+type ToolChangeBatchRow = { key: number; draft: ToolChangeDraft }
+
+function ToolChangeBatchModal({ productCode, machine, positions, close, onSaved }: {
+  productCode: string; machine: string; positions: ToolPosition[]; close: () => void
+  onSaved: (records: ToolChangeRecord[], complete: boolean, total: number) => void
+}) {
+  const [rows, setRows] = useState<ToolChangeBatchRow[]>(() => [{ key: 1, draft: newToolChangeDraft() }])
+  const [selectedKey, setSelectedKey] = useState(1)
+  const [quickText, setQuickText] = useState('')
+  const [quickFeedback, setQuickFeedback] = useState<{ text: string; invalid: boolean } | null>(null)
+  const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
+  const [saving, setSaving] = useState(false)
+  const [savedCount, setSavedCount] = useState(0)
+  const nextRow = useRef(2)
+  const editorTool = useRef<HTMLSelectElement>(null)
+  const pending = useRef(new Map<number, { payload: string; id: string }>())
+  const hasDraft = (draft: ToolChangeDraft) => Object.values(draft).some((value) => value.trim())
+  const filledRows = rows.filter(({ draft }) => hasDraft(draft))
+  const hasQuickText = Boolean(quickText.trim())
+
+  const selectRow = (key: number) => {
+    setSelectedKey(key)
+    requestAnimationFrame(() => editorTool.current?.focus())
+  }
+
+  const addRow = () => {
+    const blank = rows.find(({ draft }) => !hasDraft(draft))
+    const key = blank?.key ?? nextRow.current++
+    if (!blank) setRows((current) => [...current, { key, draft: newToolChangeDraft() }])
+    selectRow(key)
+  }
+
+  const removeRow = (key: number) => {
+    pending.current.delete(key)
+    const index = rows.findIndex((row) => row.key === key)
+    const remaining = rows.filter((row) => row.key !== key)
+    const next = remaining[index] ?? remaining.at(-1)
+    if (next) {
+      setRows(remaining)
+      selectRow(next.key)
+    } else {
+      const newKey = nextRow.current++
+      setRows([{ key: newKey, draft: newToolChangeDraft() }])
+      selectRow(newKey)
+    }
+  }
+
+  const importQuickRows = () => {
+    const problems: string[] = []
+    const tools = new Set(positions.map(({ tool_number }) => tool_number))
+    const today = todayInTaipei()
+    const drafts = quickText.split(/\r\n?|\n/).flatMap((line, index) => {
+      if (!line.trim()) return []
+      try {
+        const draft = parseToolChangeQuickLine(line, today.slice(0, 4))
+        if (!tools.has(draft.tool)) throw new Error(`這張換刀卡沒有刀號 ${draft.tool}`)
+        if (draft.date > today) throw new Error('日期不得晚於今天')
+        return [draft]
+      } catch (failure) {
+        problems.push(`第 ${index + 1} 行：${messageFor(failure)}`)
+        return []
+      }
+    })
+    if (problems.length) {
+      setQuickFeedback({ text: problems.join('\n'), invalid: true })
+      return
+    }
+    if (!drafts.length) return
+
+    const blank = rows.find(({ draft }) => !hasDraft(draft))
+    const imported = drafts.map((draft, index) => ({
+      key: index === 0 && blank ? blank.key : nextRow.current++, draft,
+    }))
+    setRows([...filledRows, ...imported])
+    setSelectedKey(imported[0].key)
+    setQuickText('')
+    setQuickFeedback({ text: `已帶入 ${formatNumber(drafts.length)} 筆，請核對後儲存。`, invalid: false })
+  }
+
+  const updateRow = (key: number, changes: Partial<ToolChangeDraft>) => {
+    setRows((current) => current.map((row) => row.key === key ? { ...row, draft: { ...row.draft, ...changes } } : row))
+    setRowErrors((current) => ({ ...current, [key]: '' }))
+  }
+
+  const advance = (event: ReactKeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.defaultPrevented) return
+    const { target, currentTarget } = event
+    if (!(target instanceof HTMLElement) || (target instanceof HTMLTextAreaElement && event.shiftKey)) return
+    const fields = [...currentTarget.querySelectorAll<HTMLElement>('input:enabled:not([type="date"]), select:enabled, textarea:enabled:not(.tool-batch-quick-input)')]
+    const index = fields.indexOf(target)
+    if (index < 0) return
+    event.preventDefault()
+    if (event.repeat) return
+    const next = fields[index + 1]
+    if (next) next.focus()
+    else addRow()
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving || hasQuickText || !filledRows.length) return
+    const errors: Record<number, string> = {}
+    const ready = filledRows.flatMap(({ key, draft }) => {
+      try {
+        const position = positions.find((item) => item.tool_number === draft.tool)
+        if (!position) throw new Error('請選擇刀號')
+        const input = cleanToolChange(toolChangeInput({ ...draft, notes: draft.reason === 'D' ? draft.notes : '' }))
+        return [{ key, position, input }]
+      } catch (failure) {
+        errors[key] = messageFor(failure)
+        return []
+      }
+    })
+    setRowErrors(errors)
+    if (ready.length !== filledRows.length) {
+      const first = filledRows.find(({ key }) => errors[key])
+      if (first) selectRow(first.key)
+      return
+    }
+
+    setSaving(true)
+    const saved: ToolChangeRecord[] = []
+    const savedKeys = new Set<number>()
+    let failedKey: number | undefined
+    // 沿用單筆登記的請求編號，重試時能取回已寫入但當時未收到回應的紀錄。
+    for (const { key, position, input } of ready) {
+      try {
+        const payload = JSON.stringify([position, input])
+        const prior = pending.current.get(key)
+        const request = prior?.payload === payload ? prior : { payload, id: crypto.randomUUID() }
+        pending.current.set(key, request)
+        saved.push(await saveToolChange(request.id, position, input))
+        pending.current.delete(key)
+        savedKeys.add(key)
+      } catch (failure) {
+        failedKey = key
+        setRowErrors({ [key]: `儲存失敗：${messageFor(failure)}` })
+        break
+      }
+    }
+    const total = savedCount + saved.length
+    setSavedCount(total)
+    setSaving(false)
+    if (failedKey !== undefined) {
+      setRows((current) => current.filter(({ key }) => !savedKeys.has(key)))
+      selectRow(failedKey)
+    }
+    onSaved(saved, failedKey === undefined, total)
+  }
+
+  const { key, draft } = rows.find((row) => row.key === selectedKey) ?? rows[0]
+
+  return <Modal title="批次登記換刀" size="tool-change-batch-modal" close={() => { if (!saving) close() }}>
+    <form noValidate onSubmit={(event) => void submit(event)} onKeyDown={advance} aria-busy={saving}>
+      <p className="tool-batch-context">{productCode} · {machine}</p>
+      <div className="tool-batch-quick">
+        <Field label="快速輸入">
+          <textarea className="tool-batch-quick-input" rows={3} disabled={saving} value={quickText} spellCheck={false}
+            placeholder={'T1+11/30+0830+1000+A+1\nT3 12/01 13:50 1744 刀刃有異音 2'}
+            onChange={(event) => { setQuickText(event.target.value); setQuickFeedback(null) }} />
+        </Field>
+        <div className="tool-batch-quick-actions">
+          <p>每行一筆，以空格或 + 分隔刀號、日期、時間、壽命、原因、處置。原因用 A～D 或說明，處置 1 換一角、2 換一片。</p>
+          <button type="button" className="button tool-change-action" disabled={saving || !hasQuickText} onClick={importQuickRows}>帶入批次</button>
+        </div>
+        {quickFeedback && <p className={quickFeedback.invalid ? 'form-error' : 'form-message'} role={quickFeedback.invalid ? 'alert' : 'status'}>{quickFeedback.text}</p>}
+      </div>
+      <fieldset className="tool-batch-row" disabled={saving}>
+        <legend>{hasDraft(draft) ? `第 ${key} 筆` : '新增換刀紀錄'}</legend>
+        <Field label="刀號"><select ref={editorTool} required value={draft.tool} onChange={(event) => updateRow(key, { tool: event.target.value })}>
+          <option value="">選擇刀號</option>{positions.map(({ tool_number }) => <option key={tool_number}>{tool_number}</option>)}
+        </select></Field>
+        <ToolChangeDateField date={draft.date} disabled={saving} change={(value) => updateRow(key, { date: value })} />
+        <Field label="時間"><input required type="text" inputMode="numeric" enterKeyHint="next" placeholder="24小時制" value={draft.time}
+          onChange={(event) => updateRow(key, { time: event.target.value })}
+          onBlur={(event) => updateRow(key, { time: formatToolChangeTime(event.target.value) })} /></Field>
+        <Field label="壽命"><input required type="number" inputMode="numeric" enterKeyHint="next" min="0" max="2147483647" step="1" value={draft.pieces}
+          onChange={(event) => updateRow(key, { pieces: event.target.value })} /></Field>
+        <Field label="原因"><select required value={draft.reason} onChange={(event) => updateRow(key, { reason: event.target.value as ToolChangeDraft['reason'] })}>
+          <option value="">選擇原因</option>{Object.entries(TOOL_CHANGE_REASONS).map(([value, label]) => <option key={value} value={value}>{value} {label}</option>)}
+        </select></Field>
+        <Field label="處置方式"><select required value={draft.action} onChange={(event) => updateRow(key, { action: event.target.value as ToolChangeDraft['action'] })}>
+          <option value="">選擇處置</option>{Object.entries(TOOL_CHANGE_ACTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></Field>
+        {draft.reason === 'D' && <Field label="其他原因說明" className="tool-batch-notes"><textarea required rows={2} value={draft.notes}
+          onChange={(event) => updateRow(key, { notes: event.target.value })} /></Field>}
+        <button type="button" className="button tool-change-icon tool-batch-remove" aria-label={`移除第 ${key} 筆`} title="移除此筆" disabled={!hasDraft(draft)}
+          onClick={() => removeRow(key)}><Trash2 aria-hidden="true" /></button>
+        {rowErrors[key] && <p className="form-error" role="alert">{rowErrors[key]}</p>}
+      </fieldset>
+      {filledRows.length > 0 && <ul className="tool-batch-list" aria-label="待儲存換刀紀錄">
+        {filledRows.map(({ key, draft }) => <li key={key}>
+          <button type="button" className="tool-batch-list-item" aria-pressed={selectedKey === key} disabled={saving} onClick={() => selectRow(key)}>
+            <strong>{key}. {draft.tool || '—'}</strong>
+            <span>{draft.date || '—'} · {draft.time || '—'}</span>
+            <span>{draft.pieces === '' ? '—' : `${formatNumber(Number(draft.pieces))} 顆`}</span>
+            <span>{draft.reason ? `${draft.reason} ${TOOL_CHANGE_REASONS[draft.reason]}` : '—'}{draft.reason === 'D' && draft.notes.trim() && ` · ${draft.notes}`}</span>
+            <span>{draft.action ? TOOL_CHANGE_ACTIONS[draft.action] : '—'}</span>
+          </button>
+          {rowErrors[key] && selectedKey !== key && <p className="form-error">{rowErrors[key]}</p>}
+        </li>)}
+      </ul>}
+      {savedCount > 0 && <p className="form-message" role="status">已登記 {formatNumber(savedCount)} 筆，可修正後再儲存剩餘紀錄。</p>}
+      <div className="tool-change-actions tool-batch-actions">
+        <button type="button" className="button tool-change-action" disabled={saving} onClick={addRow}><Plus aria-hidden="true" />加入下一筆</button>
+        <button type="submit" className="button primary" disabled={saving || hasQuickText || !filledRows.length}><Save aria-hidden="true" />{saving ? '儲存中…' : `儲存 ${formatNumber(filledRows.length)} 筆`}</button>
+      </div>
     </form>
   </Modal>
 }
@@ -1541,6 +1753,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   const [draft, setDraft] = useState(newToolChangeDraft)
   const [positionDraft, setPositionDraft] = useState<typeof emptyToolPosition | null>(null)
   const [editingRecord, setEditingRecord] = useState<ToolChangeRecord | null>(null)
+  const [batchOpen, setBatchOpen] = useState(false)
   const [historyTool, setHistoryTool] = useState('')
   const [historyFrom, setHistoryFrom] = useState('')
   const [historyTo, setHistoryTo] = useState('')
@@ -1573,7 +1786,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   }, [busy, message])
 
   const resetCardSelection = () => {
-    setDraft(newToolChangeDraft()); setHistoryTool(''); setPositionDraft(null); setEditingRecord(null); setError(''); setMessage(null)
+    setDraft(newToolChangeDraft()); setHistoryTool(''); setPositionDraft(null); setEditingRecord(null); setBatchOpen(false); setError(''); setMessage(null)
   }
 
   const savePosition = async (event: FormEvent) => {
@@ -1644,8 +1857,8 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
     {!data ? !error && <PageSkeleton /> : <>
       <section className="production-card tool-change-card" aria-label="換刀卡範圍">
         <div className="tool-change-fields">
-          <Field label="產品編號"><select value={productCode} disabled={busy || !products.length} onChange={(event) => { setProduct(event.target.value); resetCardSelection() }}><option value="">請選擇產品編號</option>{products.map((code) => <option key={code}>{code}</option>)}</select></Field>
-          <Field label="機台"><select value={machine} disabled={busy} onChange={(event) => { setMachine(event.target.value); resetCardSelection() }}><option value="">請選擇機台</option>{availableMachines.map((code) => <option key={code}>{code}</option>)}</select></Field>
+          <Field label="產品編號"><select value={productCode} disabled={busy || batchOpen || !products.length} onChange={(event) => { setProduct(event.target.value); resetCardSelection() }}><option value="">請選擇產品編號</option>{products.map((code) => <option key={code}>{code}</option>)}</select></Field>
+          <Field label="機台"><select value={machine} disabled={busy || batchOpen} onChange={(event) => { setMachine(event.target.value); resetCardSelection() }}><option value="">請選擇機台</option>{availableMachines.map((code) => <option key={code}>{code}</option>)}</select></Field>
         </div>
         {!hasContext && <p className="option-help">{products.length ? '選擇產品編號及機台，即可開啟該張換刀卡。' : '請先到「基礎資料設定 → 換刀產品編號」新增產品編號。'}</p>}
       </section>
@@ -1674,13 +1887,29 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
           </li>)}</ul> : <p className="option-help">請先設定刀號及規格，再登記換刀。</p>}
         </section>
         <section className="production-card tool-change-card tool-change-entry" aria-labelledby="tool-change-entry-heading">
-          <h3 id="tool-change-entry-heading">換刀紀錄</h3>
+          <div className="tool-change-card-head">
+            <h3 id="tool-change-entry-heading">換刀紀錄</h3>
+            <button type="button" className="button tool-batch-open" disabled={busy || batchOpen || !positions.length}
+              onClick={() => { setError(''); setMessage(null); setBatchOpen(true) }}><ClipboardList aria-hidden="true" />批次登記</button>
+          </div>
           <form onSubmit={(event) => void submit(event)} onKeyDown={handleToolChangeEnter}>
             <ToolChangeFields draft={draft} change={setDraft} positions={positions} position={position} disabled={busy} toolSelectRef={toolSelectRef} />
             <div className="tool-change-actions"><button className="button tool-entry-submit" disabled={busy || !position} type="submit"><Save />儲存</button></div>
           </form>
           {message?.location === 'entry' && <p role="status" className="form-message">{message.text}</p>}
         </section>
+        {batchOpen && <ToolChangeBatchModal productCode={productCode} machine={machine} positions={positions} close={() => setBatchOpen(false)}
+          onSaved={(records, complete, total) => {
+            if (records.length) {
+              const ids = new Set(records.map(({ id }) => id))
+              setData((current) => current && { ...current, records: [...current.records.filter(({ id }) => !ids.has(id)), ...records] })
+              setHistoryTool(''); setHistoryFrom(''); setHistoryTo('')
+            }
+            if (complete) {
+              setBatchOpen(false)
+              setMessage({ text: `已批次登記 ${formatNumber(total)} 筆換刀紀錄`, location: 'entry' })
+            }
+          }} />}
         <section className="production-card tool-change-card tool-change-history" aria-labelledby="tool-change-history-heading">
           <div className="tool-change-card-head"><h3 id="tool-change-history-heading">歷史紀錄</h3><button type="button" className="button tool-history-export" disabled={busy || !history.length} onClick={() => void exportHistory()}><Download />匯出 Excel</button></div>
           <div className="tool-change-fields">

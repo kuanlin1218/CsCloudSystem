@@ -2482,6 +2482,24 @@ GitHub Summary：壽命分析長條改用左起零點及右端預設壽命。
 SQL：不需要執行。
 GitHub Summary：壽命分析調整兩側標籤並加上實際平均箭頭。
 
+2026-12-01
+修改內容：換刀紀錄新增共用產品、機台及日期的批次登記，支援逐筆輸入、Enter 跳欄、送出前驗證及儲存失敗後重試。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：新增換刀紀錄批次登記。
+
+2026-12-01
+修改內容：換刀批次登記新增多行快速輸入，以空格或加號分隔，支援逐筆日期、原因代號與自由說明、處置代號 1 和 2。縮小視窗留白、欄位高度與逐筆間距。
+修改檔案：src/App.tsx、src/lib/toolChanges.ts、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：換刀批次登記支援多行快速輸入與處置代號。
+
+2026-12-01
+修改內容：換刀批次登記改以單組欄位編輯下方的待儲存清單，移除共用日期。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：批次換刀改為清單選取編輯並逐筆輸入日期。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

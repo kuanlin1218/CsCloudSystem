@@ -57,6 +57,37 @@ export function formatToolChangeDate(value: string, year: string) {
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === result ? result : date
 }
 
+const toolChangeTimePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+
+export function formatToolChangeTime(value: string) {
+  return value.trim().replace(/^(\d{2})(\d{2})$/, '$1:$2')
+}
+
+export function parseToolChangeQuickLine(line: string, year: string) {
+  // 先定位前四欄與最後的處置代號，中間的原因可以包含空格或加號。
+  const fields = line.trim().match(/^((?:[^+＋\s]+(?:\s*[+＋]\s*|\s+)){3}[^+＋\s]+)(?:\s*[+＋]\s*|\s+)([^+＋\s](?:.*?[^+＋\s])?)(?:\s*[+＋]\s*|\s+)([^+＋\s]+)$/)
+  if (!fields) throw new Error('請依序輸入刀號、日期、時間、壽命、原因、處置方式')
+  const [, entry, reasonText, actionText] = fields
+  const [toolNumber, dateText, timeText, piecesText] = entry.split(/\s*[+＋]\s*|\s+/)
+  const tool = toolChangeCode(toolNumber)
+  const date = formatToolChangeDate(dateText, year)
+  const parsedDate = new Date(`${date}T00:00:00Z`)
+  if (!Number.isFinite(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== date) {
+    throw new Error('日期請輸入有效日期，例如 12/01、1201 或 2026-12-01')
+  }
+  const time = formatToolChangeTime(timeText)
+  if (!toolChangeTimePattern.test(time)) throw new Error('時間請輸入 24 小時制，例如 0830 或 08:30')
+
+  const pieces = Number(piecesText.replaceAll(',', ''))
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(piecesText) || pieces > 2147483647) throw new Error('壽命顆數須為 0 至 2,147,483,647 的整數')
+  const actionCode = actionText.normalize('NFKC')
+  if (actionCode !== '1' && actionCode !== '2') throw new Error('處置方式請輸入 1（換一角）或 2（換一片）')
+  const action: ToolChangeInput['change_action'] = actionCode === '1' ? 'edge' : 'insert'
+  const reasonCode = toolChangeCode(reasonText.normalize('NFKC')) as ToolChangeInput['reason']
+  const knownReason = Object.hasOwn(TOOL_CHANGE_REASONS, reasonCode)
+  return { tool, date, time, pieces: String(pieces), reason: knownReason ? reasonCode : 'D' as const, action, notes: knownReason ? '' : reasonText.trim() }
+}
+
 export function cleanToolPosition(input: ToolPosition): ToolPosition {
   const position = {
     product_code: toolChangeCode(input.product_code), machine: toolChangeCode(input.machine), tool_number: toolChangeCode(input.tool_number),
@@ -76,7 +107,7 @@ export function cleanToolChange(input: ToolChangeInput): ToolChangeInput {
   const change = { tool_number: toolChangeCode(input.tool_number), changed_on, changed_time, piece_count, change_action, reason, notes: input.notes.trim() }
   const parsedDate = new Date(`${change.changed_on}T00:00:00Z`)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(change.changed_on) || !Number.isFinite(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== change.changed_on
-    || !/^([01]\d|2[0-3]):[0-5]\d$/.test(change.changed_time) || `${change.changed_on} ${change.changed_time}` > `${date} ${time}`) {
+    || !toolChangeTimePattern.test(change.changed_time) || `${change.changed_on} ${change.changed_time}` > `${date} ${time}`) {
     throw new Error('請輸入有效的換刀日期、時間，並且不晚於現在')
   }
   if (!Number.isInteger(change.piece_count) || change.piece_count < 0 || change.piece_count > 2147483647) throw new Error('壽命顆數須為 0 至 2,147,483,647 的整數')
