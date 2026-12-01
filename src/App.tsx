@@ -1693,7 +1693,7 @@ function ToolLifeAnalysis({ data, productCode }: { data: ToolChangeData; product
 
   return <section className="production-card tool-change-card tool-life-analysis" aria-labelledby="tool-life-analysis-heading">
     <h3 id="tool-life-analysis-heading">壽命分析</h3>
-    <p className="tool-life-scope">{productCode} · 依機台、刀號及刀片規格分組</p>
+    <p className="tool-life-scope">{productCode} · 依機台、刀號及刀片規格分組 · 長條值為平均值</p>
     {groups.length === 0 ? <p className="tool-life-empty">這個產品尚無換刀紀錄可分析。</p> : <>
       <ul className="tool-life-groups">
         {groups.map(({ key, machine, tool, insert, average, count, replacedInserts, defaultLife, difference }) => {
@@ -1917,15 +1917,37 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             <Field label="開始日期"><input type="date" max={historyTo || undefined} value={historyFrom} onChange={(event) => setHistoryFrom(event.target.value)} /></Field>
             <Field label="結束日期"><input type="date" min={historyFrom || undefined} value={historyTo} onChange={(event) => setHistoryTo(event.target.value)} /></Field>
           </div>
-          {historyFrom && historyTo && historyFrom > historyTo ? <p className="form-error">開始日期不能晚於結束日期</p> : !history.length ? <p className="option-help">沒有符合條件的換刀紀錄。</p> : <ul className="tool-position-list tool-change-history-list">{history.map((record) => <li key={record.id}>
-            <div><strong>{record.machine} · {record.tool_number} · {formatNumber(record.piece_count)} 顆 · {TOOL_CHANGE_ACTIONS[record.change_action]}</strong>
-              <span>{formatDate(record.changed_on)} · {record.changed_time.slice(0, 5)} · {record.reason} {TOOL_CHANGE_REASONS[record.reason]}{record.notes && ` · ${record.notes}`}</span>
-              <span>刀片 {record.insert_spec} · 刀柄 {record.holder_spec}</span></div>
-            <div className="tool-change-history-actions">
-              <button type="button" className="button tool-change-icon tool-history-edit" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(null); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
-              <button type="button" className="button tool-change-icon tool-history-delete" aria-label={`刪除 ${record.tool_number} 的換刀紀錄`} title="刪除換刀紀錄" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 aria-hidden="true" /></button>
-            </div>
-          </li>)}</ul>}
+          {historyFrom && historyTo && historyFrom > historyTo ? <p className="form-error">開始日期不能晚於結束日期</p>
+            : !history.length ? <p className="option-help">沒有符合條件的換刀紀錄。</p>
+            : <table className="tool-history-table" role="table" aria-labelledby="tool-change-history-heading">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col">刀號</th><th scope="col">壽命</th><th scope="col">機台</th><th scope="col">日期時間</th>
+                  <th scope="col">原因</th><th scope="col">處置方式</th><th scope="col">刀片與刀柄</th><th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {history.map((record) => <tr key={record.id} role="row">
+                  <td className="tool-history-tool" role="cell"><strong>{record.tool_number}</strong></td>
+                  <td className="tool-history-life" role="cell">{formatNumber(record.piece_count)} 顆</td>
+                  <td className="tool-history-machine" role="cell">{record.machine}</td>
+                  <td className="tool-history-date" role="cell">{formatDate(record.changed_on)} · {record.changed_time.slice(0, 5)}</td>
+                  <td className="tool-history-reason" role="cell">
+                    {record.reason} {TOOL_CHANGE_REASONS[record.reason]}{record.notes && <span className="tool-history-note">{record.notes}</span>}
+                  </td>
+                  <td className="tool-history-action" role="cell">{TOOL_CHANGE_ACTIONS[record.change_action]}</td>
+                  <td className="tool-history-specs" role="cell">
+                    <span>刀片 {record.insert_spec}</span><span>刀柄 {record.holder_spec}</span>
+                  </td>
+                  <td className="tool-history-controls" role="cell">
+                    <div className="row-actions tool-change-history-actions">
+                      <button type="button" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(null); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
+                      <button type="button" className="danger-icon" aria-label={`刪除 ${record.tool_number} 的換刀紀錄`} title="刪除換刀紀錄" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 aria-hidden="true" /></button>
+                    </div>
+                  </td>
+                </tr>)}
+              </tbody>
+            </table>}
         </section>
         {editingRecord && <ToolChangeEditModal record={editingRecord} positions={positions} close={() => setEditingRecord(null)} save={async (input) => {
           const saved = await updateToolChange(editingRecord.id, input)

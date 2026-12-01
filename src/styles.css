@@ -5232,6 +5232,14 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   outline-offset: -2px;
 }
 
+@media (max-width: 620px) { /* 手機版｜批次登記 → 選取紀錄的刪除按鈕 */
+  .tool-batch-row .button.tool-batch-remove { /* 垃圾桶橫跨兩個輸入欄，左右沿用外框內距 */
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: auto;
+  }
+}
+
 @media (min-width: 621px) { /* 電腦版｜批次登記 → 每筆輸入欄位並排 */
   .tool-batch-row { /* 選取紀錄的刀號、日期、時間、壽命、原因和處置方式 */
     grid-template-columns: minmax(0, .7fr) minmax(7.5rem, 1.35fr) minmax(0, .8fr) minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr) auto;
@@ -5311,14 +5319,118 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: 16px;
 }
 
-.tool-change-history .tool-change-history-list strong { /* 歷史紀錄 → 每筆的刀號、顆數與換刀方式 */
-  color: #fa8732;
-  font-size: 16px;
+.tool-history-table { /* 歷史紀錄 → 篩選欄下方的換刀明細 */
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: #fff;
+  font-size: 14px;
 }
 
-.tool-change-history .tool-change-history-list span { /* 歷史紀錄 → 日期、原因和刀片、刀柄規格 */
-  color: #ffffff;
-  font-size: 16px;
+.tool-history-table :is(th, td) { /* 歷史紀錄 → 欄名與資料列的間距 */
+  padding: 6px;
+  border-bottom: 1px solid #30383d;
+  text-align: left;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.tool-history-table th { /* 歷史紀錄 → 表格欄名 */
+  background: #201b17;
+  color: #ffd6b9;
+}
+
+.tool-history-table th:nth-child(4) { /* 歷史紀錄 → 日期及時間欄寬 */
+  width: 17%;
+}
+
+.tool-history-table th:nth-child(7) { /* 歷史紀錄 → 刀片及刀柄規格欄寬 */
+  width: 24%;
+}
+
+.tool-history-table th:last-child { /* 歷史紀錄 → 編輯及刪除欄寬 */
+  width: 72px;
+}
+
+.tool-history-life { /* 歷史紀錄 → 實際壽命顆數 */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-history-date { /* 歷史紀錄 → 日期及時間的數字對齊 */
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-history-specs span, .tool-history-note { /* 歷史紀錄 → 刀片、刀柄及原因說明分行 */
+  display: block;
+  white-space: pre-line;
+}
+
+.tool-change-history-actions button:disabled { /* 歷史紀錄 → 儲存或刪除中暫停列內按鈕 */
+  opacity: .5;
+  cursor: default;
+}
+
+@media (min-width: 621px) { /* 電腦版｜換刀紀錄 → 歷史紀錄表格的欄寬及操作鈕 */
+  .tool-history-table th:nth-child(1), .tool-history-table th:nth-child(3) { /* 刀號及機台使用較窄的欄位 */
+    width: 7%;
+  }
+
+  .tool-history-table th:nth-child(2) { /* 壽命顆數的欄寬 */
+    width: 9%;
+  }
+
+  .tool-history-table th:nth-child(6) { /* 處置方式固定比例，剩餘寬度留給原因與說明 */
+    width: 10%;
+  }
+
+  .row-actions.tool-change-history-actions { /* 對齊刀具資料表格的操作間距 */
+    gap: 0;
+  }
+
+  .row-actions.tool-change-history-actions button { /* 沿用刀具資料電腦表格的圖示按鈕尺寸 */
+    width: 29px;
+    height: 31px;
+  }
+
+  .row-actions.tool-change-history-actions svg { /* 歷史紀錄 → 電腦表格的鉛筆及垃圾桶圖示 */
+    width: 15px;
+  }
+}
+
+@media (max-width: 620px) { /* 手機版｜換刀紀錄 → 歷史紀錄的精簡清單 */
+  .tool-history-table, .tool-history-table tbody { /* 歷史紀錄 → 資料完整顯示於手機寬度內 */
+    display: block;
+  }
+
+  .tool-history-table thead { /* 歷史紀錄 → 保留供輔助閱讀使用的欄名 */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tool-history-table tbody tr { /* 歷史紀錄 → 每筆資料分行排列 */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    padding: 5px 0 7px;
+    border-bottom: 1px solid #30383d;
+  }
+
+  .tool-history-table td { /* 歷史紀錄 → 手機清單各欄文字 */
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .tool-history-date, .tool-history-reason, .tool-history-specs, .tool-history-controls { /* 歷史紀錄 → 摘要靠左並排，日期、原因、規格與操作接在下方 */
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 
 .tool-change-history .option-help { /* 歷史紀錄 → 無符合紀錄的提示 */
@@ -5338,21 +5450,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: 17px;
 }
 
-.tool-change-history .tool-history-edit { /* 歷史紀錄 → 編輯換刀紀錄的鉛筆 */
-  color: #ffd4b4;
-  background: #392419;
-  border-color: #9a572f;
-  font-size: 17px;
-}
-
-.tool-change-history .tool-history-delete { /* 歷史紀錄 → 刪除換刀紀錄的垃圾桶 */
-  color: #ffd2c1;
-  background: #4a2219;
-  border-color: #a84a30;
-  font-size: 17px;
-}
-
-.tool-change-history .button svg { /* 歷史紀錄 → 按鈕圖示跟隨各自的字級 */
+.tool-change-history .tool-history-export svg { /* 歷史紀錄 → 匯出按鈕的圖示跟隨字級 */
   width: 1.12em;
   height: 1.12em;
 }
@@ -5521,7 +5619,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin: 8px 0 0; /* 與上方篩選及操作分隔 */
 }
 
-.tool-position-list > li { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀位或歷史紀錄的單筆內容 */
+.tool-position-list > li { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 刀位清單的單筆內容 */
   display: flex; /* 刀位資料和編輯按鈕分列左右 */
   align-items: center; /* 右側編輯按鈕置中 */
   justify-content: space-between; /* 右側編輯按鈕靠邊 */
@@ -5530,17 +5628,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   background: #101619; /* 單筆紀錄與外卡色差 */
   border-radius: 6px; /* 單筆紀錄的圓角 */
   overflow-wrap: anywhere; /* 長刀片或刀柄規格可斷行閱讀 */
-}
-
-.tool-change-history-list > li { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄的明細與操作區 */
-  flex-wrap: wrap; /* 窄螢幕讓按鈕移到明細下方 */
-}
-
-.tool-change-history-actions { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 歷史紀錄的「編輯」及「刪除」按鈕區 */
-  display: flex; /* 編輯及刪除並排 */
-  flex-wrap: wrap; /* 空間不足時按鈕可換行 */
-  gap: 6px; /* 兩個按鈕的間距 */
-  margin-inline-start: auto; /* 讓按鈕在單筆紀錄右側對齊 */
 }
 
 .tool-change-product-delete { /* 手機與電腦共用｜加工管理系統 → 基礎資料設定 → 換刀產品編號的「刪除」按鈕 */
