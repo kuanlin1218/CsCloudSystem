@@ -1647,7 +1647,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
       <div className="tool-batch-quick">
         <Field label="快速輸入">
           <textarea className="tool-batch-quick-input" rows={3} disabled={locked || !positions.length} value={quickText} spellCheck={false}
-            placeholder={'T1+11/30+0830+1000+A+1\nT3 12/01 13:50 1744 刀刃有異音 2'}
+            placeholder={'ex: T1+1130+0830+1000+A+1'}
             onChange={(event) => { setQuickText(event.target.value); setQuickFeedback(null) }} />
         </Field>
         <div className="tool-batch-quick-actions">
