@@ -1,7 +1,7 @@
 import { isDemoMode, supabase } from './supabase'
 
 export const OWNER_USER_ID = '5568706d-caaa-459b-b842-13cdbc3929fc'
-export const OWNER_USERNAME = 'kuanlin'
+export const OWNER_USERNAME = 'admin'
 export const OWNER_EMAIL = 'kuanlin@chyuansheu.com'
 
 export function isOwnerUser(userId?: string | null) {
