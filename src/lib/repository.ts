@@ -377,6 +377,25 @@ export async function saveToolPosition(input: ToolPosition, editing: boolean): P
   return data as ToolPosition
 }
 
+export async function deleteToolPosition(input: ToolPosition): Promise<void> {
+  const position = cleanToolPosition(input)
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    const existing = data.positions.find((item) => item.product_code === position.product_code
+      && item.machine === position.machine && item.tool_number === position.tool_number)
+    if (!existing) return
+    if (existing.insert_spec !== position.insert_spec || existing.holder_spec !== position.holder_spec
+      || (position.default_life !== undefined && (existing.default_life ?? null) !== position.default_life)) {
+      throw new Error('刀位設定已變更，請重新載入後再操作')
+    }
+    writeLocal(TOOL_CHANGES_KEY, { ...data, positions: data.positions.filter((item) => item !== existing) })
+    return
+  }
+  const { error } = await supabase!.rpc('delete_tool_position', { p_position: position })
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-position-delete.sql，再刪除刀位。')
+  if (error) throw error
+}
+
 export async function saveToolChange(changeId: string, position: ToolPosition, input: ToolChangeInput): Promise<ToolChangeRecord> {
   const change = cleanToolChange(input)
   if (isLocalDataMode) {

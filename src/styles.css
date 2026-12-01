@@ -4890,9 +4890,40 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   min-width: 0;
 }
 
-.tool-change-positions .tool-position-list > li { /* 刀具配置 → 每筆左側刀號、右側刀片刀柄，編輯按鈕靠最右 */
+.tool-change-positions .tool-position-list > li { /* 刀具配置 → 清單項目由整列選取按鈕呈現 */
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+
+.tool-position-option { /* 刀具配置 → 選取刀號及其預設壽命、刀片與刀柄 */
   display: grid;
-  grid-template-columns: minmax(3.5rem, 23%) minmax(0, 1fr) auto;
+  grid-template-columns: clamp(2.25rem, 13%, 3rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #2e383e;
+  border-radius: 6px;
+  background: #101619;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-position-option[aria-pressed="true"] { /* 刀具配置 → 目前選取的刀位 */
+  border-color: #b76d40;
+  background: #342319;
+}
+
+.tool-position-option:focus-visible { /* 刀具配置 → 用鍵盤選取刀位時的邊框 */
+  outline: 2px solid #ffad72;
+  outline-offset: -2px;
+}
+
+.tool-position-actions { /* 刀具配置 → 標題右側的新增、編輯及刪除圖示 */
+  display: flex;
+  gap: 6px;
 }
 
 @media (min-width: 621px) { /* 電腦版｜加工管理系統 → 換刀紀錄 → 刀具配置 → 清單間距與規格並排 */
@@ -4909,8 +4940,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     gap: 4px;
   }
 
-  .tool-change-positions .tool-position-list > li { /* 清單 → 刀號欄寬與每筆上下留白 */
-    grid-template-columns: clamp(3.5rem, 8%, 5rem) minmax(0, 1fr) auto;
+  .tool-position-option { /* 清單 → 刀號欄寬與每筆上下留白 */
+    grid-template-columns: clamp(3.5rem, 8%, 5rem) minmax(0, 1fr);
     padding-block: 3px;
   }
 
@@ -4924,12 +4955,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 @media (max-width: 620px) { /* 手機版｜加工管理系統 → 換刀紀錄 → 刀具配置 → 清單欄寬 */
   .tool-change-positions .tool-position-life:empty { /* 清單 → 尚未設定預設壽命的刀號不留空列 */
     display: none;
-  }
-
-  .tool-change-positions .tool-position-list > li { /* 清單 → 縮窄刀號，讓刀片與刀柄欄多留空間 */
-    grid-template-columns: clamp(2.25rem, 13%, 3rem) minmax(0, 1fr) auto;
-    column-gap: 6px;
-    padding-inline: 6px;
   }
 }
 
@@ -4969,6 +4994,13 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   color: #ffd4b4;
   background: #392419;
   border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-change-positions .tool-position-delete { /* 刀位設定 → 刪除選取刀位的垃圾桶 */
+  color: #ffc2ca;
+  background: #371e24;
+  border-color: #814953;
   font-size: 17px;
 }
 

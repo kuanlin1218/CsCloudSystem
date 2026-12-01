@@ -2530,6 +2530,12 @@ GitHub Summary：加寬換刀歷史原因欄並縮窄短欄位。
 SQL：需要套用 supabase/enable-tool-change-registration-time.sql，讓雲端記錄及還原登記時間。
 GitHub Summary：同日期同時間的換刀歷史依登記先後排序。
 
+2026-12-01
+修改內容：刀具配置改為可選取清單，編輯及刪除集中在新增圖示旁，刪除刀位時保留換刀歷史。刀具與批次兩份清單可點空白取消選取。
+修改檔案：src/App.tsx、src/lib/repository.ts、src/styles.css、supabase/enable-tool-position-delete.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需要套用 supabase/enable-tool-position-delete.sql，新增管理員刪除刀位功能。
+GitHub Summary：刀具配置支援清單選取、編輯及刪除。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
