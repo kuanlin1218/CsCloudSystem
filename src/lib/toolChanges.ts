@@ -2,6 +2,10 @@ import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeInput, type To
 
 export const toolChangeCode = (value: string) => value.trim().toUpperCase()
 
+export function sameToolPositionConfig(a: ToolPosition, b: ToolPosition) {
+  return a.insert_spec === b.insert_spec && a.holder_spec === b.holder_spec && (a.default_life ?? null) === (b.default_life ?? null)
+}
+
 export function toolChangeRegistrationMillis(value?: string | null) {
   return Date.parse((value ?? '').replace(/(\.\d{3})\d+(?=Z|[+-])/, '$1'))
 }

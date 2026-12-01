@@ -5004,6 +5004,43 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: 17px;
 }
 
+.tool-change-positions .tool-position-copy { /* 刀具配置 → 套用其他機台配置的圖示按鈕 */
+  color: #ffd4b4;
+  background: #392419;
+  border-color: #9a572f;
+  font-size: 17px;
+}
+
+.tool-position-copy-target { /* 套用機台配置視窗 → 產品及目的機台 */
+  margin: 0 0 10px;
+  color: #c3cdd3;
+  overflow-wrap: anywhere;
+}
+
+.tool-position-copy-preview { /* 套用機台配置視窗 → 本次會新增的刀號 */
+  margin: 0 0 10px;
+  color: #ffd6b9;
+  overflow-wrap: anywhere;
+}
+
+.tool-position-copy-overwrite { /* 套用機台配置視窗 → 更新同刀號選項 */
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: #e9eef1;
+  overflow-wrap: anywhere;
+}
+
+.tool-position-copy-overwrite input { /* 套用機台配置視窗 → 更新同刀號的核取方塊 */
+  accent-color: #ff9a55;
+}
+
+.tool-position-copy-overwrite small { /* 套用機台配置視窗 → 規格或預設壽命不同的刀號 */
+  display: block;
+  color: #c3cdd3;
+}
+
 .tool-change-positions .tool-position-cancel { /* 刀位設定 → 取消按鈕 */
   color: #ffd4b4;
   background: #392419;
@@ -5700,25 +5737,34 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   overflow-wrap: anywhere;
 }
 
-.tool-life-groups { /* 壽命分析 → 按差距排列的刀片清單 */
+.tool-life-insert-list { /* 壽命分析 → 依刀片規格排列的比較區 */
   display: grid;
-  gap: 8px;
-  margin: 14px 0 0;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.tool-life-insert-group { /* 同刀片規格下的機台與刀號 */
+  min-width: 0;
+  border: 1px solid hsl(var(--tool-life-insert-hue, 210) 68% 47%);
+  border-radius: 8px;
+  background: #101619;
+  overflow-wrap: anywhere;
+}
+
+.tool-life-groups { /* 壽命分析 → 機台及刀號的分析清單 */
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tool-life-group { /* 每列的刀片規格、顆數及差值 */
+.tool-life-group { /* 同一規格下各機台、刀號的顆數與差值 */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 10px 18px;
   min-width: 0;
-  padding: 12px;
-  background: #101619;
-  border: 1px solid #263038;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  border-top: 1px solid #263038;
 }
 
 @media (min-width: 621px) { /* 電腦版｜壽命分析 → 刀具資料、比較顆數及右側差值並排 */
@@ -5727,9 +5773,10 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   }
 }
 
-.tool-life-group h4 { /* 每列主標題的刀片規格 */
+.tool-life-insert-group > h4 { /* 分組的刀片規格標題與外框使用相同色相 */
   margin: 0;
-  color: #eef4f8;
+  padding: 9px 12px;
+  color: hsl(var(--tool-life-insert-hue, 210) 78% 78%);
   font-size: 17px;
 }
 
@@ -5737,6 +5784,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin: 4px 0 0;
   color: #a6b5c3;
   font-size: 12px;
+}
+
+.tool-life-group-meta strong { /* 規格比較中各列的機台與刀號 */
+  color: #eef4f8;
+  font-size: 13px;
 }
 
 .tool-life-chart { /* 每組以左側 0 到右側預設壽命為刻度 */

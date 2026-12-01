@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import {
   ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUpFromLine, Boxes, CalendarDays, ChevronDown, ChevronUp,
-  Calculator, Camera, Clock3, ClipboardCheck, ClipboardList, Database, Download, History, Home, LayoutGrid,
+  Calculator, Camera, Clock3, ClipboardCheck, ClipboardList, Copy, Database, Download, History, Home, LayoutGrid,
   FileSpreadsheet, FileUp, FlaskConical, ListPlus, LockKeyhole, LogOut, Menu, Pencil, Plus, QrCode, RefreshCw, Save, Search, ShieldCheck, Trash2, Triangle, UserRound, WandSparkles, Wrench, X,
   Barcode,ScanBarcode,ScanLine,Factory,LayoutDashboard,Layers,DatabaseBackup,Combine,ChartColumnBig,CalendarClock,LaptopMinimal,LockKeyholeOpen,GripVertical
 } from 'lucide-react'
@@ -17,8 +17,8 @@ import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
-import { createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
-import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
+import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
+import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -1689,59 +1689,136 @@ function ToolChangeBatchModal({ productCode, machine, positions, close, onSaved 
 }
 
 const toolLifeDifference = new Intl.NumberFormat('zh-TW', { signDisplay: 'exceptZero' })
+const toolLifeInsertOrder = new Intl.Collator('zh-TW', { numeric: true })
 
-function ToolLifeAnalysis({ data, productCode }: { data: ToolChangeData; productCode: string }) {
-  const groups = useMemo(() => summarizeToolLife(data, productCode)
-    .map((group) => ({ ...group, difference: group.defaultLife == null ? null : group.average - group.defaultLife }))
-    .sort((a, b) => (b.difference == null ? -1 : Math.abs(b.difference)) - (a.difference == null ? -1 : Math.abs(a.difference))),
-  [data, productCode])
+type ToolLifeRow = ReturnType<typeof summarizeToolLife>[number] & { difference: number | null }
+
+function ToolLifeRows({ rows }: { rows: ToolLifeRow[] }) {
+  return <ul className="tool-life-groups">
+    {rows.map(({ key, machine, tool, average, count, replacedInserts, defaultLife, difference }) => {
+      const progress = defaultLife != null && defaultLife > 0 ? Math.min(average / defaultLife, 1) * 100 : null
+      const averageLabel = `${formatNumber(average)} 顆`
+      const presetLabel = defaultLife == null ? '未設定' : `${formatNumber(defaultLife)} 顆`
+
+      return <li key={key} className="tool-life-group">
+        <p className="tool-life-group-meta">
+          <strong>{machine} · {tool}</strong> · {formatNumber(count)} 筆紀錄 · 換 {formatNumber(replacedInserts)} 片
+        </p>
+        <div className="tool-life-chart" role="img" aria-label={`實際平均 ${averageLabel}，預設壽命 ${presetLabel}`}>
+          <div className="tool-life-chart-label">
+            <p className="tool-life-chart-average" style={progress == null ? undefined : {
+              left: `${progress}%`, transform: `translateX(-${progress}%)`,
+            }}>
+              <strong>{averageLabel}</strong>
+            </p>
+          </div>
+          {progress != null && <>
+            <span className="tool-life-chart-zero" aria-hidden="true">0</span>
+            <div className="tool-life-track" aria-hidden="true">
+              <span className="tool-life-bar-average" style={{ width: `${progress}%` }} />
+            </div>
+          </>}
+          <span className="tool-life-chart-preset">
+            <strong>{presetLabel}</strong>
+          </span>
+        </div>
+        <dl className="tool-life-comparison">
+          <dt>差值</dt>
+          <dd className="tool-life-difference" data-difference={difference == null ? undefined : Math.sign(difference)}>
+            {difference == null ? '—' : `${toolLifeDifference.format(difference)} 顆`}
+          </dd>
+        </dl>
+      </li>
+    })}
+  </ul>
+}
+
+function ToolLifeAnalysis({ data, productCode, machine }: { data: ToolChangeData; productCode: string; machine: string }) {
+  const inserts = useMemo(() => {
+    const byInsert = new Map<string, ToolLifeRow[]>()
+    for (const group of summarizeToolLife(data, productCode)) {
+      const row = { ...group, difference: group.defaultLife == null ? null : group.average - group.defaultLife }
+      const matching = byInsert.get(group.insert)
+      if (matching) matching.push(row)
+      else byInsert.set(group.insert, [row])
+    }
+    return [...byInsert].sort(([a], [b]) => toolLifeInsertOrder.compare(a, b))
+      .map(([insert, rows], index) => ({ insert, rows, hue: (210 + index * 137.508) % 360 }))
+  }, [data, productCode])
+  const comparisons = machine ? inserts.flatMap((group) => {
+    const rows = group.rows.filter((row) => row.machine === machine)
+      .sort((a, b) => (b.difference == null ? -1 : Math.abs(b.difference)) - (a.difference == null ? -1 : Math.abs(a.difference)))
+    return rows.length ? [{ ...group, rows }] : []
+  }) : inserts
 
   return <section className="production-card tool-change-card tool-life-analysis" aria-labelledby="tool-life-analysis-heading">
     <h3 id="tool-life-analysis-heading">壽命分析</h3>
-    <p className="tool-life-scope">{productCode} · 依機台、刀號及刀片規格分組 · 長條值為平均值</p>
-    {groups.length === 0 ? <p className="tool-life-empty">這個產品尚無換刀紀錄可分析。</p> : <>
-      <ul className="tool-life-groups">
-        {groups.map(({ key, machine, tool, insert, average, count, replacedInserts, defaultLife, difference }) => {
-          const progress = defaultLife != null && defaultLife > 0 ? Math.min(average / defaultLife, 1) * 100 : null
-          const averageLabel = `${formatNumber(average)} 顆`
-          const presetLabel = defaultLife == null ? '未設定' : `${formatNumber(defaultLife)} 顆`
-
-          return <li key={key} className="tool-life-group">
-            <div>
-              <h4>{insert}</h4>
-              <p className="tool-life-group-meta">
-                {machine} · {tool} · {formatNumber(count)} 筆紀錄 · 換 {formatNumber(replacedInserts)} 片
-              </p>
-            </div>
-            <div className="tool-life-chart" role="img" aria-label={`實際平均 ${averageLabel}，預設壽命 ${presetLabel}`}>
-              <div className="tool-life-chart-label">
-                <p className="tool-life-chart-average" style={progress == null ? undefined : {
-                  left: `${progress}%`, transform: `translateX(-${progress}%)`,
-                }}>
-                  <strong>{averageLabel}</strong>
-                </p>
-              </div>
-              {progress != null && <>
-                <span className="tool-life-chart-zero" aria-hidden="true">0</span>
-                <div className="tool-life-track" aria-hidden="true">
-                  <span className="tool-life-bar-average" style={{ width: `${progress}%` }} />
-                </div>
-              </>}
-              <span className="tool-life-chart-preset">
-                <strong>{presetLabel}</strong>
-              </span>
-            </div>
-            <dl className="tool-life-comparison">
-              <dt>差值</dt>
-              <dd className="tool-life-difference" data-difference={difference == null ? undefined : Math.sign(difference)}>
-                {difference == null ? '—' : `${toolLifeDifference.format(difference)} 顆`}
-              </dd>
-            </dl>
-          </li>
-        })}
-      </ul>
-    </>}
+    <p className="tool-life-scope">
+      {productCode} · {machine ? `${machine} · 長條值為平均值` : '同刀片規格跨機台比較 · 長條按各列預設壽命顯示'}
+    </p>
+    {comparisons.length === 0 ? <p className="tool-life-empty">{machine ? '這個產品在所選機台尚無換刀紀錄可分析。' : '這個產品尚無換刀紀錄可分析。'}</p>
+      : <div className="tool-life-insert-list">
+        {comparisons.map(({ insert, rows, hue }) => <section className="tool-life-insert-group" key={insert}
+          style={{ '--tool-life-insert-hue': hue } as CSSProperties}>
+          <h4>{insert}</h4>
+          <ToolLifeRows rows={rows} />
+        </section>)}
+      </div>}
   </section>
+}
+
+function ToolPositionCopyModal({ productCode, machine, positions, sources, close, save }: {
+  productCode: string; machine: string; positions: ToolPosition[]; sources: ToolPosition[]
+  close: () => void; save: (source: string, overwrite: boolean) => Promise<void>
+}) {
+  const [source, setSource] = useState('')
+  const [overwrite, setOverwrite] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const sourceMachines = [...new Set(sources.map((item) => item.machine))].sort()
+  const sourcePositions = sources.filter((item) => item.machine === source)
+    .sort((a, b) => a.tool_number.localeCompare(b.tool_number, 'zh-TW', { numeric: true }))
+  const current = new Map(positions.map((item) => [item.tool_number, item]))
+  const additions: string[] = []
+  const updates: string[] = []
+  for (const item of sourcePositions) {
+    const existing = current.get(item.tool_number)
+    if (!existing) additions.push(item.tool_number)
+    else if (!sameToolPositionConfig(item, existing)) updates.push(item.tool_number)
+  }
+  const changeCount = additions.length + (overwrite ? updates.length : 0)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (saving || !changeCount) return
+    setSaving(true); setError('')
+    try { await save(source, overwrite) }
+    catch (failure) { setError(messageFor(failure)) }
+    finally { setSaving(false) }
+  }
+
+  return <Modal title="套用機台配置" size="tool-position-copy-modal" close={() => { if (!saving) close() }}>
+    <form onSubmit={(event) => void submit(event)}>
+      <p className="tool-position-copy-target">{productCode} · 目的機台 {machine}</p>
+      <Field label="來源機台">
+        <select required disabled={saving} value={source} onChange={(event) => { setSource(event.target.value); setOverwrite(false); setError('') }}>
+          <option value="">請選擇機台</option>
+          {sourceMachines.map((code) => <option key={code}>{code}</option>)}
+        </select>
+      </Field>
+      {Boolean(additions.length) && <p className="tool-position-copy-preview">新增刀號 {additions.join('、')}</p>}
+      {Boolean(updates.length) && <label className="tool-position-copy-overwrite">
+        <input type="checkbox" checked={overwrite} disabled={saving} onChange={(event) => setOverwrite(event.target.checked)} />
+        <span>更新同刀號的配置<small>{updates.join('、')}</small></span>
+      </label>}
+      {Boolean(sourcePositions.length) && !additions.length && !updates.length && <p className="tool-position-copy-preview">來源機台的刀位配置已套用。</p>}
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <div className="tool-change-actions">
+        <button type="button" className="button tool-change-action" disabled={saving} onClick={close}>取消</button>
+        <button type="submit" className="button primary" disabled={saving || !changeCount}><Copy aria-hidden="true" />{saving ? '套用中…' : '套用'}</button>
+      </div>
+    </form>
+  </Modal>
 }
 
 function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
@@ -1758,6 +1835,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   const [draft, setDraft] = useState(newToolChangeDraft)
   const [positionDraft, setPositionDraft] = useState<typeof emptyToolPosition | null>(null)
   const [selectedTool, setSelectedTool] = useState('')
+  const [copyOpen, setCopyOpen] = useState(false)
   const [editingRecord, setEditingRecord] = useState<ToolChangeRecord | null>(null)
   const [batchOpen, setBatchOpen] = useState(false)
   const [historyTool, setHistoryTool] = useState('')
@@ -1773,6 +1851,8 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   const canConfigureMachine = machines.some((code) => toolChangeCode(code) === machine)
   const matchesCard = (row: ToolPosition) => row.product_code === productCode && row.machine === machine
   const positions = (data?.positions ?? []).filter(matchesCard).sort((a, b) => a.tool_number.localeCompare(b.tool_number, 'zh-TW', { numeric: true }))
+  const copySources = (data?.positions ?? []).filter((item) => item.product_code === productCode && item.machine !== machine)
+  const positionActionsDisabled = busy || batchOpen || copyOpen || Boolean(positionDraft)
   const position = positions.find((item) => item.tool_number === draft.tool)
   const selectedPosition = positions.find((item) => item.tool_number === selectedTool)
   const availableMachines = [...new Set([...machines.map(toolChangeCode), ...(data?.positions ?? []).map((row) => row.machine), ...(data?.records ?? []).map((row) => row.machine)])].sort()
@@ -1793,17 +1873,17 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   }, [busy, message])
 
   useEffect(() => {
-    if (!selectedTool || busy || positionDraft || batchOpen || editingRecord) return
+    if (!selectedTool || positionActionsDisabled || editingRecord) return
     const deselect = (event: MouseEvent) => {
       const { target } = event
       if (target instanceof Element && !target.closest('.modal-backdrop') && isBlankClick(target)) setSelectedTool('')
     }
     document.addEventListener('click', deselect)
     return () => document.removeEventListener('click', deselect)
-  }, [selectedTool, busy, positionDraft, batchOpen, editingRecord])
+  }, [selectedTool, positionActionsDisabled, editingRecord])
 
   const resetCardSelection = () => {
-    setDraft(newToolChangeDraft()); setHistoryTool(''); setPositionDraft(null); setSelectedTool(''); setEditingRecord(null); setBatchOpen(false); setError(''); setMessage(null)
+    setDraft(newToolChangeDraft()); setHistoryTool(''); setPositionDraft(null); setSelectedTool(''); setEditingRecord(null); setBatchOpen(false); setCopyOpen(false); setError(''); setMessage(null)
   }
 
   const savePosition = async (event: FormEvent) => {
@@ -1828,7 +1908,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   }
 
   const removePosition = async () => {
-    if (!selectedPosition || busy || positionDraft || batchOpen) return
+    if (!selectedPosition || positionActionsDisabled) return
     const { product_code, machine, tool_number } = selectedPosition
     setBusy(true); setError(''); setMessage(null)
     try {
@@ -1889,8 +1969,8 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
     {!data ? !error && <PageSkeleton /> : <>
       <section className="production-card tool-change-card" aria-label="換刀卡範圍">
         <div className="tool-change-fields">
-          <Field label="產品編號"><select value={productCode} disabled={busy || batchOpen || !products.length} onChange={(event) => { setProduct(event.target.value); resetCardSelection() }}><option value="">請選擇產品編號</option>{products.map((code) => <option key={code}>{code}</option>)}</select></Field>
-          <Field label="機台"><select value={machine} disabled={busy || batchOpen} onChange={(event) => { setMachine(event.target.value); resetCardSelection() }}><option value="">請選擇機台</option>{availableMachines.map((code) => <option key={code}>{code}</option>)}</select></Field>
+          <Field label="產品編號"><select value={productCode} disabled={busy || batchOpen || copyOpen || !products.length} onChange={(event) => { setProduct(event.target.value); resetCardSelection() }}><option value="">請選擇產品編號</option>{products.map((code) => <option key={code}>{code}</option>)}</select></Field>
+          <Field label="機台"><select value={machine} disabled={busy || batchOpen || copyOpen} onChange={(event) => { setMachine(event.target.value); resetCardSelection() }}><option value="">請選擇機台</option>{availableMachines.map((code) => <option key={code}>{code}</option>)}</select></Field>
         </div>
         {!hasContext && <p className="option-help">{products.length ? '選擇產品編號及機台，即可開啟該張換刀卡。' : '請先到「基礎資料設定 → 換刀產品編號」新增產品編號。'}</p>}
       </section>
@@ -1900,13 +1980,16 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             <h3 id="tool-positions-heading">刀具配置</h3>
             <div className="tool-position-actions">
               <button type="button" className="button tool-change-icon tool-position-add" aria-label="新增刀位" title="新增刀位"
-                disabled={busy || batchOpen || Boolean(positionDraft) || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus aria-hidden="true" /></button>
+                disabled={positionActionsDisabled || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus aria-hidden="true" /></button>
               <button type="button" className="button tool-change-icon tool-position-edit" aria-label="編輯選取的刀位" title="編輯刀位"
-                disabled={busy || batchOpen || Boolean(positionDraft) || !canConfigureMachine || !selectedPosition}
+                disabled={positionActionsDisabled || !canConfigureMachine || !selectedPosition}
                 onClick={() => selectedPosition && setPositionDraft({ ...selectedPosition, life: selectedPosition.default_life?.toString() ?? '', editing: true })}><Pencil aria-hidden="true" /></button>
               <button type="button" className="button tool-change-icon tool-position-delete" aria-label="刪除選取的刀位" title="刪除刀位"
-                disabled={busy || batchOpen || Boolean(positionDraft) || !selectedPosition}
+                disabled={positionActionsDisabled || !selectedPosition}
                 onClick={() => void removePosition()}><Trash2 aria-hidden="true" /></button>
+              <button type="button" className="button tool-change-icon tool-position-copy" aria-label="套用機台配置" title="套用機台配置"
+                disabled={positionActionsDisabled || !canConfigureMachine || !copySources.length}
+                onClick={() => { setError(''); setMessage(null); setCopyOpen(true) }}><Copy aria-hidden="true" /></button>
             </div>
           </div>
           {positionDraft ? <form onSubmit={(event) => void savePosition(event)} onKeyDown={preventInputEnterSubmit}>
@@ -1922,7 +2005,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             </div>
             <div className="tool-change-actions"><button className="button tool-position-cancel" disabled={busy} type="button" onClick={() => setPositionDraft(null)}>取消</button><button className="button tool-position-save" disabled={busy} type="submit"><Save />儲存刀位</button></div>
           </form> : positions.length ? <ul className="tool-position-list" aria-label="刀位清單">{positions.map((item) => <li key={item.tool_number}>
-            <button type="button" className="tool-position-option" aria-pressed={selectedTool === item.tool_number} disabled={busy || batchOpen}
+            <button type="button" className="tool-position-option" aria-pressed={selectedTool === item.tool_number} disabled={busy || batchOpen || copyOpen}
               onClick={() => setSelectedTool(item.tool_number)}>
               <strong>{item.tool_number}</strong>
               <span className="tool-position-specs">
@@ -1932,10 +2015,17 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             </button>
           </li>)}</ul> : <p className="option-help">請先設定刀號及規格，再登記換刀。</p>}
         </section>
+        {copyOpen && <ToolPositionCopyModal productCode={productCode} machine={machine} positions={positions} sources={copySources} close={() => setCopyOpen(false)}
+          save={async (source, overwrite) => {
+            const result = await copyToolPositions(productCode, source, machine, overwrite)
+            setData((current) => current && { ...current, positions: [...current.positions.filter((item) => !matchesCard(item)), ...result.positions] })
+            setCopyOpen(false)
+            setMessage({ text: result.changed ? `已由 ${source} 套用 ${formatNumber(result.changed)} 個刀位` : '本次沒有可套用的變更', location: 'page' })
+          }} />}
         <section className="production-card tool-change-card tool-change-entry" aria-labelledby="tool-change-entry-heading">
           <div className="tool-change-card-head">
             <h3 id="tool-change-entry-heading">換刀紀錄</h3>
-            <button type="button" className="button tool-batch-open" disabled={busy || batchOpen || !positions.length}
+            <button type="button" className="button tool-batch-open" disabled={busy || batchOpen || copyOpen || !positions.length}
               onClick={() => { setError(''); setMessage(null); setBatchOpen(true) }}><ClipboardList aria-hidden="true" />批次登記</button>
           </div>
           <form onSubmit={(event) => void submit(event)} onKeyDown={handleToolChangeEnter}>
@@ -2004,7 +2094,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
           setMessage({ text: `${saved.tool_number} 的換刀紀錄已更新`, location: 'page' })
         }} />}
       </>}
-      {productCode && <ToolLifeAnalysis data={data} productCode={productCode} />}
+      {productCode && <ToolLifeAnalysis data={data} productCode={productCode} machine={machine} />}
     </>}
   </section>
 }

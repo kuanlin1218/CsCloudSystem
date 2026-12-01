@@ -3,7 +3,7 @@ import { composeProductName, today, todayInTaipei } from './format'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord, type StocktakeInput } from '../types'
 import { requireAuthenticatedUserId } from './auth'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord, OperationLogEntry, ToolChangeData, ToolChangeInput, ToolChangeRecord, ToolPosition } from '../types'
-import { cleanToolChange, cleanToolPosition, toolChangeCode } from './toolChanges'
+import { cleanToolChange, cleanToolPosition, sameToolPositionConfig, toolChangeCode } from './toolChanges'
 
 type StoredOperationLogEntry = Omit<OperationLogEntry, 'id'> & { id: number }
 
@@ -375,6 +375,44 @@ export async function saveToolPosition(input: ToolPosition, editing: boolean): P
   if (error?.code === 'PGRST202' && position.default_life !== undefined) throw new Error('請先套用 enable-tool-position-default-life.sql，再儲存預設壽命。')
   if (error) throw error
   return data as ToolPosition
+}
+
+export async function copyToolPositions(
+  productCode: string, sourceMachine: string, targetMachine: string, overwrite: boolean,
+): Promise<{ positions: ToolPosition[]; changed: number }> {
+  const product = toolChangeCode(productCode)
+  const source = toolChangeCode(sourceMachine)
+  const target = toolChangeCode(targetMachine)
+  if (!product || !source || !target || source === target) throw new Error('請選擇不同的來源與目的機台')
+
+  if (isLocalDataMode) {
+    const data = readLocalToolChanges()
+    if (data.deleted_product_codes?.includes(product)) throw new Error('這個換刀產品編號已刪除，請重新載入')
+    if (!readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions).some((option) => option.option_type === 'machine' && toolChangeCode(option.value) === target)) {
+      throw new Error('找不到目的機台')
+    }
+    const sourcePositions = data.positions.filter((item) => item.product_code === product && item.machine === source)
+    if (!sourcePositions.length) throw new Error('來源機台沒有這個產品的刀具配置')
+    const isTarget = (item: ToolPosition) => item.product_code === product && item.machine === target
+    const targetPositions = new Map(data.positions.filter(isTarget).map((item) => [item.tool_number, item]))
+    let changed = 0
+    for (const item of sourcePositions) {
+      const existing = targetPositions.get(item.tool_number)
+      if (existing && (!overwrite || sameToolPositionConfig(item, existing))) continue
+      targetPositions.set(item.tool_number, { ...item, machine: target })
+      changed += 1
+    }
+    const positions = [...targetPositions.values()]
+    if (changed) writeLocal(TOOL_CHANGES_KEY, { ...data, positions: [...data.positions.filter((item) => !isTarget(item)), ...positions] })
+    return { positions, changed }
+  }
+
+  const { data, error } = await supabase!.rpc('copy_tool_positions', {
+    p_product: product, p_source_machine: source, p_target_machine: target, p_overwrite: overwrite,
+  })
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-tool-position-copy.sql，再套用機台配置。')
+  if (error) throw error
+  return data as { positions: ToolPosition[]; changed: number }
 }
 
 export async function deleteToolPosition(input: ToolPosition): Promise<void> {

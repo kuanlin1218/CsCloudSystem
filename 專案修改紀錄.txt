@@ -2536,6 +2536,30 @@ GitHub Summary：同日期同時間的換刀歷史依登記先後排序。
 SQL：需要套用 supabase/enable-tool-position-delete.sql，新增管理員刪除刀位功能。
 GitHub Summary：刀具配置支援清單選取、編輯及刪除。
 
+2026-12-01
+修改內容：刀具配置新增套用機台配置，可複製同產品在其他機台的刀位、刀片、刀柄及預設壽命，並選擇是否更新同刀號。
+修改檔案：src/App.tsx、src/lib/repository.ts、src/lib/toolChanges.ts、src/styles.css、supabase/enable-tool-position-copy.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需要套用 supabase/enable-tool-position-copy.sql，新增管理員批次套用刀位功能。
+GitHub Summary：刀具配置可套用其他機台的刀位設定。
+
+2026-12-01
+修改內容：壽命分析在未選機台時，將同刀片規格的機台及刀號集中比較。各規格以不同顏色區分標題與外框，各列保留獨立統計。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析新增同刀片規格的跨機台比較。
+
+2026-12-01
+修改內容：壽命分析依目前選擇的機台篩選，清空機台選擇時顯示跨機台比較。
+修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：壽命分析跟隨選取的機台。
+
+2026-12-01
+修改內容：選定機台時也將同刀片規格的刀號集中比較，規格標題與外框配色沿用跨機台畫面。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：所選機台的壽命分析按刀片規格分組及分色。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
