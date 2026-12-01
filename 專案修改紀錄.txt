@@ -2524,6 +2524,12 @@ GitHub Summary：手機版換刀歷史資訊統一靠左。
 SQL：不需要執行。
 GitHub Summary：加寬換刀歷史原因欄並縮窄短欄位。
 
+2026-12-01
+修改內容：同一換刀日期與時間改以登記時間由新到舊排列，歷史畫面維持原有欄位，完整備份以隱藏欄位保留登記時間。
+修改檔案：src/App.tsx、src/types.ts、src/lib/toolChanges.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-tool-change-registration-time.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需要套用 supabase/enable-tool-change-registration-time.sql，讓雲端記錄及還原登記時間。
+GitHub Summary：同日期同時間的換刀歷史依登記先後排序。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

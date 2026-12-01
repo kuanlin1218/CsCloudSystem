@@ -386,7 +386,9 @@ export async function saveToolChange(changeId: string, position: ToolPosition, i
     if (existing) return existing
     const current = data.positions.find((item) => item.product_code === position.product_code && item.machine === position.machine && item.tool_number === position.tool_number && item.tool_number === change.tool_number)
     if (!current || current.insert_spec !== position.insert_spec || current.holder_spec !== position.holder_spec) throw new Error('刀位規格已變更，請重新載入後再登記')
-    const saved = { ...change, id: changeId, product_code: current.product_code, machine: current.machine,
+    const lastTime = Date.parse(data.records.at(-1)?.created_at ?? '') || 0
+    const createdAt = new Date(Math.max(Date.now(), lastTime + 1)).toISOString()
+    const saved = { ...change, id: changeId, created_at: createdAt, product_code: current.product_code, machine: current.machine,
       insert_spec: current.insert_spec, holder_spec: current.holder_spec }
     writeLocal(TOOL_CHANGES_KEY, { ...data, records: [...data.records, saved] })
     return saved

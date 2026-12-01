@@ -1,6 +1,25 @@
-import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeInput, type ToolChangeData, type ToolPosition } from '../types'
+import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeInput, type ToolChangeData, type ToolChangeRecord, type ToolPosition } from '../types'
 
 export const toolChangeCode = (value: string) => value.trim().toUpperCase()
+
+export function toolChangeRegistrationMillis(value?: string | null) {
+  return Date.parse((value ?? '').replace(/(\.\d{3})\d+(?=Z|[+-])/, '$1'))
+}
+
+export function compareToolChangeHistory(a: ToolChangeRecord, b: ToolChangeRecord) {
+  const changeOrder = b.changed_on.localeCompare(a.changed_on)
+    || b.changed_time.slice(0, 5).localeCompare(a.changed_time.slice(0, 5))
+  if (changeOrder) return changeOrder
+
+  const aTime = toolChangeRegistrationMillis(a.created_at)
+  const bTime = toolChangeRegistrationMillis(b.created_at)
+  if (!Number.isFinite(aTime)) return Number.isFinite(bTime) ? 1 : b.id.localeCompare(a.id)
+  if (!Number.isFinite(bTime)) return -1
+
+  // 保留資料庫時間戳的微秒，避免同一毫秒內的紀錄退回 UUID 排序。
+  const micros = (value: string | null | undefined) => (value?.match(/\.(\d+)/)?.[1] ?? '').padEnd(6, '0').slice(3, 6)
+  return bTime - aTime || micros(b.created_at).localeCompare(micros(a.created_at)) || b.id.localeCompare(a.id)
+}
 
 export function summarizeToolLife(data: ToolChangeData, productCode: string) {
   const keyFor = ({ machine, tool_number, insert_spec }: Pick<ToolPosition, 'machine' | 'tool_number' | 'insert_spec'>) =>

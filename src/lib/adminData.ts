@@ -122,6 +122,13 @@ export async function importAllAdminData(payload: AdminDataPayload): Promise<Adm
       }
       if (checkError) throw checkError
     }
+    if (payload.tool_change_records?.some((record) => record.created_at)) {
+      const { data: supported, error: checkError } = await client.rpc('check_tool_change_created_at')
+      if (checkError?.code === 'PGRST202' || (!checkError && !supported)) {
+        throw new Error('請先套用 enable-tool-change-registration-time.sql，再還原含換刀登記時間的備份。')
+      }
+      if (checkError) throw checkError
+    }
   }
   if (payload.production_options.some((option) => option.order_position != null)) {
     const { error } = await client.from('production_options').select('order_position').limit(0)

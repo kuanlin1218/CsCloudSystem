@@ -3,7 +3,7 @@ import { read, utils } from 'xlsx'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeRow, type ToolPosition } from '../types'
-import { cleanToolChange, cleanToolPosition } from './toolChanges'
+import { cleanToolChange, cleanToolPosition, toolChangeRegistrationMillis } from './toolChanges'
 
 const SHEETS = {
   guide: '使用說明', products: '刀具資料', movements: '出入庫歷史', production: '加工數量', options: '管理選項',
@@ -157,15 +157,17 @@ const toolPositionColumns = [
   { header: '刀柄規格', key: 'holder_spec', width: 25 },
 ]
 
-function addToolChangeSheet(workbook: ExcelJS.Workbook, records: ToolChangeRow[]) {
-  addDataSheet(workbook, SHEETS.toolChanges, records.map((record) => ({
+function addToolChangeSheet(workbook: ExcelJS.Workbook, records: ToolChangeRow[], includeRegistrationTime = false) {
+  const sheet = addDataSheet(workbook, SHEETS.toolChanges, records.map((record) => ({
     ...record, changed_time: record.changed_time.slice(0, 5), change_action: TOOL_CHANGE_ACTIONS[record.change_action],
-    reason: `${record.reason} ${TOOL_CHANGE_REASONS[record.reason]}`,
+    reason: `${record.reason} ${TOOL_CHANGE_REASONS[record.reason]}`, created_at: record.created_at ?? '',
   })), [...toolPositionColumns,
     { header: '日期', key: 'changed_on', width: 14 }, { header: '時間', key: 'changed_time', width: 12 },
     { header: '壽命（顆）', key: 'piece_count', width: 15 }, { header: '換刀方式', key: 'change_action', width: 14 },
     { header: '原因', key: 'reason', width: 20 }, { header: '說明', key: 'notes', width: 35 },
+    ...(includeRegistrationTime ? [{ header: '登記時間', key: 'created_at', width: 38 }] : []),
   ])
+  if (includeRegistrationTime) sheet.getColumn('created_at').hidden = true
 }
 
 async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string) {
@@ -299,7 +301,7 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
       : toolPositionColumns
     addDataSheet(workbook, SHEETS.toolPositions, payload.tool_positions.map((item) => ({ ...item, default_life: item.default_life ?? '' })), columns)
   }
-  if (payload.tool_change_records) addToolChangeSheet(workbook, payload.tool_change_records)
+  if (payload.tool_change_records) addToolChangeSheet(workbook, payload.tool_change_records, payload.tool_change_records.some((record) => record.created_at !== undefined))
   await addQrLabelSheet(workbook, payload.products)
   const day = new Date().toLocaleDateString('sv-SE')
   await downloadWorkbook(workbook, `詮栩CNC完整備份_${day}.xlsx`)
@@ -481,7 +483,13 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
           const reason = text(row['原因']).match(/^([A-D])(?:\s|$)/)?.[1]
           const action = Object.entries(TOOL_CHANGE_ACTIONS).find(([, label]) => label === text(row['換刀方式']))?.[0]
           const time = text(row['時間']).match(/^(\d{1,2}):(\d{2})(?::00)?$/)
-          return { ...position, ...cleanToolChange({ tool_number: position.tool_number,
+          const registeredAt = text(row['登記時間'])
+          if (registeredAt) {
+            if (!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(registeredAt)
+              || !Number.isFinite(toolChangeRegistrationMillis(registeredAt))) throw new Error('登記時間必須是含時區的日期時間')
+            localDate(registeredAt.slice(0, 10), '登記時間', index + 2)
+          }
+          return { ...position, ...(registeredAt ? { created_at: registeredAt } : {}), ...cleanToolChange({ tool_number: position.tool_number,
             changed_on: localDate(row['日期'], '換刀日期', index + 2)!, changed_time: time ? `${time[1].padStart(2, '0')}:${time[2]}` : '',
             piece_count: number(row['壽命（顆）'], '壽命（顆）', index + 2, true), change_action: action as ToolChangeRow['change_action'],
             reason: reason as ToolChangeRow['reason'], notes: text(row['說明']),

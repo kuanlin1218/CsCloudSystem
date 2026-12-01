@@ -18,7 +18,7 @@ import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
-import { cleanToolChange, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
+import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
 
@@ -1773,7 +1773,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   const historyTools = [...new Set(cardRecords.map((record) => record.tool_number))].sort((a, b) => a.localeCompare(b, 'zh-TW', { numeric: true }))
   const history = cardRecords.filter((record) => (!historyTool || record.tool_number === historyTool)
     && (!historyFrom || record.changed_on >= historyFrom) && (!historyTo || record.changed_on <= historyTo))
-    .sort((a, b) => b.changed_on.localeCompare(a.changed_on) || b.changed_time.localeCompare(a.changed_time) || b.id.localeCompare(a.id))
+    .sort(compareToolChangeHistory)
 
   useEffect(() => {
     let current = true
