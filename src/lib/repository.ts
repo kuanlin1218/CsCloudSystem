@@ -110,35 +110,52 @@ async function runAdminDelete(functionName: string, values: Record<string, unkno
   if (!result?.ok) throw new Error(result?.error || '刪除失敗')
 }
 
+async function loadRowsById<T extends { id: string }>(
+  fetchPage: (afterId?: string) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const rows: T[] = []
+  let lastId: string | undefined
+  while (true) {
+    const { data, error } = await fetchPage(lastId)
+    if (error) throw error
+    // 出入庫歷史與刀具資料｜專案回傳上限可能低於請求筆數，讀到空批次才算完整。
+    if (!data?.length) return rows
+    rows.push(...data)
+    lastId = data[data.length - 1].id
+  }
+}
+
 export async function loadInventory(): Promise<{ products: Product[]; movements: Movement[] }> {
   if (isLocalDataMode) {
     const products = readLocal(PRODUCT_KEY, seedProducts).map((product) => ({ ...product, barcode: product.barcode || '', category: normalizeCategory(product.category) }))
     writeLocal(PRODUCT_KEY, products)
     return { products, movements: readLocal(MOVEMENT_KEY, seedMovements) }
   }
-  const [productsResult, movementsResult] = await Promise.all([
-    supabase!.from('products').select('*').order('code'),
-    supabase!.from('stock_movements').select('*, product:products(code,barcode,name,unit,brand)').order('movement_date', { ascending: false }).order('created_at', { ascending: false }),
+  const [products, movements] = await Promise.all([
+    loadRowsById<Product>((afterId) => {
+      const query = supabase!.from('products').select('*').order('id').limit(1000)
+      return afterId ? query.gt('id', afterId) : query
+    }),
+    loadRowsById<Movement>((afterId) => {
+      const query = supabase!.from('stock_movements')
+        .select('*, product:products(code,barcode,name,unit,brand)').order('id').limit(1000)
+      return afterId ? query.gt('id', afterId) : query
+    }),
   ])
-  if (productsResult.error) throw productsResult.error
-  if (movementsResult.error) throw movementsResult.error
-  return { products: (productsResult.data as Product[]).map((product) => ({ ...product, barcode: product.barcode || '' })), movements: movementsResult.data as unknown as Movement[] }
+  return {
+    products: products.sort((a, b) => a.code.localeCompare(b.code))
+      .map((product) => ({ ...product, barcode: product.barcode || '' })),
+    movements: movements.sort((a, b) => b.movement_date.localeCompare(a.movement_date)
+      || Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id)),
+  }
 }
 
 export async function loadProductMovements(productId: string): Promise<Movement[]> {
   if (isLocalDataMode) return readLocal(MOVEMENT_KEY, seedMovements).filter((movement) => movement.product_id === productId)
-  const movements: Movement[] = []
-  let lastId: string | undefined
-  while (true) {
+  return loadRowsById<Movement>((afterId) => {
     const query = supabase!.from('stock_movements').select('*').eq('product_id', productId).order('id').limit(1000)
-    if (lastId) query.gt('id', lastId)
-    const { data, error } = await query
-    if (error) throw error
-    if (!data.length) return movements
-    const page = data as Movement[]
-    movements.push(...page)
-    lastId = page[page.length - 1].id
-  }
+    return afterId ? query.gt('id', afterId) : query
+  })
 }
 
 export async function loadProductChanges(productCode: string, createdAt: string): Promise<OperationLogEntry[]> {

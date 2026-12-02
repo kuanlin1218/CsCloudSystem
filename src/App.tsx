@@ -444,18 +444,25 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const [mobileNav, setMobileNav] = useState(false)
   const [phoneScannerOpen, setPhoneScannerOpen] = useState(false)
   const [realtimeConnected, setRealtimeConnected] = useState(false)
+  const refreshVersion = useRef(0)
 
   const refresh = async (showLoading = true) => {
+    const version = ++refreshVersion.current
     if (showLoading) setLoading(true)
     setError('')
     try {
       const [data, productionData, optionData] = await Promise.all([loadInventory(), loadProductionRecords(), loadProductionOptions()])
+      // 庫存與加工頁共用刷新；較早開始的分批查詢不能覆蓋較新的結果。
+      if (version !== refreshVersion.current) return
       setProducts(data.products); setMovements(data.movements)
       setInventoryLoaded(true)
       setProductionRecords(productionData)
       setProductionOptions(optionData)
-    } catch (e) { setError(messageFor(e)) }
-    finally { if (showLoading) setLoading(false) }
+    } catch (e) {
+      if (version === refreshVersion.current) setError(messageFor(e))
+    } finally {
+      if (version === refreshVersion.current) setLoading(false)
+    }
   }
 
   useEffect(() => { void refresh() }, [])
