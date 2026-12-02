@@ -477,8 +477,9 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const [page, setPage] = useState<Page>(pageFromLocation)
   const [toast, setToast] = useState('')
   const [stockModal, setStockModal] = useState<StockModalState | null>(null)
-  const [productModal, setProductModal] = useState<Product | 'new' | null>(null)
+  const [productModal, setProductModal] = useState<Product | { copyFrom: Product } | 'new' | null>(null)
   const [scannerBarcode, setScannerBarcode] = useState('')
+  const [focusNextScan, setFocusNextScan] = useState(false)
   const [pendingBarcode, setPendingBarcode] = useState('')
   const [priceHistoryProduct, setPriceHistoryProduct] = useState<Product | null>(null)
   const [productionOptionModal, setProductionOptionModal] = useState<ProductionOptionType | null>(null)
@@ -489,6 +490,8 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const [realtimeConnected, setRealtimeConnected] = useState(false)
   const realtimeId = useId()
   const realtimeVersion = useRef(0)
+  const copiedProduct = productModal && productModal !== 'new' && 'copyFrom' in productModal ? productModal.copyFrom : undefined
+  const editingProduct = productModal && productModal !== 'new' && 'id' in productModal ? productModal : null
 
   const canReadOperationLog = !guestMode && isOwnerUser(session?.user.id)
   const requestedPage = page === 'scanner-settings' ? 'scanner' : page
@@ -574,7 +577,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
       setPage(nextPage)
       setMobileNav(false)
       setPhoneScannerOpen(false)
-      setStockModal(null); setProductModal(null); setScannerBarcode(''); setPendingBarcode(''); setPriceHistoryProduct(null)
+      setStockModal(null); setProductModal(null); setScannerBarcode(''); setFocusNextScan(false); setPendingBarcode(''); setPriceHistoryProduct(null)
       setProductionOptionModal(null); setAdminDataModal(false)
       setAdminDelete((request) => { request?.resolve(false); return null })
     }
@@ -591,7 +594,10 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     if (guestMode && (next === 'production-entry' || next === 'production-tool-changes' || next === 'production-settings' || next === 'production-delete' || next === 'stocktake')) return
     if (window.location.hash !== `#${next}`) {
       window.history.pushState({ page: next, returnFromScanner: next === 'scanner' }, '', pageUrl(next))
-      if (next === 'scanner') setScannerBarcode('')
+      if (next === 'scanner') {
+        setScannerBarcode('')
+        setFocusNextScan(false)
+      }
     }
     setPage(next)
     setMobileNav(false)
@@ -738,33 +744,38 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           const deleted = await requestAdminDelete('刪除出入庫紀錄', `${formatDate(movement.movement_date)} 的${movement.movement_type === 'in' ? '入庫' : '出庫'}紀錄「${product?.name || ''}」。庫存會自動重新計算。`, () => deleteMovement(movement.id))
           if (deleted) await afterSave('出入庫紀錄已刪除，庫存已重新計算', refreshProducts, refreshMovements)
         }} />}
-        {activePage === 'stocktake' && !guestMode && <StocktakePage products={products} loading={loading} add={() => setProductModal('new')} openScanner={openScanner} onAdjust={adjustStocktake} />}
-        {activePage === 'products' && <ProductsPage products={products} movements={movements} loading={loading} add={() => setProductModal('new')} edit={setProductModal} openStock={(type, productId) => setStockModal({ type, productId })} openScanner={openScanner} viewHistory={setPriceHistoryProduct} readOnly={guestMode} onDelete={async (p) => {
+        {activePage === 'stocktake' && !guestMode && <StocktakePage products={products} loading={loading} add={() => setProductModal('new')} openScanner={openScanner} onSaved={async (count) => {
+          await afterSave(`已更新 ${formatNumber(count)} 個品項的盤點數量`, refreshProducts, refreshMovements)
+        }} />}
+        {activePage === 'products' && <ProductsPage products={products} movements={movements} loading={loading} add={() => setProductModal('new')} edit={setProductModal} copy={(product) => setProductModal({ copyFrom: product })} openStock={(type, productId) => setStockModal({ type, productId })} openScanner={openScanner} viewHistory={setPriceHistoryProduct} readOnly={guestMode} onDelete={async (p) => {
           const deleted = await requestAdminDelete('刪除刀具資料', `將刪除 ${p.code}「${p.name}」及其全部出入庫紀錄。`, () => deleteProduct(p.id))
           if (deleted) await afterSave('商品已刪除', refreshProducts, refreshMovements)
         }} />}
         {activePage === 'scanner' && !stockModal && !productModal && !guestMode && !inventoryLoaded && <PageSkeleton />}
-        {activePage === 'scanner' && !stockModal && !productModal && (guestMode || inventoryLoaded) && <BarcodeScanner key={page} products={products} initialBarcode={scannerBarcode} initialSettingsOpen={page === 'scanner-settings'} readOnly={guestMode} close={closeScanner} createWithBarcode={(barcode) => {
-          setScannerBarcode(barcode); setPendingBarcode(barcode); setProductModal('new')
+        {activePage === 'scanner' && !stockModal && !productModal && (guestMode || inventoryLoaded) && <BarcodeScanner key={page} products={products} initialBarcode={scannerBarcode} focusBarcode={focusNextScan} initialSettingsOpen={page === 'scanner-settings' && !focusNextScan} readOnly={guestMode} close={closeScanner} createWithBarcode={(barcode) => {
+          setScannerBarcode(barcode); setFocusNextScan(false); setPendingBarcode(barcode); setProductModal('new')
         }} linkBarcode={async (productId, barcode, expectedBarcode) => {
           await updateProductBarcode(productId, barcode, expectedBarcode); await afterSave('條碼已綁定刀具', refreshProducts, refreshMovements)
         }} openStock={(type, productId, barcode) => {
-          setScannerBarcode(barcode); setStockModal({ type, productId })
+          setScannerBarcode(barcode); setFocusNextScan(false); setStockModal({ type, productId })
         }} adjustStocktake={adjustStocktake} editProduct={(product, barcode) => {
-          setScannerBarcode(barcode); setProductModal(product)
+          setScannerBarcode(barcode); setFocusNextScan(false); setProductModal(product)
         }} />}
       </main>
 
       {showTableScrollControls && <TableScrollControls key={activePage} />}
 
       {!guestMode && stockModal && <StockModal type={stockModal.type} initialProductId={stockModal.productId} products={products} close={() => setStockModal(null)} switchType={(type) => setStockModal((current) => current ? { ...current, type } : null)} save={async (input) => {
-        await registerMovement(input); setStockModal(null); await afterSave(input.movement_type === 'in' ? '入庫完成' : '出庫完成', refreshProducts, refreshMovements)
+        await registerMovement(input)
+        if (activePage === 'scanner' && input.movement_type === 'out') setFocusNextScan(true)
+        setStockModal(null)
+        await afterSave(input.movement_type === 'in' ? '入庫完成' : '出庫完成', refreshProducts, refreshMovements)
       }} />}
-      {!guestMode && productModal && <ProductModal product={productModal === 'new' ? null : productModal} products={products} inventoryLoaded={inventoryLoaded} initialBarcode={productModal === 'new' ? pendingBarcode : ''} close={() => {
+      {!guestMode && productModal && <ProductModal product={editingProduct} copyFrom={copiedProduct} products={products} inventoryLoaded={inventoryLoaded} initialBarcode={productModal === 'new' ? pendingBarcode : ''} close={() => {
         setProductModal(null); setPendingBarcode('')
       }} save={async (input) => {
-        if (productModal === 'new') await createProduct(input); else await updateProduct(productModal.id, input)
-        const message = productModal === 'new' ? '商品已建立' : '商品已更新'
+        if (editingProduct) await updateProduct(editingProduct.id, input); else await createProduct(input)
+        const message = editingProduct ? '商品已更新' : '商品已建立'
         if (activePage === 'scanner') {
           // 從掃描結果儲存刀具後，先更新清單，再顯示最新條碼與刀具資料。
           await afterSave(message, refreshProducts, refreshMovements)
@@ -1160,8 +1171,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
     if (!form.work_date) { setFormError('請選擇加工日期'); return }
     if (!form.product_code.trim()) { setFormError('請輸入或選擇產品編號'); return }
     if (!form.machine.trim()) { setFormError('請輸入或選擇機台'); return }
-    const { hours, minutes } = form
-    if (hours === null || minutes === null) { setFormError('請填寫加工時數和分鐘，沒有的話請填 0'); return }
+    const hours = form.hours ?? 0
+    const minutes = form.minutes ?? 0
     if (!Number.isInteger(hours) || hours < 0 || !Number.isInteger(minutes) || minutes < 0 || minutes > 59) { setFormError('工時格式不正確，分鐘需介於 0 到 59'); return }
     if (hours * 60 + minutes <= 0) { setFormError('加工時間必須大於 0 分鐘'); return }
     if (!Number.isInteger(form.quantity) || form.quantity <= 0) { setFormError('加工數量必須是大於 0 的整數'); return }
@@ -1235,8 +1246,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
         hoursInput={<input id="production-entry-hours" type="text" inputMode="numeric" enterKeyHint="next" maxLength={2} value={form.hours ?? ''} onChange={(e) => {
           const digits = e.target.value.replace(/\D/g, '').slice(0, 2)
           setForm((current) => ({ ...current, hours: digits ? Number(digits) : null }))
-        }} aria-label="加工時數" required />}
-        minutesInput={<input id="production-entry-minutes" type="text" inputMode="numeric" enterKeyHint="next" maxLength={2} value={form.minutes ?? ''} onChange={(e) => updateEntryMinutes(e.target.value)} aria-label="加工分鐘" required />}
+        }} aria-label="加工時數" />}
+        minutesInput={<input id="production-entry-minutes" type="text" inputMode="numeric" enterKeyHint="next" maxLength={2} value={form.minutes ?? ''} onChange={(e) => updateEntryMinutes(e.target.value)} aria-label="加工分鐘" />}
         totalMinutes={(form.hours ?? 0) * 60 + (form.minutes ?? 0)}
       />
 
@@ -3097,15 +3108,19 @@ function parseStocktakeQuantity(value: string) {
   return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null
 }
 
-function StocktakePage({ products, loading, add, openScanner, onAdjust }: { products: Product[]; loading: boolean; add: () => void; openScanner: () => void; onAdjust: (product: Product, actualQuantity: number, notes: string) => Promise<void> }) {
+type StocktakeChange = { product: Product; actual: number }
+
+function StocktakePage({ products, loading, add, openScanner, onSaved }: { products: Product[]; loading: boolean; add: () => void; openScanner: () => void; onSaved: (count: number) => Promise<void> }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('全部分類')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
   const [noteProduct, setNoteProduct] = useState<Product | null>(null)
   const [historyProduct, setHistoryProduct] = useState<Product | null>(null)
-  const [pendingUpdate, setPendingUpdate] = useState<{ product: Product; actual: number } | null>(null)
-  const [savingId, setSavingId] = useState('')
+  const [review, setReview] = useState<{ changes: StocktakeChange[]; batch: boolean } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const saveInProgress = useRef(false)
+  const requests = useRef(new Map<string, { payload: string; key: string }>())
   const [pageError, setPageError] = useState('')
   const categories = ['全部分類', ...PRODUCT_CATEGORIES]
   const matchesSearch = inventorySearch(query)
@@ -3121,29 +3136,52 @@ function StocktakePage({ products, loading, add, openScanner, onAdjust }: { prod
     const actual = parseStocktakeQuantity(actualFor(product))
     return actual === null ? null : actual - product.stock_quantity
   }
-  const pendingCount = filtered.filter((product) => differenceFor(product) !== null && differenceFor(product) !== 0).length
+  const pendingChanges = products.flatMap((product) => {
+    const actual = parseStocktakeQuantity(actualFor(product))
+    return actual === null || actual === product.stock_quantity ? [] : [{ product, actual }]
+  })
   const noPriceCount = filtered.filter((product) => product.unit_price <= 0).length
 
   const closeUpdate = () => {
-    if (savingId) return
+    if (saveInProgress.current) return
     setPageError('')
-    setPendingUpdate(null)
+    setReview(null)
   }
 
   const save = async () => {
-    if (!pendingUpdate || savingId) return
-    const { product, actual } = pendingUpdate
+    if (!review || saveInProgress.current) return
+    saveInProgress.current = true
     setPageError('')
-    setSavingId(product.id)
+    setSaving(true)
+    let saved = 0
     try {
-      await onAdjust(product, actual, noteDrafts[product.id] ?? '')
-      setDrafts((current) => ({ ...current, [product.id]: '' }))
-      setNoteDrafts((current) => ({ ...current, [product.id]: '' }))
-      setPendingUpdate(null)
-    } catch (error) {
-      setPageError(messageFor(error))
+      for (const { product, actual } of review.changes) {
+        const notes = noteDrafts[product.id] ?? ''
+        const payload = JSON.stringify([actual, notes])
+        const previous = requests.current.get(product.id)
+        // 連線中斷後重試相同數量與備註，沿用原請求編號，避免重複登記。
+        const key = previous?.payload === payload ? previous.key : crypto.randomUUID()
+        requests.current.set(product.id, { payload, key })
+        try {
+          await setStocktakeQuantity({ product_id: product.id, actual_quantity: actual, notes, request_key: key })
+        } catch (error) {
+          setReview({ ...review, changes: review.changes.slice(saved) })
+          setPageError(`${saved ? `已更新 ${formatNumber(saved)} 筆。` : ''}${product.code} 更新失敗：${messageFor(error)}`)
+          return
+        }
+        requests.current.delete(product.id)
+        setDrafts((current) => ({ ...current, [product.id]: '' }))
+        setNoteDrafts((current) => ({ ...current, [product.id]: '' }))
+        saved += 1
+      }
+      setReview(null)
     } finally {
-      setSavingId('')
+      try {
+        if (saved) await onSaved(saved)
+      } finally {
+        saveInProgress.current = false
+        setSaving(false)
+      }
     }
   }
 
@@ -3159,8 +3197,11 @@ function StocktakePage({ products, loading, add, openScanner, onAdjust }: { prod
     <div className="stocktake-summary">
       <div><span>目前顯示</span><strong>{formatNumber(filtered.length)}</strong><small>個品項</small></div>
       <div><span>未設定單價</span><strong>{formatNumber(noPriceCount)}</strong><small>仍可盤點</small></div>
-      <div className={pendingCount ? 'attention' : ''}><span>待儲存差異</span><strong>{formatNumber(pendingCount)}</strong><small>個品項</small></div>
+      <div className={pendingChanges.length ? 'attention' : ''}><span>待儲存差異</span><strong>{formatNumber(pendingChanges.length)}</strong><small>個品項</small></div>
     </div>
+    {pendingChanges.length > 0 && <div className="stocktake-review-actions">
+      <button className="button stocktake-confirm-button" type="button" disabled={saving || loading} onClick={() => setReview({ changes: pendingChanges, batch: true })}><ClipboardCheck/>檢視待儲存差異</button>
+    </div>}
     <div className="filter-card product-filter"><SearchField value={query} setValue={setQuery} placeholder={inventorySearchPlaceholder} scanProducts={products}/><label className="select-wrap"><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((value) => <option key={value}>{value}</option>)}</select><ChevronDown /></label></div>
     {loading ? <PageSkeleton /> : <div className="table-card"><table className="data-table stocktake-table"><thead><tr><th>編號</th><th>品名</th><th>分類</th><th>單價</th><th className="number">庫存</th><th className="number">實際數量</th><th aria-label="操作" /></tr></thead><tbody>
       {filtered.length === 0 ? <EmptyRow colSpan={7} label="沒有符合條件的刀具"/> : filtered.map((product) => {
@@ -3175,22 +3216,22 @@ function StocktakePage({ products, loading, add, openScanner, onAdjust }: { prod
           <td className="number">{product.unit_price > 0 ? <span className="known-price">{formatMoney(product.unit_price)}</span> : <span className="unknown-price">未設定</span>}</td>
           <td className="number quantity">{formatNumber(product.stock_quantity)} <small>{product.unit}</small></td>
           <td><div className="stocktake-actual">
-            <label className={`stocktake-quantity ${invalid ? 'invalid' : ''}`}><input type="text" inputMode="numeric" disabled={savingId === product.id} value={actualFor(product)} onFocus={(event) => event.currentTarget.select()} onChange={(event) => { setDrafts((current) => ({ ...current, [product.id]: event.target.value })); setPageError('') }} aria-label={`${product.name} 實際盤點數量`}/><span>{product.unit}</span></label>
+            <label className={`stocktake-quantity ${invalid ? 'invalid' : ''}`}><input type="text" inputMode="numeric" disabled={saving} value={actualFor(product)} onFocus={(event) => event.currentTarget.select()} onChange={(event) => { setDrafts((current) => ({ ...current, [product.id]: event.target.value })); setPageError('') }} aria-label={`${product.name} 實際盤點數量`}/><span>{product.unit}</span></label>
             <output className={`stocktake-difference ${differenceClass}`} aria-label="盤點差異" title={differenceText}>{differenceText}</output>
           </div></td>
           <td><div className="stocktake-row-actions">
             <button className="stocktake-save" type="button" onClick={() => {
               const actual = parseStocktakeQuantity(actualFor(product))
-              if (actual !== null && actual !== product.stock_quantity) setPendingUpdate({ product, actual })
-            }} disabled={savingId !== '' || difference === null || difference === 0}><Save />{savingId === product.id ? '儲存中' : '更新'}</button>
-            <button className={`button stocktake-note-button ${noteDrafts[product.id] ? 'has-note' : ''}`} type="button" aria-label={`${product.name} 的盤點備註${noteDrafts[product.id] ? '（已填寫）' : ''}`} disabled={savingId === product.id} onClick={() => setNoteProduct(product)}><Pencil/>備註</button>
+              if (actual !== null && actual !== product.stock_quantity) setReview({ changes: [{ product, actual }], batch: false })
+            }} disabled={saving || difference === null || difference === 0}><Save />更新</button>
+            <button className={`button stocktake-note-button ${noteDrafts[product.id] ? 'has-note' : ''}`} type="button" aria-label={`${product.name} 的盤點備註${noteDrafts[product.id] ? '（已填寫）' : ''}`} disabled={saving} onClick={() => setNoteProduct(product)}><Pencil/>備註</button>
             <button className="button stocktake-history-button" type="button" aria-label={`查看 ${product.name} 的歷史資料`} onClick={() => setHistoryProduct(product)}><History/>查看</button>
           </div></td>
         </tr>
       })}
     </tbody></table></div>}
-    {pendingUpdate && <Modal title="確認更新庫存數量" close={closeUpdate}>
-      <StocktakeConfirmation product={pendingUpdate.product} actual={pendingUpdate.actual} error={pageError} saving={Boolean(savingId)} cancel={closeUpdate} confirm={() => void save()}/>
+    {review && <Modal title={review.batch ? '待儲存盤點差異' : '確認更新庫存數量'} close={closeUpdate}>
+      <StocktakeConfirmation changes={review.changes} batch={review.batch} error={pageError} saving={saving} cancel={closeUpdate} confirm={() => void save()}/>
     </Modal>}
     {noteProduct && <Modal title={`盤點備註 ${noteProduct.code}`} close={() => setNoteProduct(null)}>
       <form onSubmit={(event) => keepNote(event, noteProduct)}>
@@ -3206,19 +3247,21 @@ function StocktakePage({ products, loading, add, openScanner, onAdjust }: { prod
   </section>
 }
 
-function StocktakeConfirmation({ product, actual, error, saving, cancel, confirm }: { product: Product; actual: number; error: string; saving: boolean; cancel: () => void; confirm: () => void }) {
-  const difference = actual - product.stock_quantity
+function StocktakeConfirmation({ changes, batch = false, error, saving, cancel, confirm }: { changes: StocktakeChange[]; batch?: boolean; error: string; saving: boolean; cancel: () => void; confirm: () => void }) {
   return <>
-    <div className="modal-replacement-details">
-      <strong>{product.code} · {product.name}</strong>
-      <div className="modal-replacement-original"><strong>目前庫存</strong><br/>{formatNumber(product.stock_quantity)} {product.unit}</div>
-      <div className="modal-replacement-incoming"><strong>盤點後庫存</strong><br/>{formatNumber(actual)} {product.unit}</div>
-      <strong>盤點差異　{difference > 0 ? '+' : ''}{formatNumber(difference)} {product.unit}</strong>
-    </div>
+    {changes.map(({ product, actual }) => {
+      const difference = actual - product.stock_quantity
+      return <div className="modal-replacement-details" key={product.id}>
+        <strong>{product.code} · {product.name}</strong>
+        <div className="modal-replacement-original"><strong>目前庫存</strong><br/>{formatNumber(product.stock_quantity)} {product.unit}</div>
+        <div className="modal-replacement-incoming"><strong>盤點後庫存</strong><br/>{formatNumber(actual)} {product.unit}</div>
+        <strong>盤點差異　{difference > 0 ? '+' : ''}{formatNumber(difference)} {product.unit}</strong>
+      </div>
+    })}
     {error && <div className="form-error modal-tool-error" role="alert">{error}</div>}
     <div className="modal-tool-actions">
       <button className="button modal-replacement-cancel" type="button" autoFocus disabled={saving} onClick={cancel}>取消</button>
-      <button className="button stocktake-confirm-button" type="button" disabled={saving} onClick={confirm}><Save/>{saving ? '儲存中…' : '確認更新'}</button>
+      <button className="button stocktake-confirm-button" type="button" disabled={saving} onClick={confirm}><Save/>{saving ? '儲存中…' : batch ? `確認更新 ${formatNumber(changes.length)} 筆` : '確認更新'}</button>
     </div>
   </>
 }
@@ -3284,7 +3327,7 @@ function StocktakeHistoryModal({ product, close }: { product: Product; close: ()
   </Modal>
 }
 
-function ProductsPage({ products, movements, loading, add, edit, openStock, openScanner, viewHistory, readOnly, onDelete }: { products: Product[]; movements: Movement[]; loading: boolean; add: () => void; edit: (p: Product) => void; openStock: (type: MovementType, productId: string) => void; openScanner: () => void; viewHistory: (p: Product) => void; readOnly: boolean; onDelete: (p: Product) => void }) {
+function ProductsPage({ products, movements, loading, add, edit, copy, openStock, openScanner, viewHistory, readOnly, onDelete }: { products: Product[]; movements: Movement[]; loading: boolean; add: () => void; edit: (p: Product) => void; copy: (p: Product) => void; openStock: (type: MovementType, productId: string) => void; openScanner: () => void; viewHistory: (p: Product) => void; readOnly: boolean; onDelete: (p: Product) => void }) {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('全部分類')
   const categories = ['全部分類', ...PRODUCT_CATEGORIES]
@@ -3314,7 +3357,7 @@ function ProductsPage({ products, movements, loading, add, edit, openStock, open
         const percentLabel = percent === null ? '—' : percent === 0 ? '0%' : `${percent > 0 ? '▲' : '▼'}${Math.abs(percent)}%`
         const purchaseRecord = prices.find((entry) => entry.movement_date === p.purchased_at)
         const recordedAt = purchaseRecord?.created_at || p.created_at
-        return <tr key={p.id}><td className="code">{p.code}</td><td className="product-name">{p.name}{p.barcode && <small className="product-barcode"><ScanBarcode />{p.barcode}</small>}</td><td><strong>{p.brand || '—'}</strong></td><td className="muted"><strong>{p.supplier || '—'}</strong></td><td><span className="tag neutral">{p.category}</span></td><td className="number quantity"><strong>{formatNumber(p.stock_quantity)}</strong> <small>{p.unit}</small></td><td className="number price-cell"><span>{formatMoney(p.unit_price)}</span><span className={`mobile-price-change ${percentClass}`}>{percentLabel}</span></td><td className="number price-change-cell"><span className={percentClass}>{percentLabel}</span></td><td className="muted nowrap"><span className="product-purchase-datetime"><span>{p.purchased_at ? formatDate(p.purchased_at) : '—'}</span><span>{formatTaipeiRecordTime(recordedAt, false, true)}</span></span></td><td><div className={`row-actions product-actions ${readOnly ? 'guest-view-actions' : ''}`}>{!readOnly && <><button className="in-icon" onClick={() => openStock('in', p.id)} aria-label={`${p.name} 入庫`} title="入庫"><ArrowDownToLine /></button><button className="out-icon" onClick={() => openStock('out', p.id)} aria-label={`${p.name} 出庫`} title="出庫"><ArrowUpFromLine /></button></>}<button className="history-icon" onClick={() => viewHistory(p)} aria-label={`${p.name} 歷史價格`} title="歷史價格"><History /></button>{!readOnly && <><button onClick={() => edit(p)} aria-label={`編輯 ${p.name}`} title="編輯"><Pencil /></button><button className="danger-icon" onClick={() => onDelete(p)} aria-label={`刪除 ${p.name}`} title="刪除"><Trash2 /></button></>}</div></td></tr>
+        return <tr key={p.id}><td className="code">{p.code}</td><td className="product-name">{p.name}{p.barcode && <small className="product-barcode"><ScanBarcode />{p.barcode}</small>}</td><td><strong>{p.brand || '—'}</strong></td><td className="muted"><strong>{p.supplier || '—'}</strong></td><td><span className="tag neutral">{p.category}</span></td><td className="number quantity"><strong>{formatNumber(p.stock_quantity)}</strong> <small>{p.unit}</small></td><td className="number price-cell"><span>{formatMoney(p.unit_price)}</span><span className={`mobile-price-change ${percentClass}`}>{percentLabel}</span></td><td className="number price-change-cell"><span className={percentClass}>{percentLabel}</span></td><td className="muted nowrap"><span className="product-purchase-datetime"><span>{p.purchased_at ? formatDate(p.purchased_at) : '—'}</span><span>{formatTaipeiRecordTime(recordedAt, false, true)}</span></span></td><td><div className={`row-actions product-actions ${readOnly ? 'guest-view-actions' : ''}`}>{!readOnly && <><button className="in-icon" onClick={() => openStock('in', p.id)} aria-label={`${p.name} 入庫`} title="入庫"><ArrowDownToLine /></button><button className="out-icon" onClick={() => openStock('out', p.id)} aria-label={`${p.name} 出庫`} title="出庫"><ArrowUpFromLine /></button></>}<button className="history-icon" onClick={() => viewHistory(p)} aria-label={`${p.name} 歷史價格`} title="歷史價格"><History /></button>{!readOnly && <><button onClick={() => edit(p)} aria-label={`編輯 ${p.name}`} title="編輯"><Pencil /></button><button className="product-copy-button" type="button" onClick={() => copy(p)} aria-label={`以 ${p.name} 新增刀具`} title="以此刀具新增"><Copy /></button><button className="danger-icon" onClick={() => onDelete(p)} aria-label={`刪除 ${p.name}`} title="刪除"><Trash2 /></button></>}</div></td></tr>
       })}
     </tbody></table></div>}
   </section>
@@ -3374,30 +3417,49 @@ function EmptyRow({ colSpan, label }: { colSpan: number; label: string }) { retu
 function StockModal({ type, initialProductId, products, close, switchType, save }: { type: MovementType; initialProductId?: string; products: Product[]; close: () => void; switchType: (t: MovementType) => void; save: (input: MovementInput) => Promise<void> }) {
   const [productId, setProductId] = useState(initialProductId || '')
   const [quantity, setQuantity] = useState('')
+  const quantityInput = useRef<HTMLInputElement>(null)
   const [date, setDate] = useState(today())
   const [price, setPrice] = useState('')
   const [supplier, setSupplier] = useState('')
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
+  const saveRequest = useRef<{ payload: string; key: string } | null>(null)
+  const saving = useRef(false)
   const selected = products.find((p) => p.id === productId)
   const supplierOptions = Array.from(new Set(products.map((product) => product.supplier.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hant'))
   const totalPrice = Number(quantity || 0) * Number(price || 0)
   useEffect(() => { if (selected && type === 'in') { setPrice(String(selected.unit_price || '')); setSupplier(selected.supplier || '') } }, [productId, type])
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setFormError('')
+    e.preventDefault()
+    if (saving.current) return
+    setFormError('')
     if (!productId || Number(quantity) <= 0) { setFormError('請選擇商品並輸入大於 0 的數量'); return }
     if (type === 'in' && Number(price) < 0) { setFormError('單價不能小於 0'); return }
+    const input = { product_id: productId, movement_type: type, quantity: Number(quantity), movement_date: date, unit_price: Number(price) || 0, supplier, notes }
+    const payload = JSON.stringify(input)
+    const key = saveRequest.current?.payload === payload ? saveRequest.current.key : crypto.randomUUID()
+    saveRequest.current = { payload, key }
+    saving.current = true
     setBusy(true)
-    try { await save({ product_id: productId, movement_type: type, quantity: Number(quantity), movement_date: date, unit_price: Number(price) || 0, supplier, notes, request_key: crypto.randomUUID() }) }
-    catch (err) { setFormError(messageFor(err)); setBusy(false) }
+    try { await save({ ...input, request_key: key }) }
+    catch (err) {
+      setFormError(messageFor(err))
+      saving.current = false
+      setBusy(false)
+    }
   }
-  return <Modal close={close} title={`登記${type === 'in' ? '入庫' : '出庫'}`} size="stock-movement-modal">
+  return <Modal close={() => { if (!saving.current) close() }} title={`登記${type === 'in' ? '入庫' : '出庫'}`} size="stock-movement-modal">
     <form className="stock-movement-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
       <div className="segmented"><button type="button" className={type === 'in' ? 'selected-in' : ''} onClick={() => switchType('in')}>入庫</button><button type="button" className={type === 'out' ? 'selected-out' : ''} onClick={() => switchType('out')}>出庫</button></div>
-      <Field label="刀具" wide><ProductPicker products={products} value={productId} onChange={setProductId}/></Field>
+      <Field label="刀具" wide><ProductPicker products={products} value={productId} onChange={(id) => {
+        setProductId(id)
+        if (id && type === 'out') quantityInput.current?.focus()
+      }}/></Field>
       {selected && <div className="stock-hint">目前庫存 <strong>{formatNumber(selected.stock_quantity)} {selected.unit}</strong></div>}
-      <div className="form-grid"><Field label="數量"><input required min="1" step="1" type="number" inputMode="numeric" pattern="[0-9]*" value={quantity} onChange={(e) => setQuantity(e.target.value)}/></Field><Field label={type === 'in' ? '購入日期' : '出庫日期'}><input required type="date" value={date} onChange={(e) => setDate(e.target.value)}/></Field>
+      <div className="form-grid">
+        <Field label="數量"><input ref={quantityInput} id="stock-movement-quantity" autoFocus={type === 'out' && Boolean(initialProductId)} required min="1" step="1" type="number" inputMode="numeric" pattern="[0-9]*" value={quantity} onChange={(e) => setQuantity(e.target.value)}/></Field>
+        <Field label={type === 'in' ? '購入日期' : '出庫日期'}><input required type="date" value={date} onChange={(e) => setDate(e.target.value)}/></Field>
       {type === 'in' && <><Field label="單價"><input required min="0" step="0.01" type="number" inputMode="numeric" pattern="[0-9]*" value={price} onChange={(e) => setPrice(e.target.value)}/></Field><Field label="供應商"><EditableCombo options={supplierOptions} value={supplier} onChange={setSupplier} placeholder="選擇或輸入新供應商"/></Field></>}</div>
       {type === 'in' && <TotalPreview quantity={Number(quantity || 0)} unitPrice={Number(price || 0)} total={totalPrice}/>} 
       <Field label="備註" wide><textarea value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
@@ -3415,10 +3477,13 @@ function ProductPicker({ products, value, onChange, inline = false, disabled = f
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => { const product = products.find((item) => item.id === value); if (product) setQuery(display(product)) }, [value, products])
   const normalized = query.trim().toLowerCase()
+  const matchesSearch = inventorySearch(selected && query === display(selected) ? '' : query)
+  const exactBarcode = normalized ? products.find((product) => product.barcode?.trim().toLowerCase() === normalized) : undefined
   const filtered = products.filter((product) => {
-    const haystack = `${product.code} ${product.name} ${product.brand} ${product.supplier} ${product.category}`.toLowerCase()
-    return haystack.includes(normalized) || matchesProductName(product.name, normalized)
-  }).slice(0, 10)
+    const haystack = `${product.code} ${product.barcode || ''} ${product.name} ${product.brand} ${product.supplier} ${product.category}`.toLowerCase()
+    return product !== exactBarcode && matchesSearch(haystack, product.name)
+  }).slice(0, exactBarcode ? 9 : 10)
+  if (exactBarcode) filtered.unshift(exactBarcode)
   const choose = (product: Product) => { onChange(product.id); setQuery(display(product)); setOpen(false); inputRef.current?.blur() }
   const openPicker = () => {
     if (inline && selected && !open) setQuery('')
@@ -3427,7 +3492,15 @@ function ProductPicker({ products, value, onChange, inline = false, disabled = f
   return <div className={`product-picker${inline ? ' product-picker-inline' : ''}`} onBlur={inline ? undefined : () => window.setTimeout(() => setOpen(false), 120)}>
     <div className="product-picker-input">
       <Search/>
-      <input ref={inputRef} id={inline ? 'barcode-binding-product' : undefined} required disabled={disabled} role="combobox" aria-expanded={open} aria-controls="product-picker-options" value={query} onFocus={openPicker} onClick={openPicker} onChange={(event) => { setQuery(event.target.value); onChange(''); setOpen(true) }} placeholder="輸入編號、品名、廠牌或供應商搜尋"/>
+      <input ref={inputRef} id={inline ? 'barcode-binding-product' : undefined} required disabled={disabled} role="combobox" aria-expanded={open} aria-controls="product-picker-options" value={query} onFocus={openPicker} onClick={openPicker} onChange={(event) => { setQuery(event.target.value); onChange(''); setOpen(true) }} onKeyDown={(event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing || !open || !normalized) return
+        const match = exactBarcode ?? (filtered.length === 1 ? filtered[0] : undefined)
+        if (match) {
+          event.preventDefault()
+          event.stopPropagation()
+          choose(match)
+        }
+      }} placeholder="掃描條碼或搜尋（關鍵字用空格分隔）"/>
       {inline ? <button className="product-picker-toggle" type="button" disabled={disabled} aria-expanded={open} aria-controls="product-picker-options" aria-label={open ? '收起刀具清單' : '展開刀具清單'} onClick={() => {
         if (open) { setOpen(false); inputRef.current?.blur() }
         else openPicker()
@@ -3504,6 +3577,7 @@ function ScannerSettings() {
 function BarcodeScanner(props: {
   products: Product[]
   initialBarcode: string
+  focusBarcode?: boolean
   close: () => void
 } & ({
   editingProductId: string
@@ -3861,7 +3935,7 @@ function BarcodeScanner(props: {
   const closeStep = pendingOverwrite ? cancelOverwrite : bindingOpen ? returnToScan : () => { stopCamera(); close() }
   const stocktakeDialog = stocktake && stocktakeProduct && <Modal title={stocktakeConfirming ? '確認更新庫存數量' : '掃碼盤點'} close={stocktakeConfirming ? cancelScanStocktakeConfirmation : closeScanStocktake}>
     <section ref={stocktakeDialogRef}>
-      {stocktakeConfirming && stocktakeQuantity !== null ? <StocktakeConfirmation product={stocktakeProduct} actual={stocktakeQuantity} error={error} saving={stocktakeSaving} cancel={cancelScanStocktakeConfirmation} confirm={() => void saveScanStocktake()}/> : <>
+      {stocktakeConfirming && stocktakeQuantity !== null ? <StocktakeConfirmation changes={[{ product: stocktakeProduct, actual: stocktakeQuantity }]} error={error} saving={stocktakeSaving} cancel={cancelScanStocktakeConfirmation} confirm={() => void saveScanStocktake()}/> : <>
       <div className="barcode-product-card">
         <div><span>{stocktakeProduct.code}</span><strong>{stocktakeProduct.name}</strong></div>
         <p>目前庫存 <b>{formatNumber(stocktakeProduct.stock_quantity)} {stocktakeProduct.unit}</b></p>
@@ -3912,7 +3986,7 @@ function BarcodeScanner(props: {
       <div className="barcode-manual-test">
         <label htmlFor="scanner-barcode-input">條碼槍掃碼／手動輸入</label>
         <div className="barcode-scan-controls">
-          <input ref={barcodeInputRef} id="scanner-barcode-input" value={manualBarcode} onChange={(event) => setManualBarcode(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), useManualBarcode())} placeholder="輸入條碼" autoComplete="off"/>
+          <input ref={barcodeInputRef} id="scanner-barcode-input" autoFocus={props.focusBarcode} value={manualBarcode} onChange={(event) => setManualBarcode(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && (event.preventDefault(), useManualBarcode())} placeholder="輸入條碼" autoComplete="off"/>
           <div className="barcode-scan-buttons">
             <button className="barcode-query-button" type="button" aria-label="查詢" title="查詢" onClick={useManualBarcode}><Search aria-hidden="true"/></button>
             <button className="barcode-reader-button" type="button" aria-label="使用條碼槍" title="使用條碼槍" onClick={() => barcodeInputRef.current?.focus()}><Barcode aria-hidden="true"/></button>
@@ -3971,8 +4045,17 @@ function BarcodeScanner(props: {
   </>
 }
 
-function ProductModal({ product, products, inventoryLoaded, initialBarcode = '', close, save }: { product: Product | null; products: Product[]; inventoryLoaded: boolean; initialBarcode?: string; close: () => void; save: (input: ProductInput) => Promise<void> }) {
-  const [data, setData] = useState<ProductInput>(() => product ? { barcode: product.barcode || '', specification: product.specification, size: product.size, chipbreaker: product.chipbreaker, material: product.material, brand: product.brand, supplier: product.supplier, category: product.category, unit: product.unit, notes: product.notes, initial_quantity: 0, initial_unit_price: 0, purchased_at: product.purchased_at || today() } : { ...blankProduct(), barcode: initialBarcode })
+function ProductModal({ product, copyFrom, products, inventoryLoaded, initialBarcode = '', close, save }: { product: Product | null; copyFrom?: Product; products: Product[]; inventoryLoaded: boolean; initialBarcode?: string; close: () => void; save: (input: ProductInput) => Promise<void> }) {
+  const [data, setData] = useState<ProductInput>(() => {
+    const source = product ?? copyFrom
+    const defaults = blankProduct()
+    if (!source) return { ...defaults, barcode: initialBarcode }
+    const { specification, size, chipbreaker, material, brand, supplier, category, unit } = source
+    return {
+      ...defaults, specification, size, chipbreaker, material, brand, supplier, category, unit,
+      barcode: product?.barcode || '', notes: product?.notes ?? '', purchased_at: product ? product.purchased_at || defaults.purchased_at : '',
+    }
+  })
   const [initialQuantityInput, setInitialQuantityInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
@@ -4078,6 +4161,7 @@ function ProductModal({ product, products, inventoryLoaded, initialBarcode = '',
   const generateBarcodeLabel = hasBarcode ? '重新產生條碼' : '自動產生條碼'
   return <Modal close={() => { if (!busy) close() }} title={product ? '編輯刀具' : '新增品項'} size={`large product-form-modal ${product ? 'product-edit-modal' : 'product-create-modal'}`}>
     <form onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
+      {copyFrom && <p className="modal-intro">已帶入 {copyFrom.code} 的刀具欄位。請填寫本次的購入日期與期初數量。</p>}
       <div className="form-grid">
         <Field label="編號" className="product-identity-field"><input disabled value={product?.code || '儲存後自動產生'} /></Field>
       </div>
