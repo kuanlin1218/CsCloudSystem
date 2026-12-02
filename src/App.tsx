@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import {
   ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUpFromLine, Boxes, CalendarDays, ChevronDown, ChevronUp,
@@ -10,7 +10,6 @@ import { dataStorage, isDemoMode, isLocalDataMode, isTestMode, supabase, TEST_MO
 import { isOwnerUser, OWNER_EMAIL, OWNER_USERNAME, registerOwnerPasskey, signInWithPasskey, supportsPasskeys, verifyOwnerPassword } from './lib/auth'
 import { composeProductName, formatDate, formatMoney, formatNumber, today, todayInTaipei } from './lib/format'
 import { hasTaiwanHolidayCalendar, isTaiwanPublicHoliday, TAIWAN_HOLIDAY_CALENDAR_YEARS } from './lib/taiwanHolidays'
-import { exportProductionXlsx } from './lib/exportProductionXlsx'
 import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
@@ -327,8 +326,8 @@ function LoginScreen({ initialMessage, onGuest, phoneLayout, canScanPhoneLogin, 
     <section className="auth-card auth-login-card" aria-label="登入系統">
       <div className="auth-brand">
         <div className="auth-login-logo">
-          <img className="auth-logo" src={`${import.meta.env.BASE_URL}icons/login-logo.png?v=4`}
-            width={1010} height={845} alt="詮栩公司 Logo" />
+          <img className="auth-logo" src={`${import.meta.env.BASE_URL}icons/login-logo.png?v=5`}
+            width={660} height={552} alt="詮栩公司 Logo" />
         </div>
         <p className="auth-copy">詮栩股份有限公司 Chyuan Sheu Co.,Ltd.</p>
         <h1>登入雲端系統</h1>
@@ -406,7 +405,7 @@ function PasswordSetupScreen({ session, complete }: { session: Session; complete
     <span className="auth-grid"/>
     <section className="auth-card" aria-label="設定登入密碼">
       <div className="auth-brand">
-        <img className="auth-logo" src={`${import.meta.env.BASE_URL}icons/login-logo.png?v=4`} alt="詮栩公司 Logo"/>
+        <img className="auth-logo" src={`${import.meta.env.BASE_URL}icons/login-logo.png?v=5`} alt="詮栩公司 Logo"/>
         <p className="auth-eyebrow">FIRST-TIME SECURITY SETUP</p>
         <h1>設定登入密碼</h1>
         <p className="auth-copy">登入名稱固定為 <b>{OWNER_USERNAME}</b>。請設定至少 6 位數字的新密碼。</p>
@@ -818,7 +817,7 @@ function HomePage({ navigate, openAdmin, guestMode, showOperationLog, exitButton
       <img
           className="home-company-logo"
           // src={`${import.meta.env.BASE_URL}company-logo.png`}
-          src={`${import.meta.env.BASE_URL}icons/login-logo.png?v=4`}
+          src={`${import.meta.env.BASE_URL}icons/login-logo.png?v=5`}
           alt="詮栩公司 Logo"
         />
       {/* <span className="home-eyebrow">CHYUAN SHEU CNC CLOUD</span> */}
@@ -1023,21 +1022,26 @@ function PasskeySetup() {
 }
 
 function ProductionDashboard({ records, productCodes, orders, loading }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean }) {
-  /* 「加工管理系統總覽」的「每個產品獨立圖表資料」：新增產品編號後會自動建立圖表，不需要另外設定。 */
+  const historyByProduct = useMemo(() => {
+    const history = new Map<string, { daily: Map<string, number>; total: number }>()
+    for (const { product_code, work_date, quantity } of records) {
+      let product = history.get(product_code)
+      if (!product) {
+        product = { daily: new Map(), total: 0 }
+        history.set(product_code, product)
+      }
+      product.daily.set(work_date, (product.daily.get(work_date) ?? 0) + quantity)
+      product.total += quantity
+    }
+    return history
+  }, [records])
   const productCharts = useMemo(() => getProductionOrderOptions(productCodes, orders).map(({ code: productCode, label }) => {
-    const productRecords = records.filter((record) => record.product_code === productCode)
-    const dailyTotals = new Map<string, number>()
-    productRecords.forEach((record) => dailyTotals.set(record.work_date, (dailyTotals.get(record.work_date) || 0) + record.quantity))
-    const days = [...dailyTotals.entries()]
+    const history = historyByProduct.get(productCode)
+    const days = [...(history?.daily ?? [])]
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([date, quantity]) => ({ date, quantity }))
-    return {
-      productCode,
-      label,
-      days,
-      total: productRecords.reduce((sum, record) => sum + record.quantity, 0),
-    }
-  }), [productCodes, orders, records])
+    return { productCode, label, days, total: history?.total ?? 0 }
+  }), [productCodes, orders, historyByProduct])
 
   return <section className="page-content production-dashboard-page">
     <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
@@ -1049,9 +1053,13 @@ function ProductionDashboard({ records, productCodes, orders, loading }: { recor
   </section>
 }
 
+const productionChartDayWidth = 80
+const productionChartOverscan = 3
+
 function ProductionQuantityChart({ productLabel, days, total }: { productLabel: string; days: { date: string; quantity: number }[]; total: number }) {
   const chartScrollRef = useRef<HTMLDivElement>(null)
-  const maximum = days.reduce((highest, day) => Math.max(highest, day.quantity), 0)
+  const [visibleDays, setVisibleDays] = useState({ start: 0, end: 0 })
+  const maximum = useMemo(() => days.reduce((highest, day) => Math.max(highest, day.quantity), 0), [days])
   const minimumInterval = Math.max(1, maximum / 4)
   const magnitude = 10 ** Math.floor(Math.log10(minimumInterval))
   const interval = ([1, 2, 2.5, 5].find((step) => step >= minimumInterval / magnitude) ?? 10) * magnitude
@@ -1059,13 +1067,29 @@ function ProductionQuantityChart({ productLabel, days, total }: { productLabel: 
   const dateRange = days.length ? `${formatProductionChartDate(days[0].date, true)} ～ ${formatProductionChartDate(days[days.length - 1].date, true)}` : '尚無加工日期'
   const latestChartDate = days[days.length - 1]?.date || ''
 
+  const updateVisibleDays = useCallback(() => {
+    const chart = chartScrollRef.current
+    if (!chart || !days.length) return
+    const columnWidth = Math.max(chart.clientWidth / days.length, productionChartDayWidth)
+    const start = Math.max(0, Math.floor(chart.scrollLeft / columnWidth) - productionChartOverscan)
+    const end = Math.min(days.length, Math.ceil((chart.scrollLeft + chart.clientWidth) / columnWidth) + productionChartOverscan)
+    setVisibleDays((current) => current.start === start && current.end === end ? current : { start, end })
+  }, [days.length])
+
+  useLayoutEffect(() => {
+    const chart = chartScrollRef.current
+    if (!chart) return
+    chart.scrollLeft = chart.scrollWidth
+    updateVisibleDays()
+  }, [days.length, latestChartDate, updateVisibleDays])
+
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      const chart = chartScrollRef.current
-      if (chart) chart.scrollLeft = chart.scrollWidth
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [days.length, latestChartDate])
+    const chart = chartScrollRef.current
+    if (!chart) return
+    const observer = new ResizeObserver(updateVisibleDays)
+    observer.observe(chart)
+    return () => observer.disconnect()
+  }, [latestChartDate, updateVisibleDays])
   return <article className="production-chart-card">
     <div className="production-chart-head">
       <div>
@@ -1078,14 +1102,18 @@ function ProductionQuantityChart({ productLabel, days, total }: { productLabel: 
       <div className="production-chart-axis" aria-hidden="true">
         {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{formatNumber(tick * interval)}</span>)}
       </div>
-      <div ref={chartScrollRef} className="production-chart-wrap" tabIndex={0} role="region" aria-label={`${productLabel} 依日期統計的加工數量長條圖`}>
-        <ol className="production-chart-days" role="list" style={{ minWidth: days.length * 80 }}>
-          {days.map(({ date, quantity }) => <li key={date} className="production-chart-day">
-            <div className="production-bar" style={{ height: `${Math.max(0, quantity) / axisMaximum * 100}%` }}>
-              <span className="production-bar-value">{formatNumber(quantity)}</span>
-            </div>
-            <time dateTime={date} title={formatProductionChartDate(date, true)}>{formatProductionChartDate(date)}</time>
-          </li>)}
+      <div ref={chartScrollRef} onScroll={updateVisibleDays} className="production-chart-wrap" tabIndex={0} role="region" aria-label={`${productLabel} 依日期統計的加工數量長條圖`}>
+        <ol className="production-chart-days" role="list" style={{ minWidth: days.length * productionChartDayWidth }}>
+          {days.slice(visibleDays.start, visibleDays.end).map(({ date, quantity }, offset) => {
+            const index = visibleDays.start + offset
+            return <li key={date} className={index === days.length - 1 ? 'production-chart-day is-latest' : 'production-chart-day'}
+              aria-posinset={index + 1} aria-setsize={days.length} style={{ left: `${index / days.length * 100}%`, width: `${100 / days.length}%` }}>
+              <div className="production-bar" style={{ height: `${Math.max(0, quantity) / axisMaximum * 100}%` }}>
+                <span className="production-bar-value">{formatNumber(quantity)}</span>
+              </div>
+              <time dateTime={date} title={formatProductionChartDate(date, true)}>{formatProductionChartDate(date)}</time>
+            </li>
+          })}
         </ol>
       </div>
     </div> : <div className="production-chart-empty"><ClipboardList />此產品尚無加工紀錄</div>}
@@ -2288,7 +2316,10 @@ function ProductionDataManagementPage({ records, productCodes, orders, loading, 
   const downloadExcel = async () => {
     if (!productCode || !selectedRecords.length) return
     setExporting(true); setActionError('')
-    try { await exportProductionXlsx(productCode, selectedRecords) }
+    try {
+      const { exportProductionXlsx } = await import('./lib/exportProductionXlsx')
+      await exportProductionXlsx(productCode, selectedRecords)
+    }
     catch (error) { setActionError(`Excel 產生失敗：${messageFor(error)}`) }
     finally { setExporting(false) }
   }
@@ -3005,16 +3036,30 @@ function MovementsPage({ products, movements, loading, openStock, openScanner, r
   const [type, setType] = useState<'all' | MovementType>('all')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
-  const matchesSearch = inventorySearch(query)
-  const filtered = movements.filter((m) => {
-    const product = products.find((p) => p.id === m.product_id) || m.product
-    /* 「出入庫」的「搜尋輸入框」：條碼掃描或手動輸入後，同時比對條碼、編號、品名、廠牌、供應商與備註。 */
-    const haystack = `${product?.barcode || ''} ${product?.code || ''} ${product?.name || ''} ${product?.brand || ''} ${m.supplier || ''} ${m.notes || ''} ${isInitialStockNote(m.notes) ? INITIAL_STOCK_NOTE : ''}`.toLowerCase()
-    return matchesSearch(haystack, product?.name) && (type === 'all' || m.movement_type === type) && (!from || m.movement_date >= from) && (!to || m.movement_date <= to)
-  })
-  const inQty = filtered.filter((m) => m.movement_type === 'in').reduce((s, m) => s + m.quantity, 0)
-  const outQty = filtered.filter((m) => m.movement_type === 'out').reduce((s, m) => s + m.quantity, 0)
-  const purchased = filtered.filter((m) => m.movement_type === 'in').reduce((s, m) => s + m.quantity * (m.unit_price || 0), 0)
+  const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
+  // 出入庫的搜尋內容只在紀錄或刀具清單更新時整理，輸入關鍵字時沿用。
+  const searchRows = useMemo(() => movements.map((movement) => {
+    const product = productsById.get(movement.product_id) ?? movement.product
+    const fields = `${product?.barcode || ''} ${product?.code || ''} ${product?.name || ''} ${product?.brand || ''} ${movement.supplier || ''} ${movement.notes || ''} ${isInitialStockNote(movement.notes) ? INITIAL_STOCK_NOTE : ''}`.toLowerCase()
+    return { movement, fields, productName: product?.name }
+  }), [movements, productsById])
+  const { filtered, inQty, outQty, purchased } = useMemo(() => {
+    const matches = inventorySearch(query)
+    const filtered: Movement[] = []
+    let inQty = 0
+    let outQty = 0
+    let purchased = 0
+    for (const { movement, fields, productName } of searchRows) {
+      if ((type !== 'all' && movement.movement_type !== type) || (from && movement.movement_date < from)
+        || (to && movement.movement_date > to) || !matches(fields, productName)) continue
+      filtered.push(movement)
+      if (movement.movement_type === 'in') {
+        inQty += movement.quantity
+        purchased += movement.quantity * (movement.unit_price || 0)
+      } else outQty += movement.quantity
+    }
+    return { filtered, inQty, outQty, purchased }
+  }, [searchRows, query, type, from, to])
   return <section className="page-content">
     <PageTitle eyebrow="STOCK MOVEMENTS" title="出入庫" actions={!readOnly ? <><ScanButton openScanner={openScanner}/><StockButtons openStock={openStock} /></> : undefined} />
     <div className="filter-card">
@@ -3026,14 +3071,14 @@ function MovementsPage({ products, movements, loading, openStock, openScanner, r
       </div>
     </div>
     <div className="movement-summary"><span>{filtered.length} 筆</span><b className="green-text">入 +{formatNumber(inQty)}</b><b className="red-text">出 -{formatNumber(outQty)}</b><b className="yellow-text">採購 ${formatMoney(purchased)}</b></div>
-    {loading ? <PageSkeleton /> : <MovementTable movements={filtered} products={products} readOnly={readOnly} onDelete={onDelete} />}
+    {loading ? <PageSkeleton /> : <MovementTable movements={filtered} productsById={productsById} readOnly={readOnly} onDelete={onDelete} />}
   </section>
 }
 
-function MovementTable({ movements, products, readOnly, onDelete }: { movements: Movement[]; products: Product[]; readOnly: boolean; onDelete: (movement: Movement) => void }) {
+function MovementTable({ movements, productsById, readOnly, onDelete }: { movements: Movement[]; productsById: Map<string, Product>; readOnly: boolean; onDelete: (movement: Movement) => void }) {
   return <div className="table-card"><table className={`data-table movement-table ${readOnly ? 'guest-read-only-table' : ''}`}><thead><tr><th>類型</th><th>日期</th><th>編號</th><th>品名</th><th className="number">數量</th><th className="number">單價</th><th className="number">金額</th><th>供應商</th><th>備註</th>{!readOnly && <th aria-label="操作" />}</tr></thead><tbody>
     {movements.length === 0 ? <EmptyRow colSpan={readOnly ? 9 : 10} label="沒有符合條件的出入庫紀錄" /> : movements.map((m) => {
-      const p = m.product || products.find((item) => item.id === m.product_id)
+      const p = m.product ?? productsById.get(m.product_id)
       const initialStock = isInitialStockNote(m.notes)
       return <tr key={m.id}><td><span className={`tag ${m.movement_type}`}>{m.movement_type === 'in' ? '入庫' : '出庫'}</span></td><td className="muted nowrap">{formatDate(m.movement_date)}</td><td className="code">{p?.code}</td><td className="product-name">{p?.name}</td><td className={`number ${m.movement_type === 'in' ? 'green-text' : 'red-text'}`}>{m.movement_type === 'in' ? '+' : '-'}{formatNumber(m.quantity)} <small>{p?.unit}</small></td><td className="number">{m.unit_price ? formatMoney(m.unit_price) : '—'}</td><td className="number muted">{m.unit_price ? formatMoney(m.quantity * m.unit_price) : '—'}</td><td>{m.supplier || '—'}</td>
         <td className="muted note-cell"><span>{initialStock ? INITIAL_STOCK_NOTE : m.notes || '—'}{initialStock && <small className="movement-record-time">{formatTaipeiRecordTime(m.created_at, true)}</small>}</span></td>
@@ -4286,16 +4331,77 @@ function TableScrollControls() {
   </nav>
 }
 
+const openDialogs: HTMLElement[] = []
+const dialogTabSelector = 'a[href], button, input, select, textarea, summary, [contenteditable], [tabindex]'
+
+function dialogTabStops(dialog: HTMLElement) {
+  const controls = [...dialog.querySelectorAll<HTMLElement>(dialogTabSelector)].filter((control) =>
+    control.closest('[aria-modal="true"]') === dialog && control.tabIndex >= 0
+    && !control.matches(':disabled') && !control.closest('[inert], [hidden]')
+    && control.getClientRects().length > 0 && getComputedStyle(control).visibility === 'visible')
+  return controls.filter((control, index) => {
+    if (!(control instanceof HTMLInputElement) || control.type !== 'radio' || !control.name) return true
+    const matchesGroup = (other: HTMLElement) => other instanceof HTMLInputElement && other.type === 'radio'
+      && other.name === control.name && other.form === control.form
+    const checked = controls.find((other) => matchesGroup(other) && (other as HTMLInputElement).checked)
+    return checked ? checked === control : !controls.slice(0, index).some(matchesGroup)
+  }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity))
+}
+
 function Modal({ title, close, size = '', children }: { title: string; close: () => void; size?: string; children: ReactNode }) {
-  useEffect(() => { const fn = (e: KeyboardEvent) => e.key === 'Escape' && close(); window.addEventListener('keydown', fn); return () => window.removeEventListener('keydown', fn) }, [close])
+  const dialogRef = useRef<HTMLElement>(null)
+  const [returnTo] = useState(() => document.activeElement)
+  const closeButton = useRef<HTMLButtonElement>(null)
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    openDialogs.push(dialog)
+    // 讀取與確認視窗先聚焦關閉按鈕，已有刻意指定的焦點則沿用。
+    if (!dialog.contains(document.activeElement)) (closeButton.current ?? dialog).focus({ preventScroll: true })
+    return () => {
+      const wasTop = openDialogs.at(-1) === dialog
+      openDialogs.splice(openDialogs.indexOf(dialog), 1)
+      if (!wasTop) return
+      // 機台詳細資料等視窗關閉後，可能在同一輪直接掛載上一層視窗。
+      queueMicrotask(() => {
+        const top = openDialogs.at(-1)
+        if (top === dialog || (top && top.contains(document.activeElement))) return
+        if (returnTo instanceof HTMLElement && returnTo.isConnected && (!top || top.contains(returnTo))
+          && !returnTo.matches(':disabled') && returnTo.getClientRects().length) {
+          returnTo.focus({ preventScroll: true })
+        } else if (top) (dialogTabStops(top)[0] ?? top).focus({ preventScroll: true })
+      })
+    }
+  }, [returnTo])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const dialog = dialogRef.current
+      if (!dialog || openDialogs.at(-1) !== dialog || event.defaultPrevented || event.isComposing) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+      } else if (event.key === 'Tab') {
+        const stops = dialogTabStops(dialog)
+        const index = stops.findIndex((control) => control === document.activeElement)
+        const next = event.shiftKey ? (index <= 0 ? stops.length - 1 : index - 1) : (index >= stops.length - 1 ? 0 : index + 1)
+        const target = stops[next] ?? dialog
+        event.preventDefault()
+        target.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [close])
   const dismissInput = () => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() }
   const dismissFromBlankArea = (event: ReactPointerEvent<HTMLElement>) => {
     const target = event.target as HTMLElement
     if (!target.closest('input, select, textarea, button, a, label, [role="option"]')) dismissInput()
   }
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && close()}>
-    <section className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title} onPointerDown={dismissFromBlankArea}>
-      <div className="modal-head"><h2>{title}</h2><button className="icon-button" onClick={close} aria-label="關閉"><X /></button></div>
+    <section ref={dialogRef} tabIndex={-1} className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title} onPointerDown={dismissFromBlankArea}>
+      <div className="modal-head"><h2>{title}</h2><button ref={closeButton} className="icon-button" type="button" onClick={close} aria-label="關閉"><X /></button></div>
       {/* 暫停顯示手機彈窗的鍵盤收合按鈕，待確認是否恢復。
       <button type="button" className="modal-input-dismiss" onClick={dismissInput}><ChevronDown />完成輸入／收起選單</button>
       */}

@@ -1,5 +1,4 @@
-import ExcelJS from 'exceljs'
-import { read, utils } from 'xlsx'
+import type ExcelJS from 'exceljs'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeRow, type ToolPosition } from '../types'
@@ -34,12 +33,6 @@ const localDate = (value: unknown, field: string, row: number, optional = false)
   const checked = new Date(`${result}T00:00:00`)
   if (Number.isNaN(checked.valueOf()) || checked.getFullYear() !== Number(match[1]) || checked.getMonth() + 1 !== Number(match[2]) || checked.getDate() !== Number(match[3])) throw new Error(`${field}第 ${row} 列日期不存在`)
   return result
-}
-
-function rows(workbook: ReturnType<typeof read>, sheetName: string) {
-  const sheet = workbook.Sheets[sheetName]
-  if (!sheet) throw new Error(`找不到「${sheetName}」工作表，請使用系統匯出的 Excel 範本`)
-  return utils.sheet_to_json<CellRow>(sheet, { defval: '', raw: true })
 }
 
 function addDataSheet(workbook: ExcelJS.Workbook, name: string, data: Record<string, string | number>[], columns: { header: string; key: string; width: number }[]) {
@@ -183,6 +176,7 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string) {
 }
 
 export async function downloadToolChangeWorkbook(records: ToolChangeRow[], product: string, machine: string) {
+  const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   addToolChangeSheet(workbook, records)
   const code = `${product}_${machine}`.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').slice(0, 120)
@@ -190,6 +184,7 @@ export async function downloadToolChangeWorkbook(records: ToolChangeRow[], produ
 }
 
 export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedAt: string) {
+  const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
   workbook.creator = '詮栩 CNC 雲端系統'
   workbook.created = new Date(exportedAt)
@@ -321,7 +316,13 @@ function parseToolPosition(row: CellRow, defaultLife?: number | null): ToolPosit
 }
 
 export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
+  const { read, utils } = await import('xlsx')
   const workbook = read(await file.arrayBuffer(), { type: 'array', cellDates: true })
+  const rows = (sheetName: string) => {
+    const sheet = workbook.Sheets[sheetName]
+    if (!sheet) throw new Error(`找不到「${sheetName}」工作表，請使用系統匯出的 Excel 範本`)
+    return utils.sheet_to_json<CellRow>(sheet, { defval: '', raw: true })
+  }
   const errors: string[] = []
   let products: AdminProductRow[] = []
   let movements: AdminMovementRow[] = []
@@ -335,7 +336,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   let deletedToolChangeProducts: string[] | undefined
 
   try {
-    products = rows(workbook, SHEETS.products).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
+    products = rows(SHEETS.products).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
       const row = i + 2; const code = upper(r['刀具編號']); const category = text(r['分類'])
       if (!code) throw new Error(`刀具資料第 ${row} 列缺少刀具編號`)
       if (!['刀片', '鑽銑刀', '刀柄', '其他'].includes(category)) throw new Error(`刀具資料第 ${row} 列分類不正確`)
@@ -351,7 +352,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   } catch (error) { errors.push(error instanceof Error ? error.message : '刀具資料格式錯誤') }
 
   try {
-    movements = rows(workbook, SHEETS.movements).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
+    movements = rows(SHEETS.movements).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
       const row = i + 2; const productCode = upper(r['刀具編號']); const type = text(r['類型'])
       if (!productCode) throw new Error(`出入庫歷史第 ${row} 列缺少刀具編號`)
       if (!['入庫', '出庫', 'in', 'out'].includes(type)) throw new Error(`出入庫歷史第 ${row} 列類型必須是入庫或出庫`)
@@ -362,7 +363,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   } catch (error) { errors.push(error instanceof Error ? error.message : '出入庫歷史格式錯誤') }
 
   try {
-    productionRecords = rows(workbook, SHEETS.production).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
+    productionRecords = rows(SHEETS.production).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
       const row = i + 2; const productCode = upper(r['產品編號']); const machine = upper(r['機台'])
       if (!productCode || !machine) throw new Error(`加工數量第 ${row} 列缺少產品編號或機台`)
       const hours = number(r['時'], '加工數量「時」', row, true); const minutes = number(r['分'], '加工數量「分」', row, true); const quantity = number(r['數量'], '加工數量「數量」', row, true)
@@ -372,7 +373,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   } catch (error) { errors.push(error instanceof Error ? error.message : '加工數量格式錯誤') }
 
   try {
-    options = rows(workbook, SHEETS.options).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
+    options = rows(SHEETS.options).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
       const type = text(r['類型']); const value = upper(r['值'])
       if (!['產品編號', '機台', 'product', 'machine'].includes(type) || !value) throw new Error(`管理選項第 ${i + 2} 列格式不正確`)
       if (type === '機台' || type === 'machine') return { option_type: 'machine' as const, value }
@@ -398,7 +399,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   if (workbook.Sheets[SHEETS.machineProfiles]) {
     try {
       const seen = new Set<string>()
-      machineProfiles = rows(workbook, SHEETS.machineProfiles).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
+      machineProfiles = rows(SHEETS.machineProfiles).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
         const row = i + 2
         const machineCode = upper(r['機台編號'])
         const status = text(r['狀態'])
@@ -416,7 +417,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   }
   if (workbook.Sheets[SHEETS.machineService]) {
     try {
-      machineService = rows(workbook, SHEETS.machineService).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
+      machineService = rows(SHEETS.machineService).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
         const row = i + 2
         const machineCode = upper(r['機台編號'])
         const type = text(r['類型'])
@@ -444,7 +445,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       if (text(sheet.A1?.v) !== '產品編號') throw new Error('第一欄標題必須是「產品編號」')
       const hasStatus = text(sheet.B1?.v) === '狀態'
       const codes = new Map<string, boolean>()
-      rows(workbook, SHEETS.toolChangeProducts).filter((row) => Object.values(row).some(text)).forEach((row, index) => {
+      rows(SHEETS.toolChangeProducts).filter((row) => Object.values(row).some(text)).forEach((row, index) => {
         const code = upper(row['產品編號'])
         if (!code) throw new Error(`第 ${index + 2} 列缺少產品編號`)
         const status = hasStatus ? text(row['狀態']) : ''
@@ -460,7 +461,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   if (workbook.Sheets[SHEETS.toolPositions]) {
     try {
       const seen = new Set<string>()
-      toolPositions = rows(workbook, SHEETS.toolPositions).filter((row) => Object.values(row).some(text)).map((row, index) => {
+      toolPositions = rows(SHEETS.toolPositions).filter((row) => Object.values(row).some(text)).map((row, index) => {
         const header = '預設壽命（顆）'
         const life = Object.hasOwn(row, header) ? optionalNumber(row[header], header, index + 2) : undefined
         if (life != null && (!Number.isInteger(life) || life < 1 || life > 2147483647)) {
@@ -476,7 +477,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   }
   if (workbook.Sheets[SHEETS.toolChanges]) {
     try {
-      toolChanges = rows(workbook, SHEETS.toolChanges).filter((row) => Object.values(row).some(text)).map((row, index) => {
+      toolChanges = rows(SHEETS.toolChanges).filter((row) => Object.values(row).some(text)).map((row, index) => {
         try {
           const position = parseToolPosition(row)
           if (!text(row['壽命（顆）'])) throw new Error('請填寫壽命顆數')

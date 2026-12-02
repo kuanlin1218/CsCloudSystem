@@ -2602,6 +2602,12 @@ GitHub Summary：分批載入完整出入庫歷史與刀具資料。
 SQL：不需要執行。
 GitHub Summary：按頁面分開載入加工與庫存資料。
 
+2026-12-02
+修改內容：加工總覽一次彙整完整歷史並按可見範圍繪圖；出入庫使用刀具索引及預先整理的搜尋欄位；共用彈窗管理鍵盤焦點；Excel 依操作載入並壓縮登入透明標誌。
+修改檔案：src/App.tsx、src/styles.css、src/lib/adminDataWorkbook.ts、public/icons/login-logo.png、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+GitHub Summary：優化長期圖表、出入庫搜尋、彈窗鍵盤與載入資源。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

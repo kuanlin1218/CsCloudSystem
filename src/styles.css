@@ -4851,11 +4851,9 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 四格水平參考線與日期欄 */
 .production-chart-days {
   position: relative;
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  height: calc(var(--production-plot-top) + var(--production-plot-height) + 36px);
   margin: 0;
-  padding: var(--production-plot-top) 0 2px;
+  padding: 0;
   list-style: none;
 }
 
@@ -4871,7 +4869,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 單日長條、數量與下方日期 */
 .production-chart-day {
-  position: relative;
+  position: absolute;
+  top: var(--production-plot-top);
   display: grid;
   grid-template-rows: var(--production-plot-height) auto;
   justify-items: center;
@@ -4902,11 +4901,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 最後一筆加工日期及長條 */
-.production-chart-day:last-child .production-bar {
+.production-chart-day.is-latest .production-bar {
   background: linear-gradient(#8af3df, #278a7b);
 }
 
-.production-chart-day:last-child time {
+.production-chart-day.is-latest time {
   border-radius: 5px;
   background: #1b3b39;
   color: #9cf3e1;
