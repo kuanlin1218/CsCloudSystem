@@ -15,7 +15,7 @@ import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
-import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadInventory, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProductionOptions, loadProductionRecords, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
+import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMatchingProductionRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
@@ -421,17 +421,61 @@ function PasswordSetupScreen({ session, complete }: { session: Session; complete
   </main>
 }
 
+function usePageRows<T>(enabled: boolean, load: (signal: AbortSignal) => Promise<T[]>) {
+  const [rows, setRows] = useState<T[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  const active = useRef(false)
+  const request = useRef<{ controller: AbortController; complete: Promise<void> } | null>(null)
+
+  const refresh = useCallback(async () => {
+    if (!active.current) return
+    request.current?.controller.abort()
+    const controller = new AbortController()
+    setError('')
+    const complete = load(controller.signal).then((next) => {
+      if (controller.signal.aborted) return
+      setRows(next)
+      setLoaded(true)
+    }, (failure) => {
+      if (!controller.signal.aborted) setError(messageFor(failure))
+    })
+    let pending = { controller, complete }
+    request.current = pending
+    // 掃描儲存後會立即查刀具；若即時同步接手刷新，要等最新的一批讀完。
+    while (true) {
+      await pending.complete
+      if (!request.current || request.current === pending) return
+      pending = request.current
+    }
+  }, [load])
+
+  useEffect(() => {
+    active.current = enabled
+    if (enabled) void refresh()
+    return () => {
+      active.current = false
+      request.current?.controller.abort()
+      request.current = null
+    }
+  }, [enabled, refresh])
+
+  const reset = () => {
+    request.current?.controller.abort()
+    request.current = null
+    setRows([])
+    setLoaded(false)
+    setError('')
+    void refresh()
+  }
+
+  return { rows, loaded, error: enabled ? error : '', refresh, reset }
+}
+
 function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneLogin = false }: {
   session: Session | null; guestMode?: boolean; exitGuest?: () => void; canScanPhoneLogin?: boolean
 }) {
   const [page, setPage] = useState<Page>(pageFromLocation)
-  const [products, setProducts] = useState<Product[]>([])
-  const [inventoryLoaded, setInventoryLoaded] = useState(false)
-  const [movements, setMovements] = useState<Movement[]>([])
-  const [productionRecords, setProductionRecords] = useState<ProductionRecord[]>([])
-  const [productionOptions, setProductionOptions] = useState<ProductionOption[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [toast, setToast] = useState('')
   const [stockModal, setStockModal] = useState<StockModalState | null>(null)
   const [productModal, setProductModal] = useState<Product | 'new' | null>(null)
@@ -444,51 +488,86 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const [mobileNav, setMobileNav] = useState(false)
   const [phoneScannerOpen, setPhoneScannerOpen] = useState(false)
   const [realtimeConnected, setRealtimeConnected] = useState(false)
-  const refreshVersion = useRef(0)
+  const realtimeId = useId()
+  const realtimeVersion = useRef(0)
 
-  const refresh = async (showLoading = true) => {
-    const version = ++refreshVersion.current
-    if (showLoading) setLoading(true)
-    setError('')
-    try {
-      const [data, productionData, optionData] = await Promise.all([loadInventory(), loadProductionRecords(), loadProductionOptions()])
-      // 庫存與加工頁共用刷新；較早開始的分批查詢不能覆蓋較新的結果。
-      if (version !== refreshVersion.current) return
-      setProducts(data.products); setMovements(data.movements)
-      setInventoryLoaded(true)
-      setProductionRecords(productionData)
-      setProductionOptions(optionData)
-    } catch (e) {
-      if (version === refreshVersion.current) setError(messageFor(e))
-    } finally {
-      if (version === refreshVersion.current) setLoading(false)
-    }
-  }
+  const canReadOperationLog = !guestMode && isOwnerUser(session?.user.id)
+  const requestedPage = page === 'scanner-settings' ? 'scanner' : page
+  const activePage: Page = requestedPage === 'operation-log' && !canReadOperationLog ? 'home' : guestMode && (requestedPage === 'production-entry' || requestedPage === 'production-tool-changes' || requestedPage === 'production-settings' || requestedPage === 'production-delete') ? 'production-dashboard' : guestMode && requestedPage === 'stocktake' ? 'dashboard' : requestedPage
+  const isHome = activePage === 'home'
+  const isInventory = activePage === 'dashboard' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products' || activePage === 'scanner'
+  const isProduction = activePage.startsWith('production-')
+  const isSystem = isInventory || isProduction
 
-  useEffect(() => { void refresh() }, [])
+  // 換刀紀錄需要刀片與刀柄選單；盤點及掃描只需要刀具清單。
+  const needsProducts = (isInventory && (activePage !== 'scanner' || !guestMode)) || activePage === 'production-tool-changes'
+  const needsMovements = activePage === 'dashboard' || activePage === 'movements' || activePage === 'products'
+  const needsProductionRecords = isProduction && activePage !== 'production-settings' && activePage !== 'production-tool-changes'
+  const productData = usePageRows(needsProducts, loadProducts)
+  const movementData = usePageRows(needsMovements, loadStockMovements)
+  const productionData = usePageRows(needsProductionRecords, loadProductionRecords)
+  const optionData = usePageRows(isProduction, loadProductionOptions)
+  const { rows: products, loaded: inventoryLoaded, refresh: refreshProducts } = productData
+  const { rows: movements, refresh: refreshMovements } = movementData
+  const { rows: productionRecords, refresh: refreshProductionRecords } = productionData
+  const { rows: productionOptions, refresh: refreshProductionOptions } = optionData
+  const loading = (needsProducts && !inventoryLoaded) || (needsMovements && !movementData.loaded)
+    || (needsProductionRecords && !productionData.loaded) || (isProduction && !optionData.loaded)
+
   useEffect(() => {
+    const queries = [
+      { enabled: needsProducts, table: 'products', refresh: refreshProducts },
+      { enabled: needsMovements, table: 'stock_movements', refresh: refreshMovements },
+      { enabled: needsProductionRecords, table: 'production_records', refresh: refreshProductionRecords },
+      { enabled: isProduction, table: 'production_options', refresh: refreshProductionOptions },
+    ].filter(({ enabled }) => enabled)
+    const refreshVisibleData = () => queries.forEach(({ refresh }) => void refresh())
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') refreshVisibleData()
+    }
+    if (!queries.length) return
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
     const client = supabase
-    if (!client) return
-    let refreshTimer: number | undefined
-    const queueRealtimeRefresh = () => {
-      if (refreshTimer) window.clearTimeout(refreshTimer)
-      refreshTimer = window.setTimeout(() => void refresh(false), 180)
+    const channel = client?.channel(`cnc-cloud-data-sync-${realtimeId}-${++realtimeVersion.current}`)
+    let active = true
+    let subscribed = false
+    let timer: number | undefined
+    const pending = new Set<() => Promise<void>>()
+    const schedule = (...refreshes: (() => Promise<void>)[]) => {
+      if (!active) return
+      refreshes.forEach((refresh) => pending.add(refresh))
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        pending.forEach((refresh) => void refresh())
+        pending.clear()
+      }, 180)
     }
-    const realtimeChannel = client
-      .channel('cnc-cloud-data-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, queueRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_movements' }, queueRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'production_records' }, queueRealtimeRefresh)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'production_options' }, queueRealtimeRefresh)
-      .subscribe((status) => {
-        setRealtimeConnected(status === 'SUBSCRIBED')
-        if (status === 'SUBSCRIBED') queueRealtimeRefresh()
+
+    setRealtimeConnected(false)
+    queries.forEach(({ table, refresh }) => {
+      channel?.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+        // 出入庫列表同時顯示關聯的刀具欄位，庫存異動則會更新刀具的數量與單價。
+        if (needsMovements && (table === 'products' || table === 'stock_movements')) schedule(refreshProducts, refreshMovements)
+        else schedule(refresh)
       })
+    })
+    channel?.subscribe((status) => {
+      if (!active) return
+      setRealtimeConnected(status === 'SUBSCRIBED')
+      if (status !== 'SUBSCRIBED') return
+      // 進入頁面時已發出讀取；連線中斷後重新訂閱才補讀。
+      if (subscribed) schedule(...queries.map(({ refresh }) => refresh))
+      subscribed = true
+    })
     return () => {
-      if (refreshTimer) window.clearTimeout(refreshTimer)
-      void client.removeChannel(realtimeChannel)
+      active = false
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      if (channel) void client?.removeChannel(channel)
     }
-  }, [])
+  }, [needsProducts, needsMovements, needsProductionRecords, isProduction,
+    refreshProducts, refreshMovements, refreshProductionRecords, refreshProductionOptions, realtimeId])
   useEffect(() => {
     if (window.location.hash !== `#${pageFromLocation()}` || !window.location.hash) window.history.replaceState({ page: pageFromLocation() }, '', pageUrl(pageFromLocation()))
     const followBrowserHistory = () => {
@@ -499,17 +578,9 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
       setStockModal(null); setProductModal(null); setScannerBarcode(''); setPendingBarcode(''); setPriceHistoryProduct(null)
       setProductionOptionModal(null); setAdminDataModal(false)
       setAdminDelete((request) => { request?.resolve(false); return null })
-      void refresh()
     }
     window.addEventListener('popstate', followBrowserHistory)
     return () => window.removeEventListener('popstate', followBrowserHistory)
-  }, [])
-  useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') void refresh()
-    }
-    document.addEventListener('visibilitychange', refreshWhenVisible)
-    return () => document.removeEventListener('visibilitychange', refreshWhenVisible)
   }, [])
   useEffect(() => {
     if (!toast) return
@@ -525,32 +596,27 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     }
     setPage(next)
     setMobileNav(false)
-    void refresh()
   }
-  const afterSave = async (message: string) => { await refresh(false); setToast(message) }
+  const afterSave = async (message: string, ...refreshes: (() => Promise<void>)[]) => {
+    await Promise.all(refreshes.map((refresh) => refresh()))
+    setToast(message)
+  }
   const adjustStocktake = async (product: Product, actualQuantity: number, notes: string) => {
     if (actualQuantity === product.stock_quantity) {
       setToast(`${product.code} 盤點完成，庫存沒有差異`)
       return
     }
     await setStocktakeQuantity({ product_id: product.id, actual_quantity: actualQuantity, notes, request_key: crypto.randomUUID() })
-    await afterSave(`${product.code} 的盤點數量已更新`)
+    await afterSave(`${product.code} 的盤點數量已更新`, refreshProducts, refreshMovements)
   }
   const requestAdminDelete = (title: string, description: string, execute: () => Promise<void>) => new Promise<boolean>((resolve) => {
     setAdminDelete({ title, description, execute, resolve })
   })
-  const canReadOperationLog = !guestMode && isOwnerUser(session?.user.id)
-  const requestedPage = page === 'scanner-settings' ? 'scanner' : page
-  const activePage: Page = requestedPage === 'operation-log' && !canReadOperationLog ? 'home' : guestMode && (requestedPage === 'production-entry' || requestedPage === 'production-tool-changes' || requestedPage === 'production-settings' || requestedPage === 'production-delete') ? 'production-dashboard' : guestMode && requestedPage === 'stocktake' ? 'dashboard' : requestedPage
-  const isHome = activePage === 'home'
-  const isInventory = activePage === 'dashboard' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products' || activePage === 'scanner'
   const openScanner = () => activePage === 'scanner' ? setMobileNav(false) : nav('scanner')
   const closeScanner = () => {
     if (window.history.state?.returnFromScanner) window.history.back()
     else nav('dashboard')
   }
-  const isProduction = activePage.startsWith('production-')
-  const isSystem = isInventory || isProduction
   const showTableScrollControls = activePage === 'production-query' || activePage === 'production-delete' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products'
   const productionOrders = useMemo(() => productionOptions.filter((option) => option.option_type === 'product'), [productionOptions])
   const lockedProductionOrderCodes = useMemo(() => new Set(productionOrders.filter((order) => order.order_locked).map((order) => productionOrderKey(order.value))), [productionOrders])
@@ -623,7 +689,13 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         {isTestMode && <div className="test-mode-banner"><FlaskConical aria-hidden="true" /><span><strong>測試模式</strong>｜變更只保留在目前分頁，不會寫入雲端。</span><button className="button test-mode-exit" type="button" onClick={switchTestMode}>離開測試模式</button></div>}
         {isSystem && isDemoMode && !isTestMode && <div className="demo-banner"><ShieldCheck /> 目前是可操作的示範模式，資料儲存在這台裝置。設定 Supabase 後會自動切換為雲端模式。</div>}
         {guestMode && <div className="guest-banner"><ShieldCheck /> 訪客模式僅供查看，無法新增、修改、刪除、盤點、匯出或還原資料。</div>}
-        {error && <div className="error-banner">{error}<button onClick={() => void refresh()}>重試</button></div>}
+        {[
+          { label: '刀具資料', ...productData },
+          { label: '出入庫紀錄', ...movementData },
+          { label: '加工紀錄', ...productionData },
+          { label: '訂單與機台', ...optionData },
+        ].filter(({ error }) => error).map(({ label, error, refresh }) =>
+          <div key={label} className="error-banner" role="alert">{label}讀取失敗。{error}<button onClick={() => void refresh()}>重試</button></div>)}
 
         {isHome && <HomePage navigate={nav} openAdmin={() => setAdminDataModal(true)} guestMode={guestMode}
           showOperationLog={canReadOperationLog} exitButton={portalExitButton} />}
@@ -632,50 +704,51 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         {activePage === 'production-entry' && !guestMode && <ProductionEntryPage records={productionRecords} productCodes={productionEntryProductCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading} onSave={async (input, overwrite, completedOn) => {
           if (completedOn) {
             await saveCompletedProductionRecord(input, completedOn, overwrite)
-            await afterSave(`加工數量及完工日期 ${formatDate(completedOn)} 已登記`)
+            await afterSave(`加工數量及完工日期 ${formatDate(completedOn)} 已登記`, refreshProductionRecords, refreshProductionOptions)
             return
           }
           if (overwrite) {
             await updateProductionRecord(overwrite.id, input, overwrite)
-            await afterSave('已覆蓋原加工登記')
+            await afterSave('已覆蓋原加工登記', refreshProductionRecords)
             return
           }
-          await createProductionRecord(input); await afterSave('加工數量已登記')
+          await createProductionRecord(input); await afterSave('加工數量已登記', refreshProductionRecords)
         }} onDeleteLast={async (record) => {
           const deleted = await requestAdminDelete('刪除最後一筆加工紀錄', `${record.product_code}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
-          if (deleted) await afterSave('最後一筆加工紀錄已刪除')
+          if (deleted) await afterSave('最後一筆加工紀錄已刪除', refreshProductionRecords)
         }} />}
         {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} onUpdateRecord={async (record, input) => {
           await updateProductionRecord(record.id, input)
-          await afterSave('加工紀錄已更新')
+          await afterSave('加工紀錄已更新', refreshProductionRecords)
         }} onDeleteRecord={async (record) => {
           const deleted = await requestAdminDelete('刪除加工紀錄', `${formatDate(record.work_date)}・${record.product_code}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
-          if (deleted) await afterSave('所選加工紀錄已刪除')
+          if (deleted) await afterSave('所選加工紀錄已刪除', refreshProductionRecords)
           return deleted
         }} />}
         {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} />}
-        {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
+        {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage optionsLoaded={optionData.loaded} openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-delete' && !guestMode && <ProductionDataManagementPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} onDeleteProductRecords={async (productCode, count) => {
           const deleted = await requestAdminDelete('永久刪除產品加工資料', `將刪除產品編號「${productCode}」、管理清單選項與全部 ${count} 筆加工紀錄。`, () => deleteProductionProductData(productCode))
-          if (deleted) await afterSave(`${productCode} 的產品編號與全部加工紀錄已永久刪除`)
+          if (deleted) await afterSave(`${productCode} 的產品編號與全部加工紀錄已永久刪除`, refreshProductionRecords, refreshProductionOptions)
           return deleted
         }} />}
         {activePage === 'dashboard' && <Dashboard products={products} movements={movements} loading={loading} openStock={(type) => setStockModal({ type })} openScanner={openScanner} readOnly={guestMode} />}
         {activePage === 'movements' && <MovementsPage products={products} movements={movements} loading={loading} openStock={(type) => setStockModal({ type })} openScanner={openScanner} readOnly={guestMode} onDelete={async (movement) => {
           const product = movement.product || products.find((item) => item.id === movement.product_id)
           const deleted = await requestAdminDelete('刪除出入庫紀錄', `${formatDate(movement.movement_date)} 的${movement.movement_type === 'in' ? '入庫' : '出庫'}紀錄「${product?.name || ''}」。庫存會自動重新計算。`, () => deleteMovement(movement.id))
-          if (deleted) await afterSave('出入庫紀錄已刪除，庫存已重新計算')
+          if (deleted) await afterSave('出入庫紀錄已刪除，庫存已重新計算', refreshProducts, refreshMovements)
         }} />}
         {activePage === 'stocktake' && !guestMode && <StocktakePage products={products} loading={loading} add={() => setProductModal('new')} openScanner={openScanner} onAdjust={adjustStocktake} />}
         {activePage === 'products' && <ProductsPage products={products} movements={movements} loading={loading} add={() => setProductModal('new')} edit={setProductModal} openStock={(type, productId) => setStockModal({ type, productId })} openScanner={openScanner} viewHistory={setPriceHistoryProduct} readOnly={guestMode} onDelete={async (p) => {
           const deleted = await requestAdminDelete('刪除刀具資料', `將刪除 ${p.code}「${p.name}」及其全部出入庫紀錄。`, () => deleteProduct(p.id))
-          if (deleted) await afterSave('商品已刪除')
+          if (deleted) await afterSave('商品已刪除', refreshProducts, refreshMovements)
         }} />}
-        {activePage === 'scanner' && !stockModal && !productModal && <BarcodeScanner key={page} products={products} initialBarcode={scannerBarcode} initialSettingsOpen={page === 'scanner-settings'} readOnly={guestMode} close={closeScanner} createWithBarcode={(barcode) => {
+        {activePage === 'scanner' && !stockModal && !productModal && !guestMode && !inventoryLoaded && <PageSkeleton />}
+        {activePage === 'scanner' && !stockModal && !productModal && (guestMode || inventoryLoaded) && <BarcodeScanner key={page} products={products} initialBarcode={scannerBarcode} initialSettingsOpen={page === 'scanner-settings'} readOnly={guestMode} close={closeScanner} createWithBarcode={(barcode) => {
           setScannerBarcode(barcode); setPendingBarcode(barcode); setProductModal('new')
         }} linkBarcode={async (productId, barcode, expectedBarcode) => {
-          await updateProductBarcode(productId, barcode, expectedBarcode); await afterSave('條碼已綁定刀具')
+          await updateProductBarcode(productId, barcode, expectedBarcode); await afterSave('條碼已綁定刀具', refreshProducts, refreshMovements)
         }} openStock={(type, productId, barcode) => {
           setScannerBarcode(barcode); setStockModal({ type, productId })
         }} adjustStocktake={adjustStocktake} editProduct={(product, barcode) => {
@@ -686,7 +759,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
       {showTableScrollControls && <TableScrollControls key={activePage} />}
 
       {!guestMode && stockModal && <StockModal type={stockModal.type} initialProductId={stockModal.productId} products={products} close={() => setStockModal(null)} switchType={(type) => setStockModal((current) => current ? { ...current, type } : null)} save={async (input) => {
-        await registerMovement(input); setStockModal(null); await afterSave(input.movement_type === 'in' ? '入庫完成' : '出庫完成')
+        await registerMovement(input); setStockModal(null); await afterSave(input.movement_type === 'in' ? '入庫完成' : '出庫完成', refreshProducts, refreshMovements)
       }} />}
       {!guestMode && productModal && <ProductModal product={productModal === 'new' ? null : productModal} products={products} inventoryLoaded={inventoryLoaded} initialBarcode={productModal === 'new' ? pendingBarcode : ''} close={() => {
         setProductModal(null); setPendingBarcode('')
@@ -695,32 +768,33 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         const message = productModal === 'new' ? '商品已建立' : '商品已更新'
         if (activePage === 'scanner') {
           // 從掃描結果儲存刀具後，先更新清單，再顯示最新條碼與刀具資料。
-          await afterSave(message)
+          await afterSave(message, refreshProducts, refreshMovements)
           setScannerBarcode(input.barcode.trim())
           setProductModal(null); setPendingBarcode('')
           return
         }
-        setProductModal(null); setPendingBarcode(''); await afterSave(message)
+        setProductModal(null); setPendingBarcode(''); await afterSave(message, refreshProducts, refreshMovements)
       }} />}
       {priceHistoryProduct && <PriceHistoryModal product={priceHistoryProduct} movements={movements} close={() => setPriceHistoryProduct(null)} />}
-      {!guestMode && productionOptionModal && <ProductionOptionModal type={productionOptionModal} values={productionOptionModal === 'product' ? productionOrderListCodes : productionMachines} orders={productionOrders} machines={machineOptions} close={() => setProductionOptionModal(null)} onMachineSaved={() => afterSave('機台資料已更新')} save={async (value, settings) => {
-        await createProductionOption(productionOptionModal, value, settings); await afterSave(productionOptionModal === 'product' ? '訂單已新增' : '機台已新增')
+      {!guestMode && productionOptionModal && <ProductionOptionModal type={productionOptionModal} values={productionOptionModal === 'product' ? productionOrderListCodes : productionMachines} orders={productionOrders} machines={machineOptions} close={() => setProductionOptionModal(null)} onMachineSaved={() => afterSave('機台資料已更新', refreshProductionOptions)} save={async (value, settings) => {
+        await createProductionOption(productionOptionModal, value, settings); await afterSave(productionOptionModal === 'product' ? '訂單已新增' : '機台已新增', refreshProductionOptions)
       }} remove={async (value) => {
         const label = productionOptionModal === 'product' ? '訂單' : '機台'
         const deleted = await requestAdminDelete(`刪除${label}`, `確定刪除${label}「${value}」？過去已登記的加工紀錄會保留。`, () => deleteProductionOption(productionOptionModal, value))
-        if (deleted) await afterSave(`${label}已刪除`)
+        if (deleted) await afterSave(`${label}已刪除`, refreshProductionOptions)
       }} updateOrder={productionOptionModal === 'product' ? async (currentValue, nextValue, settings) => {
         await updateProductionOrder(currentValue, nextValue, settings)
-        await afterSave('訂單已更新')
+        await afterSave('訂單已更新', refreshProductionOptions, refreshProductionRecords)
       } : undefined} changeOrderLock={async (id, locked) => {
         await setProductionOrderLocked(id, locked)
-        await afterSave(locked ? '訂單已鎖定' : '訂單已解鎖')
+        await afterSave(locked ? '訂單已鎖定' : '訂單已解鎖', refreshProductionOptions)
       }} saveOrderSequence={async (ids) => {
         await saveProductionOrderSequence(ids)
-        await afterSave('訂單順序已更新')
+        await afterSave('訂單順序已更新', refreshProductionOptions)
       }} />}
       {!guestMode && !isTestMode && adminDataModal && <AdminDataModal close={() => setAdminDataModal(false)} afterImport={async () => {
-        await refresh(); setToast('Excel 資料已完整匯入')
+        productData.reset(); movementData.reset(); productionData.reset(); optionData.reset()
+        setToast('Excel 資料已完整匯入')
       }} />}
       {!guestMode && adminDelete && <AdminDeleteModal request={adminDelete} close={(result) => {
         adminDelete.resolve(result); setAdminDelete(null)
@@ -2135,17 +2209,17 @@ function ToolChangeProductsModal({ close, confirmDelete }: { close: () => void; 
   </Modal>
 }
 
-function ProductionSettingsPage({ openOption, confirmDelete }: {
-  openOption: (type: ProductionOptionType) => void; confirmDelete: ConfirmToolChangeDelete
+function ProductionSettingsPage({ optionsLoaded, openOption, confirmDelete }: {
+  optionsLoaded: boolean; openOption: (type: ProductionOptionType) => void; confirmDelete: ConfirmToolChangeDelete
 }) {
   const [showToolChangeProducts, setShowToolChangeProducts] = useState(false)
   return <section className="page-content production-system-page production-settings-page">
     <PageTitle eyebrow="PRODUCTION SETTINGS" title="基礎資料設定" />
     <div className="production-settings-grid">
-      <button className="production-setting-card product-setting" type="button" onClick={() => openOption('product')}>
+      <button className="production-setting-card product-setting" type="button" disabled={!optionsLoaded} onClick={() => openOption('product')}>
         <Wrench /><span><strong>訂單管理</strong><small>管理產品編號、訂單數量與交期</small></span><Pencil />
       </button>
-      <button className="production-setting-card machine-setting" type="button" onClick={() => openOption('machine')}>
+      <button className="production-setting-card machine-setting" type="button" disabled={!optionsLoaded} onClick={() => openOption('machine')}>
         <Wrench /><span><strong>機台管理</strong><small>機台基本資料與保養維修紀錄</small></span><Pencil />
       </button>
       <button className="production-setting-card" type="button" onClick={() => setShowToolChangeProducts(true)}>

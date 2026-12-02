@@ -125,29 +125,31 @@ async function loadRowsById<T extends { id: string }>(
   }
 }
 
-export async function loadInventory(): Promise<{ products: Product[]; movements: Movement[] }> {
+export async function loadProducts(signal?: AbortSignal): Promise<Product[]> {
   if (isLocalDataMode) {
     const products = readLocal(PRODUCT_KEY, seedProducts).map((product) => ({ ...product, barcode: product.barcode || '', category: normalizeCategory(product.category) }))
     writeLocal(PRODUCT_KEY, products)
-    return { products, movements: readLocal(MOVEMENT_KEY, seedMovements) }
+    return products
   }
-  const [products, movements] = await Promise.all([
-    loadRowsById<Product>((afterId) => {
-      const query = supabase!.from('products').select('*').order('id').limit(1000)
-      return afterId ? query.gt('id', afterId) : query
-    }),
-    loadRowsById<Movement>((afterId) => {
-      const query = supabase!.from('stock_movements')
-        .select('*, product:products(code,barcode,name,unit,brand)').order('id').limit(1000)
-      return afterId ? query.gt('id', afterId) : query
-    }),
-  ])
-  return {
-    products: products.sort((a, b) => a.code.localeCompare(b.code))
-      .map((product) => ({ ...product, barcode: product.barcode || '' })),
-    movements: movements.sort((a, b) => b.movement_date.localeCompare(a.movement_date)
-      || Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id)),
-  }
+  const products = await loadRowsById<Product>((afterId) => {
+    const query = supabase!.from('products').select('*').order('id').limit(1000)
+    if (signal) query.abortSignal(signal)
+    return afterId ? query.gt('id', afterId) : query
+  })
+  return products.sort((a, b) => a.code.localeCompare(b.code))
+    .map((product) => ({ ...product, barcode: product.barcode || '' }))
+}
+
+export async function loadStockMovements(signal?: AbortSignal): Promise<Movement[]> {
+  if (isLocalDataMode) return readLocal(MOVEMENT_KEY, seedMovements)
+  const movements = await loadRowsById<Movement>((afterId) => {
+    const query = supabase!.from('stock_movements')
+      .select('*, product:products(code,barcode,name,unit,brand)').order('id').limit(1000)
+    if (signal) query.abortSignal(signal)
+    return afterId ? query.gt('id', afterId) : query
+  })
+  return movements.sort((a, b) => b.movement_date.localeCompare(a.movement_date)
+    || Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id))
 }
 
 export async function loadProductMovements(productId: string): Promise<Movement[]> {
@@ -176,13 +178,14 @@ export async function loadProductChanges(productCode: string, createdAt: string)
   }
 }
 
-export async function loadProductionRecords(): Promise<ProductionRecord[]> {
+export async function loadProductionRecords(signal?: AbortSignal): Promise<ProductionRecord[]> {
   if (isLocalDataMode) return readLocal(PRODUCTION_KEY, seedProductionRecords)
   const records: ProductionRecord[] = []
   let lastId: string | undefined
   // 由上一批最後的紀錄 ID 繼續讀取，避免分頁期間增刪資料造成位置位移。
   while (true) {
     const query = supabase!.from('production_records').select('*').order('id').limit(1000)
+    if (signal) query.abortSignal(signal)
     if (lastId) query.gt('id', lastId)
     const { data, error } = await query
     if (error) throw error
@@ -194,9 +197,11 @@ export async function loadProductionRecords(): Promise<ProductionRecord[]> {
   return records.sort((a, b) => b.work_date.localeCompare(a.work_date) || Date.parse(b.created_at) - Date.parse(a.created_at))
 }
 
-export async function loadProductionOptions(): Promise<ProductionOption[]> {
+export async function loadProductionOptions(signal?: AbortSignal): Promise<ProductionOption[]> {
   if (isLocalDataMode) return readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions)
-  const { data, error } = await supabase!.from('production_options').select('*').order('option_type').order('value')
+  const query = supabase!.from('production_options').select('*').order('option_type').order('value')
+  if (signal) query.abortSignal(signal)
+  const { data, error } = await query
   if (error) throw error
   return data as ProductionOption[]
 }
