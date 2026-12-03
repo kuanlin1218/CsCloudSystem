@@ -3056,7 +3056,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 機台圖塊 */
 .production-machine-tiles {
   display: grid; /* 開啟使用中的各機台圖塊 */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); /* 電腦版放寬每張機台圖塊 */
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 電腦版每列固定三張機台圖塊 */
   gap: 12px; /* 機台圖塊之間的距離 */
 }
 
@@ -3067,7 +3067,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .production-machine-report {
   display: grid; /* 機台、產品、工程與累計由上往下排列 */
-  grid-template-rows: auto auto 1fr auto auto; /* 讓底部累計在同列圖塊對齊 */
+  grid-template-rows: auto auto 1fr auto auto auto; /* 讓底部累計與進度條在同列圖塊對齊 */
   align-items: start; /* 圖塊文字與數字靠上對齊 */
   gap: 4px; /* 圖塊各資訊的間距 */
   width: 100%; /* 圖塊整個內容皆可點按報工 */
@@ -3124,6 +3124,49 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: clamp(26px, 4vw, 38px); /* 放大機台累計數字並隨畫面寬度縮放 */
   line-height: 1; /* 大數字與累計標籤保持緊湊 */
   overflow-wrap: anywhere; /* 累計超長時留在圖塊範圍 */
+}
+
+.production-machine-tile-order {
+  display: grid; /* 跨機台訂單摘要在上，進度條在下 */
+  gap: 4px; /* 訂單數量與進度條的間距 */
+  grid-row: 6; /* 將訂單加工進度放在圖塊最下方 */
+  margin-block-start: 6px; /* 與本機累計區分開 */
+  overflow-wrap: anywhere; /* 數量較長時可在圖塊內換行 */
+  color: #d4e3eb; /* 訂單進度數字的文字色 */
+  font-size: 14px; /* 訂單進度數字的字級 */
+}
+
+.production-machine-tile-order-summary {
+  display: grid; /* 說明在上，跨機台累計及訂單總量在下 */
+  gap: 2px; /* 說明與數量的行距 */
+  text-align: end; /* 說明與數量沿圖塊右側對齊 */
+}
+
+.production-machine-tile-order-caption {
+  color: #9fb7c4; /* 跨機台累計與訂單總量的說明文字色 */
+  font-size: 12px; /* 進度說明與本機累計標籤同級 */
+}
+
+.production-machine-tile-progress {
+  height: 8px; /* 進度條的高度 */
+  overflow: hidden; /* 進度填色與軌道共用圓角 */
+  border-radius: 99px; /* 進度條兩端的圓角 */
+  background: var(--entry-line); /* 尚未達成的進度區段 */
+}
+
+.production-machine-tile-progress > span {
+  display: block; /* 讓填色寬度反映跨機台累計佔訂單總量的比例 */
+  height: 100%; /* 填色與軌道同高 */
+  border-radius: inherit; /* 填色末端沿用軌道的圓角 */
+  background: #ee7d7d; /* 未達訂單總量一半 */
+}
+
+.production-machine-tile-progress[data-progress="halfway"] > span {
+  background: #edbd62; /* 至少完成一半，尚未達到訂單總量 */
+}
+
+.production-machine-tile-progress[data-progress="complete"] > span {
+  background: #71d49b; /* 已達到訂單總量 */
 }
 
 .production-machine-tile-setup {
@@ -6473,8 +6516,39 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   }
 
   .production-machine-report {
-    min-height: 166px; /* 手機單欄使用較大的報工點按區 */
-    padding: 13px 16px; /* 手機機台與累計資訊的留白 */
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 本機累計與訂單摘要在手機並排 */
+    gap: 2px 10px; /* 縮短手機圖塊的垂直間距 */
+    min-height: 140px; /* 手機保持整張圖塊可點按 */
+    padding: 9px 12px; /* 縮短手機圖塊上下留白 */
+  }
+
+  .production-machine-report > :is(.production-machine-tile-name, .production-machine-tile-product, .production-machine-tile-stage) {
+    grid-column: 1 / -1; /* 機台、產品與工程可以用滿整列 */
+  }
+
+  .production-machine-tile-total {
+    grid-column: 1; /* 本機累計顆數留在左半 */
+  }
+
+  .production-machine-tile-caption {
+    grid-column: 1; /* 本機累計說明對齊左側顆數 */
+    grid-row: 5; /* 說明留在顆數下方 */
+  }
+
+  .production-machine-tile-order {
+    display: contents; /* 訂單摘要靠右，進度條可延伸整列 */
+  }
+
+  .production-machine-tile-order-summary {
+    grid-column: 2; /* 跨機台說明與數量靠右 */
+    grid-row: 4 / 6; /* 與本機累計顆數及說明共用兩列 */
+    align-self: end; /* 兩區的底邊對齊 */
+  }
+
+  .production-machine-tile-progress {
+    grid-column: 1 / -1; /* 底部進度條使用完整圖塊寬度 */
+    grid-row: 6; /* 進度條在兩組數量下方 */
+    margin-block-start: 4px; /* 進度條與數量保持間距 */
   }
 
   .modal.production-machine-dialog {

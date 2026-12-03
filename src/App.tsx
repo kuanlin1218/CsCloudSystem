@@ -1186,13 +1186,21 @@ function machineProductionKey(machine: string, productCode: string, stage: Produ
   return JSON.stringify([productionOrderKey(machine), productionOrderKey(productCode), stage])
 }
 
+function productStageKey(productCode: string, stage: ProductionStage) {
+  return JSON.stringify([productionOrderKey(productCode), stage])
+}
+
 function summarizeMachineProduction(records: ProductionRecord[]) {
   const latest = new Map<string, ProductionRecord>()
   const totals = new Map<string, number>()
+  const stageTotals = new Map<string, number>()
   for (const record of records) {
     const machine = productionOrderKey(record.machine)
-    const key = machineProductionKey(machine, record.product_code, record.process_stage ?? 'single')
+    const stage = record.process_stage ?? 'single'
+    const key = machineProductionKey(machine, record.product_code, stage)
+    const stageKey = productStageKey(record.product_code, stage)
     totals.set(key, (totals.get(key) ?? 0) + record.quantity)
+    stageTotals.set(stageKey, (stageTotals.get(stageKey) ?? 0) + record.quantity)
     const previous = latest.get(machine)
     // 補登較早的加工日期時，圖塊仍帶入加工日期最近的產品與工程。
     if (!previous || (record.work_date.localeCompare(previous.work_date) ||
@@ -1200,7 +1208,7 @@ function summarizeMachineProduction(records: ProductionRecord[]) {
       latest.set(machine, record)
     }
   }
-  return { latest, totals }
+  return { latest, totals, stageTotals }
 }
 
 function ProductionEntryPage({ records, productCodes, orders, machines, loading, onReported, onUpdateRecord, onDeleteRecord }: {
@@ -1214,7 +1222,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
   const [report, setReport] = useState<{ machine: ProductionOption; order?: ProductionOption; stage: ProductionStage } | null>(null)
 
   const ordersByCode = useMemo(() => new Map(orders.map((order) => [productionOrderKey(order.value), order])), [orders])
-  const { latest, totals } = useMemo(() => summarizeMachineProduction(records), [records])
+  const { latest, totals, stageTotals } = useMemo(() => summarizeMachineProduction(records), [records])
   const reportRecords = useMemo(() => {
     if (!report) return []
     const machineCode = productionOrderKey(report.machine.value)
@@ -1232,6 +1240,11 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
           const order = productCode && ordersByCode.get(productionOrderKey(productCode))
           const stage = recent?.process_stage ?? 'single'
           const count = productCode ? totals.get(machineProductionKey(machine.value, productCode, stage)) ?? 0 : null
+          const stageCount = productCode ? stageTotals.get(productStageKey(productCode, stage)) ?? 0 : null
+          const orderQuantity = (order && order.order_quantity) || 0
+          const progressPercent = stageCount !== null && orderQuantity > 0
+            ? Math.max(0, Math.min(100, stageCount / orderQuantity * 100))
+            : null
           return <article className="production-machine-tile" key={machine.id}>
             <button className="production-machine-report" type="button" onClick={() => setReport({
               machine, order: order && !order.order_locked ? order : undefined, stage,
@@ -1239,8 +1252,21 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
               <strong className="production-machine-tile-name">{machine.value}</strong>
               <span className="production-machine-tile-product">{productCode || '尚無加工紀錄'}</span>
               {recent && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
-              <span className="production-machine-tile-total"><strong>{count === null ? '—' : formatNumber(count)}</strong>{count !== null && <small>顆</small>}</span>
-              <span className="production-machine-tile-caption">加工累計</span>
+              <span className="production-machine-tile-total">
+                <strong>{count === null ? '—' : formatNumber(count)}</strong>
+                {count !== null && <small>顆</small>}
+              </span>
+              <span className="production-machine-tile-caption">本機累計</span>
+              {stageCount !== null && <span className="production-machine-tile-order">
+                <span className="production-machine-tile-order-summary">
+                  <span className="production-machine-tile-order-caption">跨機台累計／訂單總量</span>
+                  <span>{formatNumber(stageCount)}{progressPercent === null ? ' 顆 / 未設定' : ` / ${formatNumber(orderQuantity)} 顆`}</span>
+                </span>
+                {progressPercent !== null && <span className="production-machine-tile-progress"
+                  data-progress={progressPercent >= 100 ? 'complete' : progressPercent >= 50 ? 'halfway' : 'early'} aria-hidden="true">
+                  <span style={{ width: `${progressPercent}%` }} />
+                </span>}
+              </span>}
             </button>
             <button className="production-machine-tile-setup" type="button" aria-label={`選擇 ${machine.value} 本次的加工產品與工程`} title="選擇產品與工程" onClick={() => setSetup(machine)}><Wrench aria-hidden="true" /></button>
           </article>
