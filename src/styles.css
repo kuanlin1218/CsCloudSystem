@@ -3139,9 +3139,9 @@ button.production-machine-report {
   cursor: pointer; /* 管理員可進入這台機台的加工登記視窗 */
 }
 
-button.production-machine-report:is(:hover, :focus-visible) {
-  border-color: var(--entry-accent); /* 鍵盤或滑鼠目前操作的機台圖塊邊線 */
-  background: #203744; /* 提高當前操作圖塊的背景對比 */
+button.production-machine-report:is(:hover, :focus-visible, :active) {
+  border-color: #8bc5de; /* 機台圖塊移入、聚焦或按下時的淺霧藍邊線 */
+  background: #254353; /* 操作機台圖塊時的深藍灰底色 */
 }
 
 .production-machine-tile-name {
