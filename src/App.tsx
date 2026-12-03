@@ -48,14 +48,6 @@ const formatTaipeiRecordTime = (value: string, includeDate = false, includeSecon
   return includeDate ? `${part('year')}.${part('month')}.${part('day')} ${time}` : time
 }
 
-/* 「加工管理系統總覽」的「長條圖日期與星期」：圖表刻度顯示月日，日期範圍顯示完整年月日。 */
-const formatProductionChartDate = (value: string, includeYear = false) => {
-  const [year, month, day] = value.split('-').map(Number)
-  const weekday = year && month && day ? ['日', '一', '二', '三', '四', '五', '六'][new Date(year, month - 1, day).getDay()] : ''
-  const dateLabel = includeYear ? formatDate(value) : formatDate(value).slice(5)
-  return weekday ? `${dateLabel}（${weekday}）` : dateLabel
-}
-
 type ForecastCapacityScope = 'all' | 'range'
 
 type ForecastDraft = {
@@ -125,15 +117,16 @@ const countForecastCalendarDays = (start: string, end: string) => {
   return count
 }
 
-const PAGE_VALUES: Page[] = ['home', 'production-dashboard', 'production-entry', 'production-query', 'production-tool-changes', 'production-forecast', 'production-settings', 'production-delete', 'dashboard', 'movements', 'stocktake', 'products', 'scanner', 'scanner-settings', 'operation-log']
+const PAGE_VALUES: Page[] = ['home', 'production-entry', 'production-query', 'production-tool-changes', 'production-forecast', 'production-settings', 'production-delete', 'dashboard', 'movements', 'stocktake', 'products', 'scanner', 'scanner-settings', 'operation-log']
 const preventInputEnterSubmit = (event: ReactKeyboardEvent<HTMLFormElement>) => {
   if (event.key !== 'Enter' || event.nativeEvent.isComposing || !(event.target instanceof HTMLInputElement)) return
   event.preventDefault()
   event.target.blur()
 }
 const pageFromLocation = (): Page => {
-  const value = window.location.hash.replace(/^#/, '') as Page
-  return PAGE_VALUES.includes(value) ? value : 'home'
+  const value = window.location.hash.replace(/^#/, '')
+  if (value === 'production-dashboard') return 'production-entry'
+  return PAGE_VALUES.includes(value as Page) ? value as Page : 'home'
 }
 const pageUrl = (page: Page) => `${window.location.pathname}${window.location.search}#${page}`
 function switchTestMode() {
@@ -495,7 +488,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
 
   const canReadOperationLog = !guestMode && isOwnerUser(session?.user.id)
   const requestedPage = page === 'scanner-settings' ? 'scanner' : page
-  const activePage: Page = requestedPage === 'operation-log' && !canReadOperationLog ? 'home' : guestMode && (requestedPage === 'production-entry' || requestedPage === 'production-tool-changes' || requestedPage === 'production-settings' || requestedPage === 'production-delete') ? 'production-dashboard' : guestMode && requestedPage === 'stocktake' ? 'dashboard' : requestedPage
+  const activePage: Page = requestedPage === 'operation-log' && !canReadOperationLog ? 'home' : guestMode && (requestedPage === 'production-tool-changes' || requestedPage === 'production-settings' || requestedPage === 'production-delete') ? 'production-entry' : guestMode && requestedPage === 'stocktake' ? 'dashboard' : requestedPage
   const isHome = activePage === 'home'
   const isInventory = activePage === 'dashboard' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products' || activePage === 'scanner'
   const isProduction = activePage.startsWith('production-')
@@ -591,7 +584,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   }, [toast])
 
   const nav = (next: Page) => {
-    if (guestMode && (next === 'production-entry' || next === 'production-tool-changes' || next === 'production-settings' || next === 'production-delete' || next === 'stocktake')) return
+    if (guestMode && (next === 'production-tool-changes' || next === 'production-settings' || next === 'production-delete' || next === 'stocktake')) return
     if (window.location.hash !== `#${next}`) {
       window.history.pushState({ page: next, returnFromScanner: next === 'scanner' }, '', pageUrl(next))
       if (next === 'scanner') {
@@ -642,9 +635,6 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     const historyCodes = [...new Set(productionRecords.map((record) => record.product_code).filter(Boolean))].sort()
     return [...new Set([...productionOrderListCodes, ...historyCodes])]
   }, [productionOrderListCodes, productionRecords])
-  const productionDashboardProductCodes = useMemo(() => productionQueryProductCodes
-    .filter((code) => !lockedProductionOrderCodes.has(productionOrderKey(code)))
-    .sort(), [productionQueryProductCodes, lockedProductionOrderCodes])
   const productionEntryProductCodes = useMemo(() => productionOrderListCodes.filter((code) => !lockedProductionOrderCodes.has(productionOrderKey(code))), [productionOrderListCodes, lockedProductionOrderCodes])
   const machineOptions = useMemo(() => productionOptions.filter((option) => option.option_type === 'machine'), [productionOptions])
   const productionMachines = useMemo(() => machineOptions.map((option) => option.value).sort(), [machineOptions])
@@ -665,8 +655,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         <nav>
           <NavItem active={false} icon={<Home />} onClick={() => nav('home')}>系統首頁</NavItem>
           {isProduction ? <>
-            <NavItem active={activePage === 'production-dashboard'} icon={<ChartColumnBig  />} onClick={() => nav('production-dashboard')}>總覽</NavItem>
-            {!guestMode && <NavItem active={activePage === 'production-entry'} icon={<ListPlus />} onClick={() => nav('production-entry')}>加工數量登記</NavItem>}
+            <NavItem active={activePage === 'production-entry'} icon={<ChartColumnBig />} onClick={() => nav('production-entry')}>加工總覽</NavItem>
             <NavItem active={activePage === 'production-query'} icon={<Search />} onClick={() => nav('production-query')}>加工數量查詢</NavItem>
             {!guestMode && <NavItem active={activePage === 'production-tool-changes'} icon={<ClipboardList />} onClick={() => nav('production-tool-changes')}>換刀紀錄</NavItem>}
             <NavItem active={activePage === 'production-forecast'} icon={<CalendarClock />} onClick={() => nav('production-forecast')}>訂單完工預估</NavItem>
@@ -715,8 +704,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         {isHome && <HomePage navigate={nav} openAdmin={() => setAdminDataModal(true)} guestMode={guestMode}
           showOperationLog={canReadOperationLog} exitButton={portalExitButton} />}
         {activePage === 'operation-log' && <OperationLogPage goHome={() => nav('home')} />}
-        {activePage === 'production-dashboard' && <ProductionDashboard records={productionRecords} productCodes={productionDashboardProductCodes} orders={productionOrders} loading={loading} />}
-        {activePage === 'production-entry' && !guestMode && <ProductionEntryPage records={productionRecords} productCodes={productionEntryProductCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading}
+        {activePage === 'production-entry' && <ProductionEntryPage records={productionRecords} productCodes={productionEntryProductCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading} readOnly={guestMode}
           onReported={(completed) => afterSave(
             completed ? '已儲存加工數量及訂單完工日期' : '已儲存加工數量',
             ...(completed ? [refreshProductionRecords, refreshProductionOptions] : [refreshProductionRecords]),
@@ -829,7 +817,7 @@ function HomePage({ navigate, openAdmin, guestMode, showOperationLog, exitButton
     </div>
     <div className="home-section-head"><div><span>SYSTEM FUNCTIONS</span><h2>功能選擇</h2></div>{exitButton}</div>
     <div className="function-grid portal-functions">
-      <FunctionCard icon={<Layers/>} title="加工管理系統" description={guestMode ? '查看加工總覽與歷史紀錄' : '加工數量登記、查詢與產量總覽'} tone="pink" onClick={() => navigate('production-dashboard')}/>
+      <FunctionCard icon={<Layers/>} title="加工管理系統" description={guestMode ? '查看加工總覽與歷史紀錄' : '加工總覽、加工登記與紀錄查詢'} tone="pink" onClick={() => navigate('production-entry')}/>
       <FunctionCard icon={<Boxes/>} title="庫存管理系統" description="刀具庫存、出入庫與價格管理" tone="green" onClick={() => navigate('dashboard')}/>
       {!isTestMode && <FunctionCard icon={<DatabaseBackup/>} title="資料備份／還原" description={guestMode ? '訪客模式無法匯出或還原資料' : '匯出或整批匯入 Supabase Excel'} tone="purple" onClick={openAdmin} disabled={guestMode} disabledLabel="管理員限定"/>}
       {showOperationLog && <FunctionCard icon={<History/>} title="操作紀錄" description="查看資料異動與登入登出" tone="yellow" onClick={() => navigate('operation-log')}/>}
@@ -1074,110 +1062,6 @@ function groupProductionRecords(records: ProductionRecord[]) {
   return [...groups.values()]
 }
 
-function ProductionDashboard({ records, productCodes, orders, loading }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean }) {
-  const historyByProduct = useMemo(() => {
-    const history = new Map<string, { daily: Map<string, number>; total: number }>()
-    for (const { product_code, process_stage = 'single', work_date, quantity } of records) {
-      const key = productionStageKey(product_code, process_stage)
-      let product = history.get(key)
-      if (!product) {
-        product = { daily: new Map(), total: 0 }
-        history.set(key, product)
-      }
-      product.daily.set(work_date, (product.daily.get(work_date) ?? 0) + quantity)
-      product.total += quantity
-    }
-    return history
-  }, [records])
-  const productCharts = useMemo(() => getProductionOrderOptions(productCodes, orders).flatMap(({ code, label }) => {
-    const stages = productionStages.filter((stage) => historyByProduct.has(productionStageKey(code, stage)))
-    return (stages.length ? stages : ['single'] as const).map((stage) => {
-      const key = productionStageKey(code, stage)
-      const history = historyByProduct.get(key)
-      const days = [...(history?.daily ?? [])]
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([date, quantity]) => ({ date, quantity }))
-      return { key, label: stage === 'single' && stages.length < 2 ? label : `${label}・${PRODUCTION_STAGES[stage]}`, days, total: history?.total ?? 0 }
-    })
-  }), [productCodes, orders, historyByProduct])
-
-  return <section className="page-content production-dashboard-page">
-    <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
-    {loading ? <PageSkeleton /> : <div className="production-chart-list">
-      {productCharts.length
-        ? productCharts.map((chart) => <ProductionQuantityChart key={chart.key} productLabel={chart.label} days={chart.days} total={chart.total} />)
-        : <article className="production-chart-card"><div className="production-chart-empty"><ClipboardList />沒有可顯示的產品</div></article>}
-    </div>}
-  </section>
-}
-
-const productionChartDayWidth = 80
-const productionChartOverscan = 3
-
-function ProductionQuantityChart({ productLabel, days, total }: { productLabel: string; days: { date: string; quantity: number }[]; total: number }) {
-  const chartScrollRef = useRef<HTMLDivElement>(null)
-  const [visibleDays, setVisibleDays] = useState({ start: 0, end: 0 })
-  const maximum = useMemo(() => days.reduce((highest, day) => Math.max(highest, day.quantity), 0), [days])
-  const minimumInterval = Math.max(1, maximum / 4)
-  const magnitude = 10 ** Math.floor(Math.log10(minimumInterval))
-  const interval = ([1, 2, 2.5, 5].find((step) => step >= minimumInterval / magnitude) ?? 10) * magnitude
-  const axisMaximum = interval * 4
-  const dateRange = days.length ? `${formatProductionChartDate(days[0].date, true)} ～ ${formatProductionChartDate(days[days.length - 1].date, true)}` : '尚無加工日期'
-  const latestChartDate = days[days.length - 1]?.date || ''
-
-  const updateVisibleDays = useCallback(() => {
-    const chart = chartScrollRef.current
-    if (!chart || !days.length) return
-    const columnWidth = Math.max(chart.clientWidth / days.length, productionChartDayWidth)
-    const start = Math.max(0, Math.floor(chart.scrollLeft / columnWidth) - productionChartOverscan)
-    const end = Math.min(days.length, Math.ceil((chart.scrollLeft + chart.clientWidth) / columnWidth) + productionChartOverscan)
-    setVisibleDays((current) => current.start === start && current.end === end ? current : { start, end })
-  }, [days.length])
-
-  useLayoutEffect(() => {
-    const chart = chartScrollRef.current
-    if (!chart) return
-    chart.scrollLeft = chart.scrollWidth
-    updateVisibleDays()
-  }, [days.length, latestChartDate, updateVisibleDays])
-
-  useEffect(() => {
-    const chart = chartScrollRef.current
-    if (!chart) return
-    const observer = new ResizeObserver(updateVisibleDays)
-    observer.observe(chart)
-    return () => observer.disconnect()
-  }, [latestChartDate, updateVisibleDays])
-  return <article className="production-chart-card">
-    <div className="production-chart-head">
-      <div>
-        <h2>{productLabel}</h2>
-        <p className="production-chart-range">{dateRange}</p>
-      </div>
-      <div className="production-chart-total"><span>總加工數量</span><b>{formatNumber(total)}</b></div>
-    </div>
-    {days.length ? <div className="production-chart-plot">
-      <div className="production-chart-axis" aria-hidden="true">
-        {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{formatNumber(tick * interval)}</span>)}
-      </div>
-      <div ref={chartScrollRef} onScroll={updateVisibleDays} className="production-chart-wrap" tabIndex={0} role="region" aria-label={`${productLabel} 依日期統計的加工數量長條圖`}>
-        <ol className="production-chart-days" role="list" style={{ minWidth: days.length * productionChartDayWidth }}>
-          {days.slice(visibleDays.start, visibleDays.end).map(({ date, quantity }, offset) => {
-            const index = visibleDays.start + offset
-            return <li key={date} className={index === days.length - 1 ? 'production-chart-day is-latest' : 'production-chart-day'}
-              aria-posinset={index + 1} aria-setsize={days.length} style={{ left: `${index / days.length * 100}%`, width: `${100 / days.length}%` }}>
-              <div className="production-bar" style={{ height: `${Math.max(0, quantity) / axisMaximum * 100}%` }}>
-                <span className="production-bar-value">{formatNumber(quantity)}</span>
-              </div>
-              <time dateTime={date} title={formatProductionChartDate(date, true)}>{formatProductionChartDate(date)}</time>
-            </li>
-          })}
-        </ol>
-      </div>
-    </div> : <div className="production-chart-empty"><ClipboardList />此產品尚無加工紀錄</div>}
-  </article>
-}
-
 const productionOrderKey = (code: string) => code.trim().toUpperCase()
 
 function getProductionOrderOptions(productCodes: string[], orders: ProductionOption[]) {
@@ -1222,8 +1106,8 @@ function summarizeMachineProduction(records: ProductionRecord[]) {
   return { latest, totals, stageTotals }
 }
 
-function ProductionEntryPage({ records, productCodes, orders, machines, loading, onReported, onUpdateRecord, onDeleteRecord }: {
-  records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean
+function ProductionEntryPage({ records, productCodes, orders, machines, loading, readOnly, onReported, onUpdateRecord, onDeleteRecord }: {
+  records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean; readOnly: boolean
   onReported: (completed: boolean) => Promise<void>
   onUpdateRecord: (record: ProductionRecord, input: ProductionInput) => Promise<void>
   onDeleteRecord: (record: ProductionRecord) => Promise<boolean>
@@ -1249,8 +1133,9 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
       .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || b.id.localeCompare(a.id))
   }, [records, report])
 
+  const MachineTile = readOnly ? 'div' : 'button'
   return <section className="page-content production-system-page production-entry-page">
-    <PageTitle eyebrow="PRODUCTION ENTRY" title="加工數量登記" />
+    <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
     <div className="production-entry-workspace">
       {loading ? <PageSkeleton /> : machines.length ? <div className="production-machine-tiles" aria-label="使用中的機台">
         {machines.map((machine) => {
@@ -1265,7 +1150,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
             ? Math.max(0, Math.min(100, stageCount / orderQuantity * 100))
             : null
           return <article className="production-machine-tile" key={machine.id}>
-            <button className="production-machine-report" type="button" onClick={() => setReport({
+            <MachineTile className="production-machine-report" type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => setReport({
               machine, order: order && !order.order_locked ? order : undefined, stage,
             })}>
               <strong className="production-machine-tile-name">{machine.value}</strong>
@@ -1286,11 +1171,11 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
                   <span style={{ width: `${progressPercent}%` }} />
                 </span>}
               </span>}
-            </button>
-            <button className="production-machine-tile-setup" type="button" aria-label={`選擇 ${machine.value} 本次的加工產品與工程`} title="選擇產品與工程" onClick={() => setSetup(machine)}><Wrench aria-hidden="true" /></button>
+            </MachineTile>
+            {!readOnly && <button className="production-machine-tile-setup" type="button" aria-label={`選擇 ${machine.value} 本次的加工產品與工程`} title="選擇產品與工程" onClick={() => setSetup(machine)}><Wrench aria-hidden="true" /></button>}
           </article>
         })}
-      </div> : <div className="production-entry-empty"><Factory aria-hidden="true" />請先在機台管理新增使用中的機台</div>}
+      </div> : <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
       {!loading && <section className="production-entry-latest" aria-labelledby="production-entry-latest-title">
         <header>
           <h2 id="production-entry-latest-title">最近加工數量</h2>
@@ -1304,10 +1189,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
         </ul> : <p>尚無加工紀錄</p>}
       </section>}
     </div>
-    {setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
+    {!readOnly && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
       orders={orders.filter((order) => !order.order_locked)} productCodes={productCodes}
       close={() => setSetup(null)} onSelect={(order, stage) => { setReport({ machine: setup, order, stage }); setSetup(null) }} />}
-    {report && <ProductionMachineReport {...report} records={reportRecords} initialDate={workDate || previousLocalDate()}
+    {!readOnly && report && <ProductionMachineReport {...report} records={reportRecords} initialDate={workDate || previousLocalDate()}
       available={machines.some((machine) => machine.id === report.machine.id && machine.value === report.machine.value)
         && orders.some((order) => order.id === report.order?.id && order.value === report.order?.value && !order.order_locked)}
       close={() => setReport(null)} onChoose={(date) => { if (date) setWorkDate(date); setSetup(report.machine); setReport(null) }}
