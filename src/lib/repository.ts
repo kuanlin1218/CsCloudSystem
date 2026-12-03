@@ -588,19 +588,16 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
   if (error) throw error
 }
 
-export async function findMatchingProductionRecord(input: Pick<ProductionInput, 'work_date' | 'product_code' | 'machine' | 'process_stage'>): Promise<ProductionRecord | null> {
+export async function findMachineDailyProductionRecord({ work_date, machine }: Pick<ProductionInput, 'work_date' | 'machine'>): Promise<ProductionRecord | null> {
+  const machineCode = machine.trim().toUpperCase()
   if (isLocalDataMode) {
     return readLocal(PRODUCTION_KEY, seedProductionRecords)
-      .filter((record) => record.work_date === input.work_date
-        && record.product_code.trim().toUpperCase() === input.product_code
-        && (record.process_stage ?? 'single') === input.process_stage
-        && record.machine.trim().toUpperCase() === input.machine)
+      .filter((record) => record.work_date === work_date && record.machine.trim().toUpperCase() === machineCode)
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id))[0] ?? null
   }
   const userId = await requireAuthenticatedUserId()
   const { data, error } = await supabase!.from('production_records').select('*')
-    .eq('user_id', userId).eq('work_date', input.work_date).eq('product_code', input.product_code).eq('machine', input.machine)
-    .eq('process_stage', input.process_stage)
+    .eq('user_id', userId).eq('work_date', work_date).eq('machine', machineCode)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle()
   if (error) throw error
   return data as ProductionRecord | null

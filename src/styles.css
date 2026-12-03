@@ -161,43 +161,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   background: #0d1316; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 實際加工時間區塊 → 背景 */
 } /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 實際加工時間區塊 → 結束此區設定 */
 
-/* 全站基本元件｜「送出登記」按鈕 */
-.production-action.save-action { /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕 → 選取此元件 */
-  border: 1px solid #d6a62d; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕 → 邊框 */
-  color: #08110e; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕 → 文字或圖示前景色 */
-  background: #ffc23a; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕 → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕 → 結束此區設定 */
-
-/* 全站基本元件｜「送出登記」按鈕（滑鼠移入狀態） */
-.production-action.save-action:hover:not(:disabled) { /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕（滑鼠移入狀態） → 選取此元件 */
-  background: #ffd44d; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕（滑鼠移入狀態） → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「送出登記」按鈕（滑鼠移入狀態） → 結束此區設定 */
-
-/* 全站基本元件｜「刪除最後一筆」按鈕 */
-.production-action.delete-action { /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕 → 選取此元件 */
-  border: 1px solid rgba(255,121,92,.45); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕 → 邊框 */
-  color: #ff795c; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕 → 文字或圖示前景色 */
-  background: rgba(255,121,92,.06); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕 → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕 → 結束此區設定 */
-
-/* 全站基本元件｜「刪除最後一筆」按鈕（滑鼠移入狀態） */
-.production-action.delete-action:hover:not(:disabled) { /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕（滑鼠移入狀態） → 選取此元件 */
-  border-color: #ff795c; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕（滑鼠移入狀態） → 邊框顏色 */
-  background: rgba(255,121,92,.11); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕（滑鼠移入狀態） → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「刪除最後一筆」按鈕（滑鼠移入狀態） → 結束此區設定 */
-
-/* 全站基本元件｜「加工時間計算」按鈕 */
-.production-action.time-tool-action { /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕 → 選取此元件 */
-  border: 1px solid rgba(255,194,58,.4); /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕 → 邊框 */
-  color: #ffc23a; /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕 → 文字或圖示前景色 */
-  background: rgba(255,194,58,.055); /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕 → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕 → 結束此區設定 */
-
-/* 全站基本元件｜「加工時間計算」按鈕（滑鼠移入狀態） */
-.production-action.time-tool-action:hover:not(:disabled) { /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕（滑鼠移入狀態） → 選取此元件 */
-  border-color: #ffc23a; /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕（滑鼠移入狀態） → 邊框顏色 */
-  background: rgba(255,194,58,.11); /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕（滑鼠移入狀態） → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 「加工時間計算」按鈕（滑鼠移入狀態） → 結束此區設定 */
 
 /* 全站基本元件｜四張統計資訊卡排列區 */
 .stats-grid { /* 手機與電腦共用｜庫存管理系統 → 庫存總覽 → 四張統計資訊卡排列區 → 選取此元件 */
@@ -1511,7 +1474,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   color: #e9eef1; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 文字或圖示前景色 */
   padding: 10px 14px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 內距 */
   outline: 0; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 外側輪廓線 */
-  font-size: 16px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 字級 */
+  font-size: 20px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 字級 */
 } /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 結束此區設定 */
 
 /* 網站共用按鈕、表單與彈出視窗｜共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） */
@@ -1970,7 +1933,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
   /* 網站共用按鈕、表單與彈出視窗｜共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） */
   .field input { /* 手機版｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 選取此元件 */
-      font-size:18px; /* 手機版｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 字級 */
+      font-size:20px; /* 手機版｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 字級 */
     } /* 手機版｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 結束此區設定 */
 
   /* 網站共用按鈕、表單與彈出視窗｜共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） */
@@ -3078,26 +3041,333 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   box-shadow: 0 15px 45px rgba(0,0,0,.18); /* 手機與電腦共用｜加工管理系統 → 主要表單或查詢內容卡片 → 外框陰影 */
 } /* 手機與電腦共用｜加工管理系統 → 主要表單或查詢內容卡片 → 結束此區設定 */
 
-/* 加工管理系統 → 加工數量登記 →「訂單完成」核取方塊 */
+/* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 機台圖塊與紀錄日期 */
+.production-entry-page {
+  --entry-line: #303d4b; /* 機台圖塊、報工視窗與紀錄的分隔色 */
+  --entry-accent: #7cdcc7; /* 圖塊數字、報工主要按鈕與選取列的重點色 */
+}
+
+.production-entry-workspace {
+  display: grid; /* 機台圖塊與所選日期的紀錄上下排列 */
+  gap: 20px; /* 機台圖塊與加工紀錄的間距 */
+  min-width: 0; /* 窄視窗讓明細在各表格內捲動 */
+}
+
+/* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 機台圖塊 */
+.production-machine-tiles {
+  display: grid; /* 開啟使用中的各機台圖塊 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); /* 電腦版放寬每張機台圖塊 */
+  gap: 12px; /* 機台圖塊之間的距離 */
+}
+
+.production-machine-tile {
+  position: relative; /* 設定按鈕靠圖塊右上定位 */
+  min-width: 0; /* 長產品編號保留在圖塊內 */
+}
+
+.production-machine-report {
+  display: grid; /* 機台、產品、工程與累計由上往下排列 */
+  grid-template-rows: auto auto 1fr auto auto; /* 讓底部累計在同列圖塊對齊 */
+  align-items: start; /* 圖塊文字與數字靠上對齊 */
+  gap: 4px; /* 圖塊各資訊的間距 */
+  width: 100%; /* 圖塊整個內容皆可點按報工 */
+  height: 100%; /* 同一列的圖塊底部對齊 */
+  min-height: 188px; /* 放大報工圖塊的點按區 */
+  padding: 16px; /* 圖塊資訊與邊框的距離 */
+  border: 1px solid #33505b; /* 機台圖塊的藍灰外框 */
+  border-top: 3px solid #438b89; /* 機台圖塊的識別線 */
+  border-radius: 9px; /* 機台圖塊四角 */
+  background: #182630; /* 機台圖塊底色 */
+  color: #eef5fa; /* 機台圖塊主要文字色 */
+  font: inherit; /* 圖塊沿用網站字型 */
+  text-align: left; /* 與現場設備編號閱讀方向一致 */
+  cursor: pointer; /* 提示可進入這台機台的報工視窗 */
+}
+
+.production-machine-report:is(:hover, :focus-visible) {
+  border-color: var(--entry-accent); /* 鍵盤或滑鼠目前操作的機台圖塊邊線 */
+  background: #203744; /* 提高當前操作圖塊的背景對比 */
+}
+
+.production-machine-tile-name {
+  padding-inline-end: 44px; /* 機台編號與加大的設定按鈕分開 */
+  overflow-wrap: anywhere; /* 長機台編號可換行 */
+  font-size: 20px; /* 機台編號字級 */
+}
+
+.production-machine-tile-product {
+  overflow-wrap: anywhere; /* 長產品編號可換行保留完整值 */
+  color: #d4e3eb; /* 產品編號文字色 */
+  font-size: 14px; /* 產品編號字級 */
+}
+
+:is(.production-machine-tile-stage, .production-machine-tile-caption) {
+  color: #9fb7c4; /* 工程與加工累計的輔助文字色 */
+  font-size: 12px; /* 工程與累計標籤字級 */
+}
+
+.production-machine-tile-stage {
+  grid-row: 3; /* 工程固定於產品下方 */
+}
+
+.production-machine-tile-total {
+  display: flex; /* 顆數與單位並排 */
+  flex-wrap: wrap; /* 累計達多位數時單位可換行 */
+  align-items: baseline; /* 顆數與單位底部對齊 */
+  gap: 4px; /* 顆數與單位的間距 */
+  grid-row: 4; /* 大數字固定在圖塊下方 */
+  color: var(--entry-accent); /* 加工累計數量的識別色 */
+}
+
+.production-machine-tile-total > strong {
+  font-family: var(--font-family-monospace); /* 累計顆數沿用全站等寬字型 */
+  font-size: clamp(26px, 4vw, 38px); /* 放大機台累計數字並隨畫面寬度縮放 */
+  line-height: 1; /* 大數字與累計標籤保持緊湊 */
+  overflow-wrap: anywhere; /* 累計超長時留在圖塊範圍 */
+}
+
+.production-machine-tile-setup {
+  position: absolute; /* 加工設定圖示獨立於報工點選區 */
+  inset: 7px 7px auto auto; /* 加工設定圖示與圖塊右上邊界距離 */
+  display: grid; /* 設定圖示置於按鈕中央 */
+  place-items: center; /* 設定圖示水平與垂直置中 */
+  width: 44px; /* 加工設定按鈕寬度 */
+  height: 44px; /* 加工設定按鈕高度 */
+  border: 1px solid #41606e; /* 加工設定按鈕邊框 */
+  border-radius: 7px; /* 加工設定按鈕圓角 */
+  background: #223644; /* 加工設定按鈕底色 */
+  color: #c1e1e9; /* 加工設定圖示顏色 */
+  cursor: pointer; /* 加工設定圖示可點按 */
+}
+
+.production-machine-tile-setup > svg {
+  width: 16px; /* 加工設定圖示大小 */
+  height: 16px; /* 加工設定圖示大小 */
+}
+
+/* 手機與電腦共用｜加工管理系統 → 機台加工設定／報工視窗 */
+.modal.production-machine-dialog {
+  --machine-dialog-padding: 22px; /* 兩個視窗的標題、內容與按鈕列左右留白 */
+  --machine-dialog-label-width: 104px; /* 加工設定與登記表單的左側欄位標題寬度 */
+  display: flex; /* 標題、可捲動內容與操作列由上至下配置 */
+  flex-direction: column; /* 內容過高時保留上下兩個操作區 */
+  width: min(530px, 100%); /* 加工設定與登記採相同視窗寬度 */
+  padding: 0; /* 視窗各區分開控制內距 */
+  overflow: hidden; /* 捲動限於視窗內容區 */
+  border-color: var(--entry-line); /* 與加工頁面的圖塊使用相同邊線 */
+  border-radius: 12px; /* 加工視窗外框的轉角 */
+  background: #141e27; /* 加工視窗主體色 */
+}
+
+.production-machine-dialog > .modal-head {
+  flex: 0 0 auto; /* 捲動表單時保留標題及關閉按鈕 */
+  min-height: 60px; /* 標題列高度 */
+  margin: 0; /* 標題列下方使用邊線分隔 */
+  padding: 8px var(--machine-dialog-padding); /* 標題與關閉按鈕的內距 */
+  border-bottom: 1px solid var(--entry-line); /* 標題列與內容的分界線 */
+  background: #1b2a36; /* 標題列背景色 */
+}
+
+.production-machine-dialog > .modal-head > h2 {
+  color: #edf6fa; /* 加工設定與登記的視窗標題色 */
+  font-size: 21px; /* 加工設定與登記的視窗標題大小 */
+}
+
+.production-machine-dialog .production-machine-modal-form {
+  --entry-label-width: var(--machine-dialog-label-width); /* 工時標題和其他表單欄位對齊 */
+  display: flex; /* 表單內容與下方操作區上下排列 */
+  flex-direction: column; /* 讓底部按鈕維持單獨一區 */
+  min-height: 0; /* 視窗較矮時縮短內容捲動區 */
+}
+
+.production-machine-dialog-body {
+  display: grid; /* 機台資訊、產品設定及登記欄位依序顯示 */
+  align-content: start; /* 短表單保持適度高度 */
+  gap: 11px; /* 視窗內欄位間距 */
+  overflow-y: auto; /* 短螢幕及鍵盤開啟時只捲動內容 */
+  overscroll-behavior: contain; /* 到達邊界時維持視窗內捲動 */
+  padding: 15px var(--machine-dialog-padding); /* 表單區四周留白 */
+}
+
+.production-machine-modal-form .production-machine-dialog-body > :is(.field, .time-entry-panel, .production-field-row, .form-error) {
+  margin: 0; /* 加工欄位與錯誤間距集中由內容區控制 */
+}
+
+.production-machine-dialog .production-machine-dialog-body > :is(.field, .production-field-row) {
+  display: grid; /* 產品、日期、工程與其他欄位維持左標題、右輸入 */
+  grid-template-columns: var(--machine-dialog-label-width) minmax(0, 1fr); /* 左側欄名及右側輸入欄的寬度 */
+  align-items: center; /* 欄名與右側控制項垂直對齊 */
+  gap: 8px; /* 左側欄名與輸入區間距 */
+  border: 0; /* 工程整組使用內層單選框 */
+  background: transparent; /* 工程標籤與其他欄位共用底色 */
+}
+
+.production-machine-dialog .production-machine-dialog-body > .production-field-row > .production-stage-label {
+  justify-content: flex-start; /* 工程標籤與產品標籤左側對齊 */
+  padding: 0; /* 工程標籤沿用一般欄位的對齊位置 */
+  border: 0; /* 工程標籤不附帶左欄分隔線 */
+  background: transparent; /* 工程標籤沿用內容區背景 */
+  color: #d9e7f0; /* 工程欄標籤文字 */
+  font-size: 16px; /* 工程欄標籤與產品欄一致 */
+}
+
+.production-machine-dialog-body > .field > :is(input, select, textarea) {
+  min-width: 0; /* 窄螢幕原生日期、選單與備註欄可收縮 */
+  width: 100%; /* 輸入框填滿右側欄位 */
+}
+
+.production-machine-dialog-body > .time-entry-panel {
+  padding: 0; /* 工時標題與其他表單欄位沿同一條線對齊 */
+  border: 0; /* 工時的個別輸入框保留自身外框 */
+  background: transparent; /* 工時區沿用其他表單欄位的背景 */
+}
+
+.production-machine-dialog-body .duration-fields {
+  column-gap: 8px; /* 工時標題與右側兩個時間欄的間距 */
+}
+
+.production-machine-dialog-body .duration-fields > .entry-time-label {
+  justify-content: flex-start; /* 加工時間標題靠左 */
+  padding: 0; /* 加工時間標題與加工日期同一左緣 */
+  border: 0; /* 加工時間標題使用一般欄名樣式 */
+  background: transparent; /* 加工時間標題使用內容底色 */
+  color: #d9e7f0; /* 加工時間與工程欄名的文字色 */
+  font-size: 16px; /* 加工時間與其他欄位的標題字級 */
+}
+
+.production-machine-dialog .production-machine-dialog-body .production-stage-choices {
+  padding: 4px 10px; /* 單選工程操作區的內距 */
+  border: 1px solid var(--entry-line); /* 機台加工設定的工程單選區邊框 */
+  background: #101820; /* 工程單選區的輸入欄背景 */
+}
+
+.production-machine-dialog-footer {
+  display: flex; /* 主要動作與取消放在同一操作列 */
+  flex: 0 0 auto; /* 手機捲動內容時保留提交按鈕 */
+  flex-wrap: wrap; /* 文字放大時各按鈕可換行 */
+  justify-content: flex-end; /* 主要動作與取消靠右對齊 */
+  gap: 8px; /* 底部按鈕之間的間隔 */
+  padding: 10px var(--machine-dialog-padding); /* 底部操作區內距 */
+  border-top: 1px solid var(--entry-line); /* 確認操作區與欄位分隔 */
+  background: #1b2a36; /* 底部操作列與標題列呼應 */
+}
+
+.production-machine-dialog .button {
+  min-height: 44px; /* 加工設定與登記各操作保留觸控高度 */
+  justify-content: center; /* 表單按鈕文字置中 */
+  padding: 6px 14px; /* 表單按鈕的文字留白 */
+  border: 1px solid transparent; /* 各按鈕類型維持等高並避免焦點時跳動 */
+  border-radius: 8px; /* 表單操作的圓角 */
+  background: transparent; /* 表單的次要動作使用透明底色 */
+  color: #c0e7ed; /* 表單次要動作的文字色 */
+  font-size: 14px; /* 加工視窗表單操作的文字大小 */
+  font-weight: 700; /* 按鈕文字字重 */
+  white-space: nowrap; /* 表單操作名稱保持一列 */
+  transform: none; /* 懸停時按鈕留在原位置 */
+}
+
+.production-machine-dialog .button.secondary {
+  border-color: #587586; /* 工時計算與產品選擇的次要按鈕外框 */
+}
+
+.production-machine-dialog .button.danger {
+  width: 44px; /* 加工登記的刪除圖示按鈕維持方形點按區 */
+  padding: 0; /* 垃圾桶圖示由按鈕置中 */
+  border-color: #a76b64; /* 平時顯示刪除按鈕的紅色描邊 */
+  color: #ffb3a8; /* 刪除紀錄的垃圾桶圖示色 */
+}
+
+.production-machine-dialog .button:not(:disabled):is(:hover, :active) {
+  background: #293f4d; /* 取消、工時計算與產品選擇的操作回饋底色 */
+}
+
+.production-machine-dialog .button.danger:not(:disabled):is(:hover, :active) {
+  border-color: #ffb3a8; /* 操作刪除按鈕時加亮外框 */
+  background: #482d35; /* 滑鼠或觸控操作刪除時的提示底色 */
+}
+
+.production-machine-dialog .button.primary {
+  border-color: var(--entry-accent); /* 繼續登記及儲存的強調按鈕邊線 */
+  background: var(--entry-accent); /* 強調按鈕沿用加工圖塊的青綠色 */
+  color: #102923; /* 強調按鈕的深色文字 */
+}
+
+.production-machine-dialog .button.primary:not(:disabled):is(:hover, :active) {
+  border-color: #a2efdf; /* 操作強調按鈕時的邊線 */
+  background: #a2efdf; /* 操作強調按鈕時的底色 */
+}
+
+.production-machine-dialog .button:focus-visible {
+  outline: 2px solid #b0edee; /* 鍵盤操作時標示目前按鈕 */
+  outline-offset: 2px; /* 焦點外框與原按鈕邊線分開 */
+}
+
+.production-machine-report-context {
+  display: grid; /* 機台名稱在上，產品與工程或選擇提示在下 */
+  gap: 4px; /* 機台與產品資訊間距 */
+  padding: 9px 12px; /* 機台與產品資訊留白 */
+  border-inline-start: 3px solid var(--entry-accent); /* 報工產品資訊識別線 */
+  background: #20323b; /* 已設定產品與工程的底色 */
+  overflow-wrap: anywhere; /* 讓長產品編號在窄視窗仍能換行 */
+}
+
+.production-machine-report-context > span {
+  color: var(--entry-accent); /* 報工視窗的加工工程識別色 */
+}
+
+
+.production-entry-row-actions {
+  display: flex; /* 刪除或完工與工時計算依區塊排列 */
+  flex-wrap: wrap; /* 窄手機允許操作按鈕換行 */
+  align-items: center; /* 同區按鈕與核取文字垂直置中 */
+  justify-content: space-between; /* 左側刪除或完工，右側工時計算 */
+  gap: 7px; /* 各操作之間留白 */
+}
+
+
+
+
+
+
+
+
+
 .production-completion-check {
-  display: flex; /* 核取方塊與文字並排 */
-  align-items: center; /* 核取方塊與文字垂直對齊 */
-  gap: 10px; /* 核取方塊與文字的間距 */
-  margin-bottom: 13px; /* 與送出按鈕或表單錯誤提示的距離 */
-  min-height: 44px; /* 提供手機可點按的標籤高度 */
-  color: #dce5e9; /*「訂單完成」文字顏色 */
+  display: flex; /* 訂單完成的核取方塊與文字並排 */
+  align-items: center; /* 核取方塊與完工文字垂直置中 */
+  gap: 5px; /* 訂單完成的核取方塊與文字間距 */
+  min-height: 36px; /* 訂單完成的最低點按高度 */
+  padding-inline: 3px; /* 訂單完成的點按留白 */
+  color: #dbe5ed; /* 訂單完成的文字色 */
+  font-size: 13px; /* 訂單完成的文字大小 */
 }
 
 .production-completion-check > input {
-  width: 25px; /* 核取方塊的寬度 */
-  height: 25px; /* 核取方塊的高度 */
-  accent-color: #3dccb3; /* 勾選時的顏色 */
+  width: 17px; /* 訂單完成的核取方塊寬度 */
+  height: 17px; /* 訂單完成的核取方塊高度 */
+  accent-color: var(--entry-accent); /* 訂單完成的核取色 */
 }
 
 .production-completion-check small {
-  display: block; /* 已登記完工日期顯示在下一行 */
-  color: #93a3ab; /* 已登記完工日期的文字顏色 */
+  display: block; /* 已完工日期在訂單完成文字下方 */
+  color: #aab9c8; /* 已完工日期文字顏色 */
 }
+
+.production-entry-empty {
+  display: flex; /* 沒有已登記紀錄的圖示與文字並排 */
+  align-items: center; /* 空白提示與圖示垂直置中 */
+  gap: 8px; /* 空白提示圖示與文字間距 */
+  padding: 19px 16px; /* 沒有已登記紀錄的提示內距 */
+  color: #aab9c8; /* 沒有已登記紀錄的提示文字色 */
+}
+
+.production-entry-empty > svg {
+  width: 17px; /* 尚無使用中機台時提示圖示的寬度 */
+  height: 17px; /* 尚無使用中機台時提示圖示的高度 */
+}
+
+
+
 
 /* 手機與電腦共用｜加工管理系統 → 加工數量登記／編輯加工紀錄 →「工程」單選鈕 */
 .production-field-row > .production-stage-choices {
@@ -3109,6 +3379,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .production-stage-choices > label {
   white-space: nowrap; /* 單選鈕與工程名稱保留在同一列 */
+}
+
+.production-stage-choices input[type="radio"] {
+  width: 20px;
+  height: 20px;
 }
 
 .production-stage-choices > span {
@@ -3211,6 +3486,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 } /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 結束此區設定 */
 
 @media (min-width: 621px) { /* 電腦版｜加工管理系統 → 開始此條件的設定 */
+
+
   /* 電腦版｜加工管理系統 → 加工數量登記與查詢 → 頁面標題與表單外框 */
   :is(.production-entry-page, .production-query-page) .page-title { /* 電腦版｜加工管理系統 → 加工數量登記與加工數量查詢 → 加工管理系統 → 加工數量登記與查詢 → 頁面標題與表單外框 → 選取此元件 */
     min-height: 64px; /* 電腦版｜加工管理系統 → 加工數量登記與加工數量查詢 → 加工管理系統 → 加工數量登記與查詢 → 頁面標題與表單外框 → 最小高度 */
@@ -3258,15 +3535,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     font-size: inherit; /* 電腦版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 「備註」輸入框的「選填」提示文字大小（預留提示文字） → 字級沿用上層元件 */
   } /* 電腦版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 「備註」輸入框的「選填」提示文字大小（預留提示文字） → 結束此區設定 */
 
-  /* 電腦版｜加工管理系統 → 加工數量登記 → 登記、刪除與工時計算按鈕 */
-  .entry-card .production-action { /* 電腦版｜加工管理系統 → 加工數量登記 → 登記、刪除與工時計算按鈕 → 選取此元件 */
-    min-height: 44px; /* 電腦版｜加工管理系統 → 加工數量登記 → 登記、刪除與工時計算按鈕 → 最小高度 */
-    margin-top: 15px; /* 電腦版｜加工管理系統 → 加工數量登記 → 登記、刪除與工時計算按鈕 → 上外距 */
-  } /* 電腦版｜加工管理系統 → 加工數量登記 → 登記、刪除與工時計算按鈕 → 結束此區設定 */
-
-  .entry-card .production-action.save-action {
-    margin-top: 25px;
-  }
 
   /* 電腦版｜加工管理系統 → 加工數量查詢 → 查詢條件與三個查詢按鈕 */
   .production-query-page .query-card { /* 電腦版｜加工管理系統 → 加工數量查詢 → 查詢條件與三個查詢按鈕 → 選取此元件 */
@@ -3525,34 +3793,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   color: #0b2723; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 結束此區設定 */
 
-/* 加工管理系統｜大型操作按鈕 */
-.production-action { /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 選取此元件 */
-  width: 100%; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 寬度 */
-  min-height: 52px; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 最小高度 */
-  display: flex; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 顯示與排版方式 */
-  align-items: center; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 各子項目的交叉軸對齊 */
-  justify-content: center; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 整組內容的主軸分布 */
-  gap: 10px; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 項目間距 */
-  margin-top: 10px; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 上外距 */
-  border: 0; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 邊框 */
-  border-radius: 8px; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 邊角圓弧 */
-  color: #e80606; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 文字或圖示前景色 */
-  /* color: #08110e; */
-  font-size: 19px; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 字級 */
-  font-weight: 900; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 字重 */
-  cursor: pointer; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 滑鼠游標外觀 */
-} /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕 → 結束此區設定 */
-
-/* 加工管理系統｜大型操作按鈕內的圖示 */
-.production-action svg { /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕內的圖示 → 選取此元件 */
-  width: 21px; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕內的圖示 → 寬度 */
-} /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕內的圖示 → 結束此區設定 */
-
-/* 加工管理系統｜大型操作按鈕（不可操作狀態） */
-.production-action:disabled { /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕（不可操作狀態）（停用狀態） → 選取此元件 */
-  opacity: .48; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕（不可操作狀態）（停用狀態） → 整體透明度 */
-  cursor: not-allowed; /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕（不可操作狀態）（停用狀態） → 滑鼠游標外觀 */
-} /* 手機與電腦共用｜加工管理系統 → 大型操作按鈕（不可操作狀態）（停用狀態） → 結束此區設定 */
 
 /* 加工管理系統｜日期、產品編號與查詢按鈕的條件卡片 */
 .query-card { /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 日期、產品編號與查詢按鈕的條件卡片 → 選取此元件 */
@@ -5213,6 +5453,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin: 0; /* 讓右側選項與左側欄名對齊 */
 }
 
+.tool-change-entry .tool-change-reasons input[type="radio"] {
+  width: 14px;
+  height: 14px;
+}
+
 .tool-change-entry .tool-change-reasons:focus-within { /* 換刀紀錄 → 原因或處置方式中的選項取得焦點 */
   border-color: #ff9a55; /* 目前操作的單選群組邊色 */
 }
@@ -6211,9 +6456,29 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     margin-bottom: 8px; /* 手機版｜加工管理系統 → 加工數量登記 → 「加工數量登記」主標題 → 縮短標題與表單外框的間距 */
   } /* 手機版｜加工管理系統 → 加工數量登記 → 「加工數量登記」主標題 → 結束此區設定 */
 
-  .production-entry-page .entry-card { /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 登記表單外框 → 選取此元件 */
-    padding: 6px 9px; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 登記表單外框 → 表單內距 */
-  } /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 登記表單外框 → 結束此區設定 */
+  /* 手機版｜加工管理系統 → 加工數量登記 → 日期、明細工具與固定欄位 */
+  .production-entry-workspace {
+    gap: 10px; /* 手機縮短日期與兩張明細之間的留白 */
+  }
+
+
+  .production-machine-tiles {
+    grid-template-columns: minmax(0, 1fr); /* 手機每列一張機台圖塊，上下排列 */
+    gap: 10px; /* 手機圖塊之間的距離 */
+  }
+
+  .production-machine-report {
+    min-height: 166px; /* 手機單欄使用較大的報工點按區 */
+    padding: 13px 16px; /* 手機機台與累計資訊的留白 */
+  }
+
+  .modal.production-machine-dialog {
+    --machine-dialog-padding: 13px; /* 手機加工設定與報工視窗保留欄位寬度 */
+    --machine-dialog-label-width: 82px; /* 手機左側欄名靠左並留出右側輸入空間 */
+  }
+
+
+
 
   .production-record-form { /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 手機表單的左側標題寬度 */
     --entry-label-width: 94px; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、工時、數量與備註共用標題寬度 */
@@ -6256,20 +6521,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     padding-inline: 3px; /* 手機版｜加工管理系統 → 加工數量登記 → 時數與分鐘輸入框 → 數字與輸入框左右邊緣的間距 */
   } /* 手機版｜加工管理系統 → 加工數量登記 → 時數與分鐘輸入框 → 結束此區設定 */
 
-  .entry-card .save-action { /* 手機版｜加工管理系統 → 加工數量登記 → 備註下方的黃色「送出登記」按鈕 → 選取此元件 */
-    min-height: 44px; /* 手機版｜加工管理系統 → 加工數量登記 → 備註下方的黃色「送出登記」按鈕 → 最小觸控高度 */
-    margin-top: 25px; /* 手機版｜加工管理系統 → 加工數量登記 → 備註下方的黃色「送出登記」按鈕 → 與備註欄的間距 */
-  } /* 手機版｜加工管理系統 → 加工數量登記 → 備註下方的黃色「送出登記」按鈕 → 結束此區設定 */
 
-  .entry-card .delete-action { /* 手機版｜加工管理系統 → 加工數量登記 → 底部「刪除最後一筆」按鈕 → 選取此元件 */
-    min-height: 44px; /* 手機版｜加工管理系統 → 加工數量登記 → 底部「刪除最後一筆」按鈕 → 和其他操作按鈕同一最小觸控高度 */
-    margin-top: 15px; /* 手機版｜加工管理系統 → 加工數量登記 → 底部「刪除最後一筆」按鈕 → 與上方送出按鈕保留距離 */
-  } /* 手機版｜加工管理系統 → 加工數量登記 → 底部「刪除最後一筆」按鈕 → 結束此區設定 */
 
-  .entry-card .time-tool-action { /* 手機版｜加工管理系統 → 加工數量登記 → 表單底部的「加工時間計算」按鈕 → 選取此元件 */
-    min-height: 44px; /* 手機版｜加工管理系統 → 加工數量登記 → 表單底部的「加工時間計算」按鈕 → 最小觸控高度 */
-    margin-top: 15px; /* 手機版｜加工管理系統 → 加工數量登記 → 表單底部的「加工時間計算」按鈕 → 縮短與刪除操作的間距 */
-  } /* 手機版｜加工管理系統 → 加工數量登記 → 表單底部的「加工時間計算」按鈕 → 結束此區設定 */
 
   /* 加工管理系統｜「總工時」或「扣除工時」的一整列 */
   .duration-row { /* 手機版｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」的一整列 → 選取此元件 */
@@ -6411,9 +6664,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
       font-size: 20px; /* 手機版｜加工管理系統 → 表單欄位及其輸入框 → 字級 */
     } /* 手機版｜加工管理系統 → 表單欄位及其輸入框 → 結束此區設定 */
 
-  .production-action { /* 手機版｜加工管理系統 → 大型操作按鈕 → 選取此元件 */
-      font-size: 19px; /* 手機版｜加工管理系統 → 大型操作按鈕 → 字級 */
-    } /* 手機版｜加工管理系統 → 大型操作按鈕 → 結束此區設定 */
 
   /* 加工管理系統｜「總工時」與「扣除工時」文字標題 */
   .duration-row > strong { /* 手機版｜加工管理系統 → 加工時間計算 → 「總工時」與「扣除工時」文字標題 → 選取此元件 */

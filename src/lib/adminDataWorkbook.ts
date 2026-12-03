@@ -240,12 +240,12 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
 
   addDataSheet(workbook, SHEETS.production, payload.production_records.map((r) => ({
     date: r.work_date, productCode: r.product_code, machine: r.machine, hours: r.hours,
-    minutes: r.minutes, quantity: r.quantity, notes: r.notes, stage: PRODUCTION_STAGES[r.process_stage ?? 'single'],
+    minutes: r.minutes, quantity: r.quantity, notes: r.notes, stage: PRODUCTION_STAGES[r.process_stage ?? 'single'], run: r.production_run_id ?? '',
   })), [
     { header: '日期', key: 'date', width: 14 }, { header: '產品編號', key: 'productCode', width: 24 },
     { header: '機台', key: 'machine', width: 12 }, { header: '時', key: 'hours', width: 9 },
     { header: '分', key: 'minutes', width: 9 }, { header: '數量', key: 'quantity', width: 12 },
-    { header: '備註', key: 'notes', width: 34 }, { header: '工程', key: 'stage', width: 12 },
+    { header: '備註', key: 'notes', width: 34 }, { header: '工程', key: 'stage', width: 12 }, { header: '加工輪次 ID', key: 'run', width: 39 },
   ])
 
   addDataSheet(workbook, SHEETS.options, payload.production_options.map((o) => ({
@@ -253,12 +253,18 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     orderQuantity: o.order_quantity ?? '', dueDate: o.due_date ?? '', completedOn: o.completed_on ?? '',
     orderLocked: o.option_type === 'product' ? (o.order_locked ? '已鎖定' : '未鎖定') : '',
     orderPosition: o.order_position ?? '',
+    activeRun: o.active_production_run_id ?? '',
+    activeProduct: o.active_production_product_code ?? '',
+    activeStage: o.active_production_stage ? PRODUCTION_STAGES[o.active_production_stage] : '',
   })), [
     { header: '類型', key: 'type', width: 16 }, { header: '值', key: 'value', width: 32 },
     { header: '訂單數量', key: 'orderQuantity', width: 16 }, { header: '交期', key: 'dueDate', width: 16 },
     { header: '完工日期', key: 'completedOn', width: 16 },
     { header: '訂單鎖定', key: 'orderLocked', width: 14 },
     { header: '訂單排序', key: 'orderPosition', width: 14 },
+    { header: '目前加工輪次 ID', key: 'activeRun', width: 39 },
+    { header: '目前加工產品', key: 'activeProduct', width: 24 },
+    { header: '目前加工工程', key: 'activeStage', width: 16 },
   ])
 
   addDataSheet(workbook, SHEETS.machineProfiles, (payload.machine_profiles ?? []).map((machine) => ({
@@ -313,6 +319,12 @@ function parseToolPosition(row: CellRow, defaultLife?: number | null): ToolPosit
     insert_spec: text(row['刀片規格']), holder_spec: text(row['刀柄規格']),
     default_life: defaultLife,
   })
+}
+
+function parseProductionRunId(value: unknown, sheet: string, row: number) {
+  const runId = text(value).toLowerCase()
+  if (runId && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(runId)) throw new Error(`${sheet}第 ${row} 列的加工輪次 ID 格式不正確`)
+  return runId || undefined
 }
 
 export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
@@ -373,7 +385,9 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
         ? (Object.keys(PRODUCTION_STAGES) as ProductionStage[]).find((key) => stageLabel === PRODUCTION_STAGES[key])
         : 'single'
       if (!stage) throw new Error(`加工數量第 ${row} 列的工程須為單工程、A 工程或 B 工程`)
-      return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, process_stage: stage, machine, hours, minutes, quantity, notes: text(r['備註']) }
+      const run = parseProductionRunId(r['加工輪次 ID'], '加工數量', row)
+      return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, process_stage: stage, machine, hours, minutes, quantity, notes: text(r['備註']),
+        ...(run ? { production_run_id: run } : {}) }
     })
   } catch (error) { errors.push(error instanceof Error ? error.message : '加工數量格式錯誤') }
 
@@ -381,8 +395,16 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
     options = rows(SHEETS.options).filter((r) => Object.values(r).some((v) => text(v))).map((r, i) => {
       const type = text(r['類型']); const value = upper(r['值'])
       if (!['產品編號', '機台', 'product', 'machine'].includes(type) || !value) throw new Error(`管理選項第 ${i + 2} 列格式不正確`)
-      if (type === '機台' || type === 'machine') return { option_type: 'machine' as const, value }
       const row = i + 2
+      if (type === '機台' || type === 'machine') {
+        const run = parseProductionRunId(r['目前加工輪次 ID'], '管理選項', row)
+        const product = upper(r['目前加工產品'])
+        const label = text(r['目前加工工程'])
+        if (!run && !product && !label) return { option_type: 'machine' as const, value }
+        const stage = (Object.keys(PRODUCTION_STAGES) as ProductionStage[]).find((key) => PRODUCTION_STAGES[key] === label)
+        if (!run || !product || !stage) throw new Error(`管理選項第 ${row} 列的目前加工設定不完整`)
+        return { option_type: 'machine' as const, value, active_production_run_id: run, active_production_product_code: product, active_production_stage: stage }
+      }
       const orderQuantity = text(r['訂單數量']) ? number(r['訂單數量'], '管理選項「訂單數量」', row, true) : null
       if (orderQuantity !== null && (orderQuantity < 1 || orderQuantity > 2147483647)) throw new Error(`管理選項第 ${row} 列訂單數量超出有效範圍`)
       const orderLocked = text(r['訂單鎖定'])
@@ -509,6 +531,14 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
     const productCodes = new Set(products.map((p) => p.code))
     const missing = movements.find((m) => !productCodes.has(m.product_code))
     if (missing) errors.push(`出入庫歷史使用了不存在的刀具編號「${missing.product_code}」`)
+    const productions = new Set(options.filter((option) => option.option_type === 'product').map((option) => option.value))
+    const activeRuns = new Set<string>()
+    for (const option of options) {
+      if (!option.active_production_run_id) continue
+      if (!option.active_production_product_code || !productions.has(option.active_production_product_code)) errors.push(`機台「${option.value}」的目前加工產品不存在`)
+      if (activeRuns.has(option.active_production_run_id)) errors.push(`機台「${option.value}」的目前加工輪次重複`)
+      activeRuns.add(option.active_production_run_id)
+    }
   }
   if (errors.length) throw new Error(errors.slice(0, 5).join('；'))
 

@@ -2632,6 +2632,54 @@ GitHub Summary：新增加工工程互斥核取、分項統計及備份還原。
 SQL：本次介面調整不需要新增 SQL。首次啟用加工工程仍須先套用 supabase/enable-production-stages.sql。
 GitHub Summary：加工工程改用與換刀原因相同的單選鈕。
 
+2026-12-03
+修改內容：加工登記在電腦和手機統一使用 ERP 多筆明細，共用日期，每筆可選不同產品、機台與工程。支援整批核對及逐筆儲存、重複提示與未完成草稿保留，可選取當日紀錄後編輯或刪除。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要新增 SQL。首次啟用加工工程仍須套用 supabase/enable-production-stages.sql。
+GitHub Summary：加工登記改為 ERP 多筆明細並支援選取編輯及刪除。
+
+2026-12-03
+修改內容：重新設計加工數量登記的日期列、待送出與當日已登記明細，依紀錄狀態配置操作。手機橫向滑動時固定列號和產品編號。「#」欄取消選取鈕，點整列選取後變色。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行。
+GitHub Summary：重設加工登記表格版面並固定手機識別欄。
+
+2026-12-03
+修改內容：加工欄位集中於當筆輸入區，新增後直接切到下一筆，下方 ERP 明細可點選草稿回填。空白草稿不計入核對，缺欄時切換到該筆並定位欄位。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行。
+GitHub Summary：集中加工輸入欄位並保留 ERP 明細核對。
+
+2026-12-03
+修改內容：加工數量登記改為機台圖塊，預設產品與工程後點圖塊報工，開始新一輪從零累計。完整 Excel 備份及還原保留機台設定與輪次。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-machine-production-runs.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：正式使用前先備份並執行 supabase/enable-machine-production-runs.sql。
+GitHub Summary：以機台圖塊報工並按加工輪次從零累計。
+
+2026-12-03
+修改內容：機台圖塊改從最近的既有加工紀錄自動帶入產品與工程，累計相同機台、產品與工程的歷史數量；加工設定與登記視窗採獨立標題、欄位及底部操作區。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行，現行版本無需套用舊輪次 SQL。
+GitHub Summary：機台圖塊沿用歷史統計並調整加工視窗。
+
+2026-12-03
+修改內容：移除機台圖塊下方加工紀錄表，改由機台視窗依日期帶入、選取、編輯及刪除，無紀錄時使用空白輸入。加工設定與登記採左側標題、右側輸入，加大圖塊並讓手機直向排列。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行。
+GitHub Summary：將日期查詢與編輯刪除整合到機台視窗。
+
+2026-12-03
+修改內容：機台加工視窗移除「同日紀錄」選單，依日期直接帶入當日紀錄。空白日期才能新增，儲存前再依機台和加工日期確認。加工設定與登記的表單按鈕改為 Fiori 風格。
+修改檔案：src/App.tsx、src/styles.css、src/lib/repository.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行。
+GitHub Summary：機台登記改為按日期直接帶入單筆。
+
+2026-12-03
+修改內容：機台加工登記的刪除按鈕改用紅框垃圾桶圖示，保留鍵盤、讀屏名稱及管理員確認流程。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行。
+GitHub Summary：加工登記刪除按鈕改用紅框垃圾桶圖示。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
