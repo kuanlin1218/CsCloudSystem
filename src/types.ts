@@ -84,14 +84,20 @@ export interface StocktakeInput {
   request_key: string
 }
 
-export const PRODUCTION_STAGES = { single: '單工程', A: 'A 工程', B: 'B 工程' } as const
+export const PRODUCTION_STAGES = { single: '成品', A: '半成品' } as const
 export type ProductionStage = keyof typeof PRODUCTION_STAGES
+export type StoredProductionStage = ProductionStage | 'B'
+
+// 保留既有資料庫代碼。舊 B 工程與單工程一併計入成品。
+export function productionStageOf(stage?: StoredProductionStage | null): ProductionStage {
+  return stage === 'A' ? 'A' : 'single'
+}
 
 export interface ProductionRecord {
   id: string
   work_date: string
   product_code: string
-  process_stage?: ProductionStage
+  process_stage?: StoredProductionStage
   machine: string
   hours: number
   minutes: number

@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
-import { PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
+import { PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, productionStageOf, type StoredProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
 import { cleanToolChange, cleanToolPosition, toolChangeRegistrationMillis } from './toolChanges'
 
 const SHEETS = {
@@ -240,12 +240,12 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
 
   addDataSheet(workbook, SHEETS.production, payload.production_records.map((r) => ({
     date: r.work_date, productCode: r.product_code, machine: r.machine, hours: r.hours,
-    minutes: r.minutes, quantity: r.quantity, notes: r.notes, stage: PRODUCTION_STAGES[r.process_stage ?? 'single'], run: r.production_run_id ?? '',
+    minutes: r.minutes, quantity: r.quantity, notes: r.notes, stage: PRODUCTION_STAGES[productionStageOf(r.process_stage)], run: r.production_run_id ?? '',
   })), [
     { header: '日期', key: 'date', width: 14 }, { header: '產品編號', key: 'productCode', width: 24 },
     { header: '機台', key: 'machine', width: 12 }, { header: '時', key: 'hours', width: 9 },
     { header: '分', key: 'minutes', width: 9 }, { header: '數量', key: 'quantity', width: 12 },
-    { header: '備註', key: 'notes', width: 34 }, { header: '工程', key: 'stage', width: 12 }, { header: '加工輪次 ID', key: 'run', width: 39 },
+    { header: '備註', key: 'notes', width: 34 }, { header: '加工類型', key: 'stage', width: 12 }, { header: '加工輪次 ID', key: 'run', width: 39 },
   ])
 
   addDataSheet(workbook, SHEETS.options, payload.production_options.map((o) => ({
@@ -255,7 +255,7 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     orderPosition: o.order_position ?? '',
     activeRun: o.active_production_run_id ?? '',
     activeProduct: o.active_production_product_code ?? '',
-    activeStage: o.active_production_stage ? PRODUCTION_STAGES[o.active_production_stage] : '',
+    activeStage: o.active_production_stage ? PRODUCTION_STAGES[productionStageOf(o.active_production_stage)] : '',
   })), [
     { header: '類型', key: 'type', width: 16 }, { header: '值', key: 'value', width: 32 },
     { header: '訂單數量', key: 'orderQuantity', width: 16 }, { header: '交期', key: 'dueDate', width: 16 },
@@ -264,7 +264,7 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     { header: '訂單排序', key: 'orderPosition', width: 14 },
     { header: '目前加工輪次 ID', key: 'activeRun', width: 39 },
     { header: '目前加工產品', key: 'activeProduct', width: 24 },
-    { header: '目前加工工程', key: 'activeStage', width: 16 },
+    { header: '目前加工類型', key: 'activeStage', width: 16 },
   ])
 
   addDataSheet(workbook, SHEETS.machineProfiles, (payload.machine_profiles ?? []).map((machine) => ({
@@ -327,6 +327,13 @@ function parseProductionRunId(value: unknown, sheet: string, row: number) {
   return runId || undefined
 }
 
+function parseProductionStage(label: string): StoredProductionStage | undefined {
+  const value = label.replace(/\s/g, '')
+  if (value === PRODUCTION_STAGES.single || value === '單工程') return 'single'
+  if (value === PRODUCTION_STAGES.A || value === 'A工程') return 'A'
+  if (value === 'B工程') return 'B'
+}
+
 export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   const { read, utils } = await import('xlsx')
   const workbook = read(await file.arrayBuffer(), { type: 'array', cellDates: true })
@@ -380,11 +387,9 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       if (!productCode || !machine) throw new Error(`加工數量第 ${row} 列缺少產品編號或機台`)
       const hours = number(r['時'], '加工數量「時」', row, true); const minutes = number(r['分'], '加工數量「分」', row, true); const quantity = number(r['數量'], '加工數量「數量」', row, true)
       if (hours < 0 || minutes < 0 || minutes > 59 || quantity <= 0) throw new Error(`加工數量第 ${row} 列的時間或數量不正確`)
-      const stageLabel = text(r['工程'])
-      const stage = stageLabel
-        ? (Object.keys(PRODUCTION_STAGES) as ProductionStage[]).find((key) => stageLabel === PRODUCTION_STAGES[key])
-        : 'single'
-      if (!stage) throw new Error(`加工數量第 ${row} 列的工程須為單工程、A 工程或 B 工程`)
+      const stageLabel = text(r['加工類型'] ?? r['工程'])
+      const stage = stageLabel ? parseProductionStage(stageLabel) : 'single'
+      if (!stage) throw new Error(`加工數量第 ${row} 列的加工類型須為成品或半成品`)
       const run = parseProductionRunId(r['加工輪次 ID'], '加工數量', row)
       return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, process_stage: stage, machine, hours, minutes, quantity, notes: text(r['備註']),
         ...(run ? { production_run_id: run } : {}) }
@@ -399,9 +404,9 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       if (type === '機台' || type === 'machine') {
         const run = parseProductionRunId(r['目前加工輪次 ID'], '管理選項', row)
         const product = upper(r['目前加工產品'])
-        const label = text(r['目前加工工程'])
+        const label = text(r['目前加工類型'] ?? r['目前加工工程'])
         if (!run && !product && !label) return { option_type: 'machine' as const, value }
-        const stage = (Object.keys(PRODUCTION_STAGES) as ProductionStage[]).find((key) => PRODUCTION_STAGES[key] === label)
+        const stage = parseProductionStage(label)
         if (!run || !product || !stage) throw new Error(`管理選項第 ${row} 列的目前加工設定不完整`)
         return { option_type: 'machine' as const, value, active_production_run_id: run, active_production_product_code: product, active_production_stage: stage }
       }

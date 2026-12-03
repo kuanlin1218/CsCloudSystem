@@ -1,4 +1,4 @@
-import { PRODUCTION_STAGES, type ProductionRecord } from '../types'
+import { PRODUCTION_STAGES, productionStageOf, type ProductionRecord } from '../types'
 
 type ZipEntry = { name: string; data: Uint8Array; crc: number; offset: number }
 
@@ -106,11 +106,11 @@ function buildWorkbookFiles(productCode: string, sourceRecords: ProductionRecord
   )
   const dataRows = records.map((record, index) => rowXml(index + 3, [
     excelDate(record.work_date), record.machine, record.hours, record.minutes,
-    record.quantity, record.total_minutes, record.notes || '', PRODUCTION_STAGES[record.process_stage ?? 'single'],
+    record.quantity, record.total_minutes, record.notes || '', PRODUCTION_STAGES[productionStageOf(record.process_stage)],
   ], 3)).join('')
   const summaryRow = records.length + 3
   const summary = Object.entries(PRODUCTION_STAGES).flatMap(([stage, label]) => {
-    const stageRecords = records.filter((record) => (record.process_stage ?? 'single') === stage)
+    const stageRecords = records.filter((record) => productionStageOf(record.process_stage) === stage)
     if (!stageRecords.length) return []
     const days = new Set(stageRecords.map((record) => record.work_date)).size
     const quantity = stageRecords.reduce((sum, record) => sum + record.quantity, 0)
@@ -120,7 +120,7 @@ function buildWorkbookFiles(productCode: string, sourceRecords: ProductionRecord
   const lastRow = summaryRow + summary.length
   const summaryRows = summary.map((values, index) => rowXml(summaryRow + index + 1, values, 4)).join('')
   const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:H${lastRow}"/><sheetViews><sheetView showGridLines="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="12.7109375" customWidth="1"/><col min="2" max="6" width="10.7109375" customWidth="1"/><col min="7" max="7" width="20.7109375" customWidth="1"/><col min="8" max="8" width="12" customWidth="1"/></cols><sheetData>${rowXml(1, [`產品編號：${productCode.trim().toUpperCase()}`], 1)}${rowXml(2, ['日期', '機台', '時', '分', '數量', '總時間', '備註', '工程'], 2)}${dataRows}${rowXml(summaryRow, ['工程合計', '總天數', '總數量', '總時間', '1天平均(顆)', '1顆平均(s)', ''], 4)}${summaryRows}</sheetData><mergeCells count="1"><mergeCell ref="A1:H1"/></mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:H${lastRow}"/><sheetViews><sheetView showGridLines="1" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="12.7109375" customWidth="1"/><col min="2" max="6" width="10.7109375" customWidth="1"/><col min="7" max="7" width="20.7109375" customWidth="1"/><col min="8" max="8" width="12" customWidth="1"/></cols><sheetData>${rowXml(1, [`產品編號：${productCode.trim().toUpperCase()}`], 1)}${rowXml(2, ['日期', '機台', '時', '分', '數量', '總時間', '備註', '加工類型'], 2)}${dataRows}${rowXml(summaryRow, ['類型合計', '總天數', '總數量', '總時間', '1天平均(顆)', '1顆平均(s)', ''], 4)}${summaryRows}</sheetData><mergeCells count="1"><mergeCell ref="A1:H1"/></mergeCells><pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`
   const timestamp = new Date().toISOString()
   return [
     { name: '[Content_Types].xml', content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>` },

@@ -1,5 +1,5 @@
 import { isDemoMode, supabase } from './supabase'
-import type { MachineProfile, MachineServiceInput, ProductionStage, ToolChangeRow, ToolPosition } from '../types'
+import type { MachineProfile, MachineServiceInput, StoredProductionStage, ToolChangeRow, ToolPosition } from '../types'
 
 export interface AdminProductRow {
   code: string
@@ -33,7 +33,7 @@ export interface AdminMovementRow {
 export interface AdminProductionRow {
   work_date: string
   product_code: string
-  process_stage?: ProductionStage
+  process_stage?: StoredProductionStage
   production_run_id?: string | null
   machine: string
   hours: number
@@ -52,7 +52,7 @@ export interface AdminOptionRow {
   order_position?: number | null
   active_production_run_id?: string
   active_production_product_code?: string
-  active_production_stage?: ProductionStage
+  active_production_stage?: StoredProductionStage
 }
 
 export type AdminMachineProfileRow = MachineProfile & { machine_code: string; machine_active: boolean }
@@ -147,7 +147,7 @@ export async function importAllAdminData(payload: AdminDataPayload): Promise<Adm
   }
   if (payload.production_records.some((record) => record.process_stage && record.process_stage !== 'single')) {
     const { error } = await client.from('production_records').select('process_stage').limit(0)
-    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-stages.sql，再還原含 A、B 工程的備份。')
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-stages.sql，再還原含半成品或舊工程代碼的備份。')
     if (error) throw error
   }
   if (payload.production_records.some((record) => record.production_run_id) || payload.production_options.some((option) => option.active_production_run_id)) {

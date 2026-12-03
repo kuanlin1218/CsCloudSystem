@@ -562,7 +562,7 @@ export async function updateProductionOrder(currentValue: string, nextValue: str
   if (error) throw error
 }
 
-export async function saveCompletedProductionRecord(input: ProductionInput, completedOn: string, overwrite?: ProductionRecord): Promise<void> {
+export async function saveCompletedProductionRecord(input: ProductionInput, completedOn: string, expected?: ProductionRecord): Promise<void> {
   const date = new Date(`${completedOn}T00:00:00Z`)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(completedOn) || Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== completedOn || completedOn > todayInTaipei()) {
     throw new Error('請選擇有效的完工日期，且不得晚於今天')
@@ -570,11 +570,11 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
   const productCode = input.product_code.trim().toUpperCase()
   if (isLocalDataMode) {
     const options = readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions)
-    const order = options.find((option) => option.option_type === 'product' && option.value.toUpperCase() === productCode)
+    const order = options.find((option) => option.option_type === 'product' && option.value.trim().toUpperCase() === productCode)
     if (!order) throw new Error('找不到要登記完工的訂單')
     writeLocal(PRODUCTION_OPTION_KEY, options.map((option) => option.id === order.id ? { ...option, completed_on: completedOn } : option))
     try {
-      if (overwrite) await updateProductionRecord(overwrite.id, input, overwrite)
+      if (expected) await updateProductionRecord(expected.id, input, expected)
       else await createProductionRecord(input)
     } catch (error) {
       writeLocal(PRODUCTION_OPTION_KEY, options)
@@ -582,9 +582,10 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
     }
     return
   }
-  const { error } = await supabase!.rpc('save_completed_production_record', {
-    p_input: input, p_completed_on: completedOn, p_expected: overwrite ?? null,
+  const { error } = await supabase!.rpc(expected ? 'edit_completed_production_record' : 'save_completed_production_record', {
+    p_input: input, p_completed_on: completedOn, p_expected: expected ?? null,
   })
+  if (expected && error?.code === 'PGRST202') throw new Error('請先套用 enable-production-edit-completion.sql，再從編輯視窗登記訂單完工。')
   if (error) throw error
 }
 

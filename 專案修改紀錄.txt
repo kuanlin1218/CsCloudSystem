@@ -2728,6 +2728,38 @@ SQL：本次不需要執行。
 主畫面 PWA：待以同一版本實機確認。
 GitHub Summary：調整加工總覽機台圖塊的藍灰色高亮。
 
+2026-12-03
+修改內容：加工總覽與查詢的編輯視窗加入「訂單完成」，採用加工日期登記完工。加工類型統一為成品和半成品，舊單工程及 B 工程算成品，A 工程算半成品，舊版 Excel 可還原。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、src/lib/exportProductionXlsx.ts、supabase/enable-production-edit-completion.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：須在部署前執行 supabase/enable-production-edit-completion.sql，使編輯加工與登記完工在同一筆交易內完成。
+手機瀏覽器：待實機確認編輯、訂單完成及日期框。
+主畫面 PWA：待以同一版本實機確認編輯、訂單完成及日期框。
+GitHub Summary：加工登記編輯支援訂單完工，並統一成品與半成品分類。
+
+2026-12-03
+修改內容：「訂單完成」改用切換按鈕，機台圖塊的加工登記視窗將它放在「工時計算」左邊。備註與數量框的初始高度統一為 50 px。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次版面調整不需要執行。
+手機瀏覽器：待實機確認切換按鈕、備註高度和直向日期框。
+主畫面 PWA：待以同一版本實機確認切換按鈕、備註高度和直向日期框。
+GitHub Summary：將訂單完成切換按鈕移至工時計算旁，統一備註與數量框高度。
+
+2026-12-03
+修改內容：機台圖塊的加工登記在產品編號後顯示加工類型。既有紀錄從加工設定按日期選擇類型，再進入原紀錄儲存。
+修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要執行。
+手機瀏覽器：待實機確認類型選擇、儲存與兩個視窗的日期框。
+主畫面 PWA：待以同一版本實機確認類型選擇、儲存與日期框。
+GitHub Summary：將機台加工類型顯示在產品編號後，從加工設定修改既有紀錄。
+
+2026-12-03
+修改內容：開啟機台圖塊時優先帶入該機台今天的加工紀錄，今天沒有才帶入最新加工日。訂單完成按鈕未選取顯示空心方框，選取顯示勾號。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+手機瀏覽器：待實機確認機台最新日期、訂單完成圖示與日期框。
+主畫面 PWA：待以同一版本實機確認機台最新日期、訂單完成圖示與日期框。
+GitHub Summary：機台圖塊優先帶入今日加工紀錄，訂單完成未選取時顯示方框。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
