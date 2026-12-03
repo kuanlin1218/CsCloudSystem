@@ -1027,8 +1027,13 @@ function PasskeySetup() {
 const productionStages = Object.keys(PRODUCTION_STAGES) as ProductionStage[]
 const productionStageKey = (code: string, stage: ProductionStage) => JSON.stringify([productionOrderKey(code), stage])
 
-function ProductionStageOptions() {
-  return <>{productionStages.map((stage) => <option key={stage} value={stage}>{PRODUCTION_STAGES[stage]}</option>)}</>
+function getRecordedProductionStages(records: ProductionRecord[]) {
+  const recordedStages = new Set(records.map((record) => record.process_stage ?? 'single'))
+  return productionStages.filter((stage) => recordedStages.has(stage))
+}
+
+function ProductionStageOptions({ stages = productionStages }: { stages?: ProductionStage[] }) {
+  return <>{stages.map((stage) => <option key={stage} value={stage}>{PRODUCTION_STAGES[stage]}</option>)}</>
 }
 
 function ProductionStageField({ stage, onChange, includeSingle = false }: { stage: ProductionStage; onChange: (stage: ProductionStage) => void; includeSingle?: boolean }) {
@@ -1048,6 +1053,12 @@ function ProductionStageField({ stage, onChange, includeSingle = false }: { stag
 
 function isProductionFormBlank(target: EventTarget) {
   return target instanceof Element && target.matches('.production-entry-page, .production-record-form, .production-field-row, .production-stage-label, .production-stage-choices')
+}
+
+function latestProductionDayRecords(records: ProductionRecord[]) {
+  // 依加工日期取最新一天，補登時間不影響判斷。
+  const latestDate = records.reduce((date, record) => record.work_date > date ? record.work_date : date, '')
+  return records.filter((record) => record.work_date === latestDate)
 }
 
 function groupProductionRecords(records: ProductionRecord[]) {
@@ -1223,6 +1234,14 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
 
   const ordersByCode = useMemo(() => new Map(orders.map((order) => [productionOrderKey(order.value), order])), [orders])
   const { latest, totals, stageTotals } = useMemo(() => summarizeMachineProduction(records), [records])
+  const latestDay = useMemo(() => {
+    const dayRecords = latestProductionDayRecords(records)
+    return {
+      date: dayRecords[0]?.work_date,
+      groups: groupProductionRecords(dayRecords).sort((a, b) => a.code.localeCompare(b.code, 'zh-TW')
+        || productionStages.indexOf(a.stage) - productionStages.indexOf(b.stage)),
+    }
+  }, [records])
   const reportRecords = useMemo(() => {
     if (!report) return []
     const machineCode = productionOrderKey(report.machine.value)
@@ -1272,7 +1291,18 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
           </article>
         })}
       </div> : <div className="production-entry-empty"><Factory aria-hidden="true" />請先在機台管理新增使用中的機台</div>}
-
+      {!loading && <section className="production-entry-latest" aria-labelledby="production-entry-latest-title">
+        <header>
+          <h2 id="production-entry-latest-title">最近加工數量</h2>
+          {latestDay.date && <time dateTime={latestDay.date}>{formatDate(latestDay.date)}</time>}
+        </header>
+        {latestDay.groups.length ? <ul>
+          {latestDay.groups.map(({ code, stage, results }) => <li key={productionStageKey(code, stage)}>
+            <span>{code}<small>{PRODUCTION_STAGES[stage]}</small></span>
+            <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)} 顆</strong>
+          </li>)}
+        </ul> : <p>尚無加工紀錄</p>}
+      </section>}
     </div>
     {setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
       orders={orders.filter((order) => !order.order_locked)} productCodes={productCodes}
@@ -1549,7 +1579,7 @@ function ProductionMachineTotals({ records }: { records: ProductionRecord[] }) {
 
 function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machines, loading, readOnly, onUpdateRecord, onDeleteRecord }: { records: ProductionRecord[]; productCodes: string[]; lockedCodes: ReadonlySet<string>; orders: ProductionOption[]; machines: string[]; loading: boolean; readOnly: boolean; onUpdateRecord: (record: ProductionRecord, input: ProductionInput) => Promise<void>; onDeleteRecord: (record: ProductionRecord) => Promise<boolean> }) {
   const [productCode, setProductCode] = useState('')
-  const [stage, setStage] = useState('')
+  const [stage, setStage] = useState<ProductionStage | ''>('')
   const [from, setFrom] = useState(`${today().slice(0, 8)}01`)
   const [to, setTo] = useState(today())
   const [mode, setMode] = useState<ProductionQueryMode | null>(null)
@@ -1559,25 +1589,28 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
   const selectedCode = productionOrderKey(productCode)
   const selectedCodeLocked = lockedCodes.has(selectedCode)
   const selectableProductCodes = useMemo(() => productCodes.filter((code) => !lockedCodes.has(productionOrderKey(code))), [productCodes, lockedCodes])
+  const productRecords = useMemo(() => selectedCode
+    ? records.filter((record) => productionOrderKey(record.product_code) === selectedCode)
+    : records, [records, selectedCode])
+  const availableStages = useMemo(() => selectedCode ? getRecordedProductionStages(productRecords) : [], [productRecords, selectedCode])
+  const showStage = !loading && !selectedCodeLocked && availableStages.some((value) => value !== 'single')
+  const selectedStage = showStage && stage && availableStages.includes(stage) ? stage : ''
   useEffect(() => {
     if (!selectedCodeLocked) return
     setProductCode('')
+    setStage('')
     setMode(null)
     setQueryError('')
   }, [selectedCodeLocked])
   const resultGroups = useMemo(() => {
     if (!mode || selectedCodeLocked) return []
-    const matchingRecords = records
-      .filter((record) => !selectedCode || record.product_code.trim().toUpperCase() === selectedCode)
-      .filter((record) => !stage || (record.process_stage ?? 'single') === stage)
-      .sort((a, b) => `${b.work_date}-${b.created_at}-${b.id}`.localeCompare(`${a.work_date}-${a.created_at}-${a.id}`))
-    const latestWorkDate = matchingRecords[0]?.work_date
+    const matchingRecords = productRecords.filter((record) => !selectedStage || (record.process_stage ?? 'single') === selectedStage)
     // 「查詢最後一筆」取符合產品與工程篩選的最新加工日，再分工程顯示當天明細。
-    return groupProductionRecords(matchingRecords.filter((record) => {
-      if (mode === 'latest') return record.work_date === latestWorkDate
-      return mode !== 'range' || ((!from || record.work_date >= from) && (!to || record.work_date <= to))
-    }))
-  }, [mode, records, selectedCode, selectedCodeLocked, stage, from, to])
+    const datedRecords = mode === 'latest' ? latestProductionDayRecords(matchingRecords)
+      : matchingRecords.filter((record) => mode !== 'range' || ((!from || record.work_date >= from) && (!to || record.work_date <= to)))
+    return groupProductionRecords(datedRecords.sort((a, b) =>
+      `${b.work_date}-${b.created_at}-${b.id}`.localeCompare(`${a.work_date}-${a.created_at}-${a.id}`)))
+  }, [mode, productRecords, selectedCodeLocked, selectedStage, from, to])
   const runQuery = (nextMode: ProductionQueryMode) => {
     setQueryError('')
     if (!selectedCode && nextMode !== 'latest') { setMode(null); setQueryError('請先輸入或選擇產品編號'); return }
@@ -1597,8 +1630,8 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
       <div className="query-fields">
         <div className="production-field-row"><label>開始日期</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div className="production-field-row"><label>結束日期</label><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-      <div className="production-field-row"><label>產品編號</label><select value={selectedCodeLocked ? '' : productCode} onChange={(e) => { setProductCode(e.target.value); setMode(null); setQueryError('') }}><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={selectableProductCodes} orders={orders} /></select></div>
-        <div className="production-field-row"><label htmlFor="production-query-stage">工程</label><select id="production-query-stage" value={stage} onChange={(event) => setStage(event.target.value)}><option value="">全部工程</option><ProductionStageOptions /></select></div>
+        <div className="production-field-row"><label>產品編號</label><select value={selectedCodeLocked ? '' : productCode} onChange={(e) => { setProductCode(e.target.value); setStage(''); setMode(null); setQueryError('') }}><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={selectableProductCodes} orders={orders} /></select></div>
+        {showStage && <div className="production-field-row"><label htmlFor="production-query-stage">工程</label><select id="production-query-stage" value={selectedStage} onChange={(event) => setStage(event.target.value as ProductionStage | '')}><option value="">全部工程</option><ProductionStageOptions stages={availableStages} /></select></div>}
       </div>
       <div className="query-actions">
         <button className="query-button latest" onClick={() => runQuery('latest')}><Clock3 />查詢最後一筆</button>
@@ -2470,11 +2503,24 @@ function groupForecastHistory(productCode: string, records: ProductionRecord[]) 
 function ProductionForecastPage({ records, productCodes, orders, loading }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean }) {
   const [productCode, setProductCode] = useState(readForecastProductSelection)
   const [stage, setStage] = useState<ProductionStage | null>(null)
-  const selectedStage = useMemo(() => stage
-    ?? (records.some((record) => productionOrderKey(record.product_code) === productionOrderKey(productCode)
-      && record.process_stage && record.process_stage !== 'single') ? 'A' : 'single'), [records, productCode, stage])
-  const { selectedRecords, referenceOrders } = useMemo(() => groupForecastHistory(productCode,
-    records.filter((record) => (record.process_stage ?? 'single') === selectedStage)), [records, productCode, selectedStage])
+  const history = useMemo(() => groupForecastHistory(productCode, records), [productCode, records])
+  const orderStages = useMemo(() => getRecordedProductionStages(history.selectedRecords), [history])
+  const availableStages = useMemo(() => {
+    if (orderStages.length === 1 && orderStages[0] === 'single') return orderStages
+    // 本訂單有分工程或尚無紀錄時，保留同產品歷史訂單可供預估的工程。
+    return getRecordedProductionStages([...history.selectedRecords, ...history.referenceOrders.flatMap((order) => order.records)])
+  }, [history, orderStages])
+  const selectedStage = stage && availableStages.includes(stage) ? stage
+    : orderStages.find((value) => value !== 'single') ?? availableStages.find((value) => value !== 'single') ?? 'single'
+  const { selectedRecords, referenceOrders } = useMemo(() => {
+    const recordsForStage = (entries: ProductionRecord[]) => entries.filter((record) => (record.process_stage ?? 'single') === selectedStage)
+    return {
+      selectedRecords: recordsForStage(history.selectedRecords),
+      referenceOrders: history.referenceOrders
+        .map((order) => ({ ...order, records: recordsForStage(order.records) }))
+        .filter((order) => order.records.length > 0),
+    }
+  }, [history, selectedStage])
   /* 「訂單完工預估」的「產品編號」：切換功能、瀏覽器分頁或重新整理後保留上次選擇。 */
   useEffect(() => {
     if (!productCode || productCodes.includes(productCode)) saveForecastProductSelection(productCode)
@@ -2487,7 +2533,7 @@ function ProductionForecastPage({ records, productCodes, orders, loading }: { re
     <PageTitle eyebrow="ORDER FORECAST" title="訂單完工預估" />
     <div className="production-card production-tool-page-card">
       <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null) }} disabled={loading}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
-      {productCode && <div className="production-field-row"><label htmlFor="forecast-stage">工程</label><select id="forecast-stage" value={selectedStage} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions /></select></div>}
+      {!loading && availableStages.some((value) => value !== 'single') && <div className="production-field-row"><label htmlFor="forecast-stage">工程</label><select id="forecast-stage" value={selectedStage} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions stages={availableStages} /></select></div>}
       {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productionStageKey(productCode, selectedStage)} productCode={productCode} stage={selectedStage} records={selectedRecords} referenceOrders={referenceOrders} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : <div className="production-tool-placeholder"><Calculator />請先選擇要估算的產品訂單</div>}
     </div>
   </section>

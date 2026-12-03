@@ -3048,9 +3048,61 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-entry-workspace {
-  display: grid; /* 機台圖塊與所選日期的紀錄上下排列 */
-  gap: 20px; /* 機台圖塊與加工紀錄的間距 */
-  min-width: 0; /* 窄視窗讓明細在各表格內捲動 */
+  display: grid; /* 機台圖塊與最近加工數量上下排列 */
+  gap: 20px; /* 機台圖塊與最近加工數量的間距 */
+  min-width: 0; /* 機台圖塊與加工數量清單隨窄螢幕縮小 */
+}
+
+/* 手機與電腦共用｜加工數量登記 → 機台圖塊下方的最近加工數量 */
+.production-entry-latest {
+  min-width: 0; /* 長產品編號在版面內換行 */
+  padding: 12px 14px; /* 清單與卡片邊框的間距 */
+  border: 1px solid var(--entry-line); /* 摘要外框 */
+  border-radius: 9px; /* 與機台圖塊的圓角一致 */
+  background: #182630; /* 摘要沿用機台圖塊底色 */
+}
+
+.production-entry-latest > header {
+  display: flex; /* 標題在左、加工日期在右 */
+  flex-wrap: wrap; /* 窄螢幕可折行 */
+  justify-content: space-between; /* 加工日期對齊清單右側 */
+  align-items: baseline; /* 標題與日期文字底線對齊 */
+  gap: 4px 12px; /* 標題與日期間距 */
+}
+
+.production-entry-latest h2 {
+  margin: 0; /* 摘要標題沿卡片上緣對齊 */
+  font-size: 17px; /* 最近加工數量標題字級 */
+}
+
+.production-entry-latest :is(time, small, p) {
+  color: #9fb7c4; /* 加工日期、工程與空白狀態的輔助字色 */
+}
+
+.production-entry-latest ul {
+  margin: 8px 0 0; /* 標題與首筆產品間距 */
+  padding: 0; /* 產品與標題左側對齊 */
+  list-style: none; /* 產品採分隔線清單 */
+}
+
+.production-entry-latest li {
+  display: grid; /* 產品及工程在左，數量在右 */
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto); /* 留出數字欄，長產品編號可折行 */
+  align-items: baseline; /* 產品與數量的文字底線對齊 */
+  gap: 10px; /* 產品與數量的間距 */
+  padding-block: 7px; /* 各產品列上下留白 */
+  border-top: 1px solid var(--entry-line); /* 分隔各產品與工程 */
+  overflow-wrap: anywhere; /* 避免窄螢幕上的長編號或數量溢出 */
+}
+
+.production-entry-latest small {
+  margin-inline-start: 8px; /* 分開產品編號與工程說明 */
+}
+
+.production-entry-latest strong {
+  color: var(--entry-accent); /* 突顯各產品當日加工總數量 */
+  font-family: var(--font-family-monospace); /* 數量沿用全站等寬數字 */
+  text-align: end; /* 各產品的加工總數量靠右對齊 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 機台圖塊 */
@@ -3097,8 +3149,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .production-machine-tile-product {
   overflow-wrap: anywhere; /* 長產品編號可換行保留完整值 */
-  color: #d4e3eb; /* 產品編號文字色 */
-  font-size: 16px; /* 產品編號字級 */
+  color: #76d1ff; /* 產品編號文字色 */
+  font-size: 18px; /* 產品編號字級 */
 }
 
 :is(.production-machine-tile-stage, .production-machine-tile-caption) {
@@ -6504,9 +6556,9 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     margin-bottom: 8px; /* 手機版｜加工管理系統 → 加工數量登記 → 「加工數量登記」主標題 → 縮短標題與表單外框的間距 */
   } /* 手機版｜加工管理系統 → 加工數量登記 → 「加工數量登記」主標題 → 結束此區設定 */
 
-  /* 手機版｜加工管理系統 → 加工數量登記 → 日期、明細工具與固定欄位 */
+  /* 手機版｜加工管理系統 → 加工數量登記 → 機台圖塊與最近加工數量 */
   .production-entry-workspace {
-    gap: 10px; /* 手機縮短日期與兩張明細之間的留白 */
+    gap: 10px; /* 手機縮短圖塊與最近加工數量之間的留白 */
   }
 
 
