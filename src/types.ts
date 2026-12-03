@@ -84,10 +84,14 @@ export interface StocktakeInput {
   request_key: string
 }
 
+export const PRODUCTION_STAGES = { single: '單工程', A: 'A 工程', B: 'B 工程' } as const
+export type ProductionStage = keyof typeof PRODUCTION_STAGES
+
 export interface ProductionRecord {
   id: string
   work_date: string
   product_code: string
+  process_stage?: ProductionStage
   machine: string
   hours: number
   minutes: number
@@ -100,6 +104,7 @@ export interface ProductionRecord {
 export interface ProductionInput {
   work_date: string
   product_code: string
+  process_stage: ProductionStage
   machine: string
   hours: number
   minutes: number

@@ -2620,6 +2620,18 @@ GitHub Summary：優化加工工時、出入庫掃碼與搜尋、刀具複製和
 SQL：不需要執行。
 GitHub Summary：移除出庫數量的填入 1 快捷按鈕。
 
+2026-12-03
+修改內容：加工登記及編輯新增 A、B 工程互斥核取方塊，預設單工程，點空白處可取消勾選。同一產品各工程分開查詢、統計、預估與匯出，完整 Excel 備份／還原支援工程。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、src/lib/exportProductionXlsx.ts、supabase/enable-production-stages.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：正式使用前須先備份，再執行 supabase/enable-production-stages.sql。
+GitHub Summary：新增加工工程互斥核取、分項統計及備份還原。
+
+2026-12-03
+修改內容：加工登記及編輯的 A、B 工程採用與換刀原因相同的圓形單選鈕，點空白處回到單工程。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次介面調整不需要新增 SQL。首次啟用加工工程仍須先套用 supabase/enable-production-stages.sql。
+GitHub Summary：加工工程改用與換刀原因相同的單選鈕。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

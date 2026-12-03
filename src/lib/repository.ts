@@ -588,17 +588,19 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
   if (error) throw error
 }
 
-export async function findMatchingProductionRecord(input: Pick<ProductionInput, 'work_date' | 'product_code' | 'machine'>): Promise<ProductionRecord | null> {
+export async function findMatchingProductionRecord(input: Pick<ProductionInput, 'work_date' | 'product_code' | 'machine' | 'process_stage'>): Promise<ProductionRecord | null> {
   if (isLocalDataMode) {
     return readLocal(PRODUCTION_KEY, seedProductionRecords)
       .filter((record) => record.work_date === input.work_date
         && record.product_code.trim().toUpperCase() === input.product_code
+        && (record.process_stage ?? 'single') === input.process_stage
         && record.machine.trim().toUpperCase() === input.machine)
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id))[0] ?? null
   }
   const userId = await requireAuthenticatedUserId()
   const { data, error } = await supabase!.from('production_records').select('*')
     .eq('user_id', userId).eq('work_date', input.work_date).eq('product_code', input.product_code).eq('machine', input.machine)
+    .eq('process_stage', input.process_stage)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle()
   if (error) throw error
   return data as ProductionRecord | null
@@ -619,7 +621,7 @@ export async function createProductionRecord(input: ProductionInput): Promise<vo
   if (error) throw error
 }
 
-export async function updateProductionRecord(recordId: string, input: ProductionInput, expected?: ProductionInput): Promise<void> {
+export async function updateProductionRecord(recordId: string, input: ProductionInput, expected?: ProductionRecord): Promise<void> {
   const values = {
     ...input,
     product_code: input.product_code.trim().toUpperCase(),
@@ -629,6 +631,7 @@ export async function updateProductionRecord(recordId: string, input: Production
   const expectedFields = expected && {
     work_date: expected.work_date,
     product_code: expected.product_code,
+    process_stage: expected.process_stage ?? 'single',
     machine: expected.machine,
     hours: expected.hours,
     minutes: expected.minutes,
@@ -639,7 +642,8 @@ export async function updateProductionRecord(recordId: string, input: Production
   if (isLocalDataMode) {
     const records = readLocal(PRODUCTION_KEY, seedProductionRecords)
     const current = records.find((record) => record.id === recordId)
-    if (expectedFields && (!current || Object.entries(expectedFields).some(([key, value]) => current[key as keyof ProductionInput] !== value))) {
+    if (expectedFields && (!current || Object.entries(expectedFields).some(([key, value]) =>
+      (key === 'process_stage' ? current.process_stage ?? 'single' : current[key as keyof ProductionInput]) !== value))) {
       throw new Error(conflictMessage)
     }
     writeLocal(PRODUCTION_KEY, records.map((record) => record.id === recordId

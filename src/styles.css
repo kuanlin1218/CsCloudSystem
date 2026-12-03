@@ -775,7 +775,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   border-color: var(--test-border); /* 手機與電腦共用｜測試模式 → 加工欄位與庫存表格表頭 → 邊框顏色 */
 } /* 手機與電腦共用｜測試模式 → 加工欄位與庫存表格表頭 → 結束此區設定 */
 
-.test-mode .production-field-row > label:first-child, /* 手機與電腦共用｜測試模式 → 表單欄位標題與紀錄表格欄名 → 選取此元件 */
+.test-mode .production-field-row > :is(label:first-child, .production-stage-label), /* 手機與電腦共用｜測試模式 → 表單欄位標題與紀錄表格欄名 → 選取此元件 */
 .test-mode :is(.data-table, .production-table) th { /* 手機與電腦共用｜測試模式 → 表單欄位標題與紀錄表格欄名 → 選取此元件 */
   background: var(--test-raised); /* 手機與電腦共用｜測試模式 → 表單欄位標題與紀錄表格欄名 → 背景 */
   border-color: var(--test-border); /* 手機與電腦共用｜測試模式 → 表單欄位標題與紀錄表格欄名 → 邊框顏色 */
@@ -3099,6 +3099,24 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   color: #93a3ab; /* 已登記完工日期的文字顏色 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 加工數量登記／編輯加工紀錄 →「工程」單選鈕 */
+.production-field-row > .production-stage-choices {
+  align-items: center; /* 單選選項與預設狀態垂直置中 */
+  margin: 0; /* 選項列與左側「工程」欄名對齊 */
+  border: 0; /* 工程選項沿用表單欄位外框 */
+  color: #e9eef1; /* 工程選項文字色 */
+}
+
+.production-stage-choices > label {
+  white-space: nowrap; /* 單選鈕與工程名稱保留在同一列 */
+}
+
+.production-stage-choices > span {
+  color: #93a3ab; /* 未選取時「單工程」的文字色 */
+  font-size: 13px; /* 未選取時「單工程」的說明文字大小 */
+  pointer-events: none; /* 點到「單工程」提示處時視為欄位空白處 */
+}
+
 /* 加工管理系統｜加工登記／查詢表單的「日期、產品編號、機台、數量、備註」各欄位 */
 .production-field-row { /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 選取此元件 */
   min-height: 58px; /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 最小高度 */
@@ -3113,7 +3131,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 } /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 結束此區設定 */
 
 /* 加工管理系統｜加工登記／查詢表單的「日期、產品編號、機台、數量、備註」各欄位 */
-.production-field-row > label:first-child { /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 選取此元件 */
+.production-field-row > :is(label:first-child, .production-stage-label) { /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、工程、機台、數量或備註的欄位標題 → 選取此元件 */
   display: flex; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 顯示與排版方式 */
   align-items: center; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 各子項目的交叉軸對齊 */
   justify-content: center; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 整組內容的主軸分布 */
@@ -3209,7 +3227,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     margin-bottom: 8px; /* 電腦版｜加工管理系統 → 加工數量登記、查詢與編輯加工紀錄 → 加工管理系統 → 加工數量登記與查詢 → 日期、產品編號、機台及數量欄位 → 下外距 */
   } /* 電腦版｜加工管理系統 → 加工數量登記、查詢與編輯加工紀錄 → 加工管理系統 → 加工數量登記與查詢 → 日期、產品編號、機台及數量欄位 → 結束此區設定 */
 
-  :is(.production-record-form, .query-card) .production-field-row > :is(label:first-child, input, select, textarea) { /* 電腦版｜加工管理系統 → 加工數量登記、查詢與編輯加工紀錄 → 日期、產品編號、機台、數量或備註的欄位標題 → 選取此元件 */
+  :is(.production-record-form, .query-card) .production-field-row > :is(label:first-child, .production-stage-label, input, select, textarea) { /* 電腦版｜加工管理系統 → 加工數量登記、查詢與編輯加工紀錄 → 日期、產品編號、工程、機台、數量或備註的欄位標題 → 選取此元件 */
     padding-block: 7px; /* 電腦版｜加工管理系統 → 加工數量登記、查詢與編輯加工紀錄 → 日期、產品編號、機台、數量或備註的欄位標題 → 區塊方向內距（一般為上下） */
   } /* 電腦版｜加工管理系統 → 加工數量登記、查詢與編輯加工紀錄 → 日期、產品編號、機台、數量或備註的欄位標題 → 結束此區設定 */
 
@@ -5687,7 +5705,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   overflow-wrap: anywhere; /* 避免沒有空格的長規格被截斷 */
 }
 
-.tool-change-reasons { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 換刀方式及 A 到 D 原因 */
+:is(.tool-change-reasons, .production-stage-choices) { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄的原因與處置方式、加工登記及編輯的工程單選鈕 */
   display: flex; /* 單選選項依可用空間排列 */
   flex-wrap: wrap; /* 手機可分多列 */
   gap: 4px 14px; /* 選項之間的距離 */
@@ -5698,7 +5716,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   border-radius: 6px; /* 群組外框圓角 */
 }
 
-.tool-change-reasons > label { /* 手機與電腦共用｜加工管理系統 → 換刀紀錄 → 換刀理由的可點選區 */
+:is(.tool-change-reasons, .production-stage-choices) > label { /* 手機與電腦共用｜加工管理系統 → 換刀原因與處置方式、加工工程選項的可點選區 */
   display: flex; /* 單選按鈕與標籤並排 */
   align-items: center; /* 單選按鈕垂直置中 */
   gap: 5px; /* 單選按鈕與理由文字間距 */
@@ -6132,7 +6150,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 /* 左側欄位標題，含「加工時間」 */
-.production-edit-modal .production-field-row > label:first-child,
+.production-edit-modal .production-field-row > :is(label:first-child, .production-stage-label),
 .production-edit-modal .duration-fields > .entry-time-label {
   color: #b69ad9;
 }
@@ -6207,7 +6225,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     margin-bottom: 4px; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、數量與備註欄位 → 欄位間距 */
   } /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、數量與備註欄位 → 結束此區設定 */
 
-  .production-record-form .production-field-row > label:first-child { /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、數量和備註的標題 → 選取此元件 */
+  .production-record-form .production-field-row > :is(label:first-child, .production-stage-label) { /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、工程、機台、數量和備註的標題 → 選取此元件 */
     justify-content: flex-start; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、數量和備註的標題 → 標題靠左 */
     padding: 5px 10px; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、數量和備註的標題 → 標題內距 */
     font-size: 18px; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、數量和備註的標題 → 標題字級 */

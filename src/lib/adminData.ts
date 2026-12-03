@@ -1,5 +1,5 @@
 import { isDemoMode, supabase } from './supabase'
-import type { MachineProfile, MachineServiceInput, ToolChangeRow, ToolPosition } from '../types'
+import type { MachineProfile, MachineServiceInput, ProductionStage, ToolChangeRow, ToolPosition } from '../types'
 
 export interface AdminProductRow {
   code: string
@@ -33,6 +33,7 @@ export interface AdminMovementRow {
 export interface AdminProductionRow {
   work_date: string
   product_code: string
+  process_stage?: ProductionStage
   machine: string
   hours: number
   minutes: number
@@ -138,6 +139,11 @@ export async function importAllAdminData(payload: AdminDataPayload): Promise<Adm
   if (payload.production_options.some((option) => option.order_locked)) {
     const { error } = await client.from('production_options').select('order_locked').limit(0)
     if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-order-lock.sql，再還原含鎖定訂單的備份。')
+    if (error) throw error
+  }
+  if (payload.production_records.some((record) => record.process_stage && record.process_stage !== 'single')) {
+    const { error } = await client.from('production_records').select('process_stage').limit(0)
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-stages.sql，再還原含 A、B 工程的備份。')
     if (error) throw error
   }
   const args = { p_payload: payload }

@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
-import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeRow, type ToolPosition } from '../types'
+import { PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
 import { cleanToolChange, cleanToolPosition, toolChangeRegistrationMillis } from './toolChanges'
 
 const SHEETS = {
@@ -240,12 +240,12 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
 
   addDataSheet(workbook, SHEETS.production, payload.production_records.map((r) => ({
     date: r.work_date, productCode: r.product_code, machine: r.machine, hours: r.hours,
-    minutes: r.minutes, quantity: r.quantity, notes: r.notes,
+    minutes: r.minutes, quantity: r.quantity, notes: r.notes, stage: PRODUCTION_STAGES[r.process_stage ?? 'single'],
   })), [
     { header: '日期', key: 'date', width: 14 }, { header: '產品編號', key: 'productCode', width: 24 },
     { header: '機台', key: 'machine', width: 12 }, { header: '時', key: 'hours', width: 9 },
     { header: '分', key: 'minutes', width: 9 }, { header: '數量', key: 'quantity', width: 12 },
-    { header: '備註', key: 'notes', width: 34 },
+    { header: '備註', key: 'notes', width: 34 }, { header: '工程', key: 'stage', width: 12 },
   ])
 
   addDataSheet(workbook, SHEETS.options, payload.production_options.map((o) => ({
@@ -368,7 +368,12 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       if (!productCode || !machine) throw new Error(`加工數量第 ${row} 列缺少產品編號或機台`)
       const hours = number(r['時'], '加工數量「時」', row, true); const minutes = number(r['分'], '加工數量「分」', row, true); const quantity = number(r['數量'], '加工數量「數量」', row, true)
       if (hours < 0 || minutes < 0 || minutes > 59 || quantity <= 0) throw new Error(`加工數量第 ${row} 列的時間或數量不正確`)
-      return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, machine, hours, minutes, quantity, notes: text(r['備註']) }
+      const stageLabel = text(r['工程'])
+      const stage = stageLabel
+        ? (Object.keys(PRODUCTION_STAGES) as ProductionStage[]).find((key) => stageLabel === PRODUCTION_STAGES[key])
+        : 'single'
+      if (!stage) throw new Error(`加工數量第 ${row} 列的工程須為單工程、A 工程或 B 工程`)
+      return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, process_stage: stage, machine, hours, minutes, quantity, notes: text(r['備註']) }
     })
   } catch (error) { errors.push(error instanceof Error ? error.message : '加工數量格式錯誤') }
 

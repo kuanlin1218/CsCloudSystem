@@ -19,7 +19,7 @@ import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from '
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
-import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord } from './types'
+import { PRODUCT_CATEGORIES, PRODUCTION_STAGES, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord, type ProductionStage } from './types'
 
 const blankProduct = (): ProductInput => ({
   barcode: '', specification: '', size: '', chipbreaker: '', material: '', brand: '', supplier: '',
@@ -719,14 +719,14 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           }
           await createProductionRecord(input); await afterSave('加工數量已登記', refreshProductionRecords)
         }} onDeleteLast={async (record) => {
-          const deleted = await requestAdminDelete('刪除最後一筆加工紀錄', `${record.product_code}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
+          const deleted = await requestAdminDelete('刪除最後一筆加工紀錄', `${record.product_code}・${PRODUCTION_STAGES[record.process_stage ?? 'single']}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
           if (deleted) await afterSave('最後一筆加工紀錄已刪除', refreshProductionRecords)
         }} />}
         {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} onUpdateRecord={async (record, input) => {
           await updateProductionRecord(record.id, input)
           await afterSave('加工紀錄已更新', refreshProductionRecords)
         }} onDeleteRecord={async (record) => {
-          const deleted = await requestAdminDelete('刪除加工紀錄', `${formatDate(record.work_date)}・${record.product_code}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
+          const deleted = await requestAdminDelete('刪除加工紀錄', `${formatDate(record.work_date)}・${record.product_code}・${PRODUCTION_STAGES[record.process_stage ?? 'single']}・${record.machine}・${record.quantity}，刪除後無法復原。`, () => deleteProductionRecord(record.id))
           if (deleted) await afterSave('所選加工紀錄已刪除', refreshProductionRecords)
           return deleted
         }} />}
@@ -1032,33 +1032,76 @@ function PasskeySetup() {
   </>
 }
 
+const productionStages = Object.keys(PRODUCTION_STAGES) as ProductionStage[]
+const productionStageKey = (code: string, stage: ProductionStage) => JSON.stringify([productionOrderKey(code), stage])
+
+function ProductionStageOptions() {
+  return <>{productionStages.map((stage) => <option key={stage} value={stage}>{PRODUCTION_STAGES[stage]}</option>)}</>
+}
+
+function ProductionStageField({ stage, onChange }: { stage: ProductionStage; onChange: (stage: ProductionStage) => void }) {
+  const choiceId = useId()
+  return <div className="production-field-row">
+    <span id={choiceId} className="production-stage-label">工程</span>
+    <fieldset className="production-stage-choices" aria-labelledby={choiceId}>
+      {(['A', 'B'] as const).map((value) => <label key={value}>
+        <input type="radio" name={choiceId} value={value} checked={stage === value} onChange={() => onChange(value)} />
+        {PRODUCTION_STAGES[value]}
+      </label>)}
+      {stage === 'single' && <span>單工程</span>}
+    </fieldset>
+  </div>
+}
+
+function isProductionFormBlank(target: EventTarget) {
+  return target instanceof Element && target.matches('.production-entry-page, .production-record-form, .production-field-row, .production-stage-label, .production-stage-choices')
+}
+
+function groupProductionRecords(records: ProductionRecord[]) {
+  const groups = new Map<string, { code: string; stage: ProductionStage; results: ProductionRecord[] }>()
+  for (const record of records) {
+    const code = productionOrderKey(record.product_code)
+    const stage = record.process_stage ?? 'single'
+    const key = productionStageKey(code, stage)
+    const group = groups.get(key)
+    if (group) group.results.push(record)
+    else groups.set(key, { code, stage, results: [record] })
+  }
+  return [...groups.values()]
+}
+
 function ProductionDashboard({ records, productCodes, orders, loading }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean }) {
   const historyByProduct = useMemo(() => {
     const history = new Map<string, { daily: Map<string, number>; total: number }>()
-    for (const { product_code, work_date, quantity } of records) {
-      let product = history.get(product_code)
+    for (const { product_code, process_stage = 'single', work_date, quantity } of records) {
+      const key = productionStageKey(product_code, process_stage)
+      let product = history.get(key)
       if (!product) {
         product = { daily: new Map(), total: 0 }
-        history.set(product_code, product)
+        history.set(key, product)
       }
       product.daily.set(work_date, (product.daily.get(work_date) ?? 0) + quantity)
       product.total += quantity
     }
     return history
   }, [records])
-  const productCharts = useMemo(() => getProductionOrderOptions(productCodes, orders).map(({ code: productCode, label }) => {
-    const history = historyByProduct.get(productCode)
-    const days = [...(history?.daily ?? [])]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([date, quantity]) => ({ date, quantity }))
-    return { productCode, label, days, total: history?.total ?? 0 }
+  const productCharts = useMemo(() => getProductionOrderOptions(productCodes, orders).flatMap(({ code, label }) => {
+    const stages = productionStages.filter((stage) => historyByProduct.has(productionStageKey(code, stage)))
+    return (stages.length ? stages : ['single'] as const).map((stage) => {
+      const key = productionStageKey(code, stage)
+      const history = historyByProduct.get(key)
+      const days = [...(history?.daily ?? [])]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([date, quantity]) => ({ date, quantity }))
+      return { key, label: stage === 'single' && stages.length < 2 ? label : `${label}・${PRODUCTION_STAGES[stage]}`, days, total: history?.total ?? 0 }
+    })
   }), [productCodes, orders, historyByProduct])
 
   return <section className="page-content production-dashboard-page">
     <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
     {loading ? <PageSkeleton /> : <div className="production-chart-list">
       {productCharts.length
-        ? productCharts.map((chart) => <ProductionQuantityChart key={chart.productCode} productLabel={chart.label} days={chart.days} total={chart.total} />)
+        ? productCharts.map((chart) => <ProductionQuantityChart key={chart.key} productLabel={chart.label} days={chart.days} total={chart.total} />)
         : <article className="production-chart-card"><div className="production-chart-empty"><ClipboardList />沒有可顯示的產品</div></article>}
     </div>}
   </section>
@@ -1147,7 +1190,7 @@ function ProductionOrderSelectOptions({ productCodes, orders }: { productCodes: 
 }
 
 function ProductionEntryPage({ records, productCodes, orders, machines, loading, onSave, onDeleteLast }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: string[]; loading: boolean; onSave: (input: ProductionInput, overwrite?: ProductionRecord, completedOn?: string) => Promise<void>; onDeleteLast: (record: ProductionRecord) => Promise<void> }) {
-  const [form, setForm] = useState<Omit<ProductionInput, 'hours' | 'minutes'> & { hours: number | null; minutes: number | null }>({ work_date: previousLocalDate(), product_code: '', machine: '', hours: null, minutes: null, quantity: 0, notes: '' })
+  const [form, setForm] = useState<Omit<ProductionInput, 'hours' | 'minutes'> & { hours: number | null; minutes: number | null }>({ work_date: previousLocalDate(), product_code: '', process_stage: 'single', machine: '', hours: null, minutes: null, quantity: 0, notes: '' })
   const [showTimeCalculator, setShowTimeCalculator] = useState(false)
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -1235,11 +1278,14 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
     }))
   }
 
-  return <section className="page-content production-system-page production-entry-page">
+  return <section className="page-content production-system-page production-entry-page" onClick={(event) => {
+    if (isProductionFormBlank(event.target)) setForm((current) => ({ ...current, process_stage: 'single' }))
+  }}>
     <PageTitle eyebrow="PRODUCTION ENTRY" title="加工數量登記" />
     <form className="production-card entry-card production-record-form" onSubmit={submit} onKeyDown={handleEntryKeyDown}>
       <div className="production-field-row"><label htmlFor="production-entry-date">日期</label><input id="production-entry-date" type="date" value={form.work_date} onChange={(e) => setForm({ ...form, work_date: e.target.value })} required /></div>
-      <div className="production-field-row"><label htmlFor="production-entry-product">產品編號</label><select id="production-entry-product" value={form.product_code} onChange={(e) => { setForm({ ...form, product_code: e.target.value }); setMarkCompleted(false) }} required><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
+      <div className="production-field-row"><label htmlFor="production-entry-product">產品編號</label><select id="production-entry-product" value={form.product_code} onChange={(e) => { setForm({ ...form, product_code: e.target.value, process_stage: 'single' }); setMarkCompleted(false) }} required><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
+      <ProductionStageField stage={form.process_stage} onChange={(stage) => setForm({ ...form, process_stage: stage })} />
       <div className="production-field-row"><label htmlFor="production-entry-machine">機台</label><select id="production-entry-machine" value={form.machine} onChange={(e) => setForm({ ...form, machine: e.target.value })} required><option value="">請選擇機台</option>{machines.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
 
       <ProductionDurationFields
@@ -1260,9 +1306,9 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
       <button className="production-action time-tool-action" disabled={saving} type="button" onClick={() => setShowTimeCalculator(true)}><Calculator />加工時間計算</button>
     </form>
     {pendingDuplicate && <Modal title="發現重複加工登記" close={closeDuplicate}>
-      <p className="modal-intro">相同加工日期、機台和產品編號已有登記。請選擇如何儲存本次內容。</p>
+      <p className="modal-intro">相同加工日期、機台、產品編號和工程已有登記。請選擇如何儲存本次內容。</p>
       <div className="modal-replacement-details">
-        <strong>{formatDate(pendingDuplicate.input.work_date)} · {pendingDuplicate.input.machine} · {pendingDuplicate.input.product_code}</strong>
+        <strong>{formatDate(pendingDuplicate.input.work_date)} · {pendingDuplicate.input.machine} · {pendingDuplicate.input.product_code} · {PRODUCTION_STAGES[pendingDuplicate.input.process_stage]}</strong>
         <div className="modal-replacement-original"><strong>原登記（{formatTaipeiRecordTime(pendingDuplicate.record.created_at, true, true)}）</strong><br />{formatNumber(pendingDuplicate.record.quantity)} 顆 · {formatNumber(pendingDuplicate.record.total_minutes)} 分{pendingDuplicate.record.notes && <> · {pendingDuplicate.record.notes}</>}</div>
         <div className="modal-replacement-incoming"><strong>本次登記</strong><br />{formatNumber(pendingDuplicate.input.quantity)} 顆 · {formatNumber(pendingDuplicate.input.hours * 60 + pendingDuplicate.input.minutes)} 分{pendingDuplicate.input.notes && <> · {pendingDuplicate.input.notes}</>}{pendingDuplicate.completedOn && <><br />訂單完工日期 {formatDate(pendingDuplicate.completedOn)}</>}</div>
       </div>
@@ -1369,6 +1415,7 @@ function ProductionMachineTotals({ records }: { records: ProductionRecord[] }) {
 
 function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machines, loading, readOnly, onUpdateRecord, onDeleteRecord }: { records: ProductionRecord[]; productCodes: string[]; lockedCodes: ReadonlySet<string>; orders: ProductionOption[]; machines: string[]; loading: boolean; readOnly: boolean; onUpdateRecord: (record: ProductionRecord, input: ProductionInput) => Promise<void>; onDeleteRecord: (record: ProductionRecord) => Promise<boolean> }) {
   const [productCode, setProductCode] = useState('')
+  const [stage, setStage] = useState('')
   const [from, setFrom] = useState(`${today().slice(0, 8)}01`)
   const [to, setTo] = useState(today())
   const [mode, setMode] = useState<ProductionQueryMode | null>(null)
@@ -1388,22 +1435,15 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
     if (!mode || selectedCodeLocked) return []
     const matchingRecords = records
       .filter((record) => !selectedCode || record.product_code.trim().toUpperCase() === selectedCode)
+      .filter((record) => !stage || (record.process_stage ?? 'single') === stage)
       .sort((a, b) => `${b.work_date}-${b.created_at}-${b.id}`.localeCompare(`${a.work_date}-${a.created_at}-${a.id}`))
     const latestWorkDate = matchingRecords[0]?.work_date
-    const groups = new Map<string, ProductionRecord[]>()
-    if (selectedCode) groups.set(selectedCode, [])
-
-    // 「查詢最後一筆」先取符合產品篩選的最新加工日，再按產品整理當天明細。
-    for (const record of matchingRecords) {
-      if (mode === 'latest' && record.work_date !== latestWorkDate) break
-      if (mode === 'range' && ((from && record.work_date < from) || (to && record.work_date > to))) continue
-      const code = record.product_code.trim().toUpperCase()
-      const group = groups.get(code) ?? []
-      group.push(record)
-      groups.set(code, group)
-    }
-    return [...groups].map(([code, results]) => ({ code, results, totals: calculateProductionTotals(results) }))
-  }, [mode, records, selectedCode, selectedCodeLocked, from, to])
+    // 「查詢最後一筆」取符合產品與工程篩選的最新加工日，再分工程顯示當天明細。
+    return groupProductionRecords(matchingRecords.filter((record) => {
+      if (mode === 'latest') return record.work_date === latestWorkDate
+      return mode !== 'range' || ((!from || record.work_date >= from) && (!to || record.work_date <= to))
+    }))
+  }, [mode, records, selectedCode, selectedCodeLocked, stage, from, to])
   const runQuery = (nextMode: ProductionQueryMode) => {
     setQueryError('')
     if (!selectedCode && nextMode !== 'latest') { setMode(null); setQueryError('請先輸入或選擇產品編號'); return }
@@ -1424,6 +1464,7 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
         <div className="production-field-row"><label>開始日期</label><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div className="production-field-row"><label>結束日期</label><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
       <div className="production-field-row"><label>產品編號</label><select value={selectedCodeLocked ? '' : productCode} onChange={(e) => { setProductCode(e.target.value); setMode(null); setQueryError('') }}><option value="">請選擇產品編號</option><ProductionOrderSelectOptions productCodes={selectableProductCodes} orders={orders} /></select></div>
+        <div className="production-field-row"><label htmlFor="production-query-stage">工程</label><select id="production-query-stage" value={stage} onChange={(event) => setStage(event.target.value)}><option value="">全部工程</option><ProductionStageOptions /></select></div>
       </div>
       <div className="query-actions">
         <button className="query-button latest" onClick={() => runQuery('latest')}><Clock3 />查詢最後一筆</button>
@@ -1433,15 +1474,13 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
       {queryError && <div className="form-error production-error">{queryError}</div>}
     </div>
 
-    {loading ? <PageSkeleton /> : mode && resultGroups.map(({ code, results, totals }) => <div key={code} className="production-results">
-      <div className="result-title"><span>產品編號</span><strong>{code}</strong><small>{mode === 'range' ? `${formatDate(from)} ～ ${formatDate(to)}` : mode === 'latest' ? `最後日期 ${formatDate(results[0]?.work_date || '')}・全部機台` : '全部紀錄'}</small></div>
-      {results.length === 0 ? <div className="production-empty"><ClipboardList />沒有符合條件的加工紀錄</div> : <>
+    {loading ? <PageSkeleton /> : mode && resultGroups.map(({ code, stage: resultStage, results }) => <div key={productionStageKey(code, resultStage)} className="production-results">
+      <div className="result-title"><span>產品編號</span><strong>{code}・{PRODUCTION_STAGES[resultStage]}</strong><small>{mode === 'range' ? `${formatDate(from)} ～ ${formatDate(to)}` : mode === 'latest' ? `最後日期 ${formatDate(results[0]?.work_date || '')}・全部機台` : '全部紀錄'}</small></div>
         <div className="production-table-wrap"><table className={`production-table ${readOnly ? 'guest-read-only-table' : ''}`}><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th>備註</th>{!readOnly && <th className="record-action-column" aria-label="操作" />}</tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td>{record.notes || '—'}</td>{!readOnly && <td><div className="production-row-actions"><button className="production-row-edit" onClick={() => setEditingRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`編輯 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Pencil />編輯</button><button className="production-row-delete" onClick={() => void deleteOneRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`刪除 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Trash2 />{deletingRecordId === record.id ? '刪除中' : '刪除'}</button></div></td>}</tr>)}</tbody></table></div>
-        <ProductionTotals totals={totals} latestProductCode={mode === 'latest' ? code : undefined} />
+        <ProductionTotals totals={calculateProductionTotals(results)} latestProductCode={mode === 'latest' ? code : undefined} />
         {mode === 'all' && <ProductionMachineTotals records={results} />}
-      </>}
     </div>)}
-    {!loading && mode === 'latest' && resultGroups.length === 0 && <div className="production-results">
+    {!loading && mode && resultGroups.length === 0 && <div className="production-results">
       <div className="production-empty"><ClipboardList />沒有符合條件的加工紀錄</div>
     </div>}
     {!readOnly && editingRecord && <ProductionRecordEditModal record={editingRecord} productCodes={productCodes} machines={machines} close={() => setEditingRecord(null)} save={async (input) => { await onUpdateRecord(editingRecord, input); setEditingRecord(null) }} />}
@@ -2296,7 +2335,12 @@ function groupForecastHistory(productCode: string, records: ProductionRecord[]) 
 
 function ProductionForecastPage({ records, productCodes, orders, loading }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean }) {
   const [productCode, setProductCode] = useState(readForecastProductSelection)
-  const { selectedRecords, referenceOrders } = useMemo(() => groupForecastHistory(productCode, records), [records, productCode])
+  const [stage, setStage] = useState<ProductionStage | null>(null)
+  const selectedStage = useMemo(() => stage
+    ?? (records.some((record) => productionOrderKey(record.product_code) === productionOrderKey(productCode)
+      && record.process_stage && record.process_stage !== 'single') ? 'A' : 'single'), [records, productCode, stage])
+  const { selectedRecords, referenceOrders } = useMemo(() => groupForecastHistory(productCode,
+    records.filter((record) => (record.process_stage ?? 'single') === selectedStage)), [records, productCode, selectedStage])
   /* 「訂單完工預估」的「產品編號」：切換功能、瀏覽器分頁或重新整理後保留上次選擇。 */
   useEffect(() => {
     if (!productCode || productCodes.includes(productCode)) saveForecastProductSelection(productCode)
@@ -2308,8 +2352,9 @@ function ProductionForecastPage({ records, productCodes, orders, loading }: { re
   return <section className="page-content production-system-page production-forecast-page">
     <PageTitle eyebrow="ORDER FORECAST" title="訂單完工預估" />
     <div className="production-card production-tool-page-card">
-      <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => setProductCode(event.target.value)} disabled={loading}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
-      {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productCode} productCode={productCode} records={selectedRecords} referenceOrders={referenceOrders} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : <div className="production-tool-placeholder"><Calculator />請先選擇要估算的產品訂單</div>}
+      <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null) }} disabled={loading}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
+      {productCode && <div className="production-field-row"><label htmlFor="forecast-stage">工程</label><select id="forecast-stage" value={selectedStage} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions /></select></div>}
+      {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productionStageKey(productCode, selectedStage)} productCode={productCode} stage={selectedStage} records={selectedRecords} referenceOrders={referenceOrders} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : <div className="production-tool-placeholder"><Calculator />請先選擇要估算的產品訂單</div>}
     </div>
   </section>
 }
@@ -2323,7 +2368,7 @@ function ProductionDataManagementPage({ records, productCodes, orders, loading, 
     .filter((record) => record.product_code.toLowerCase() === productCode.toLowerCase())
     .sort((a, b) => `${a.work_date}-${a.machine}-${a.created_at}-${a.id}`.localeCompare(`${b.work_date}-${b.machine}-${b.created_at}-${b.id}`, 'zh-Hant')), [records, productCode])
   const recordCount = selectedRecords.length
-  const totals = useMemo(() => calculateProductionTotals(selectedRecords), [selectedRecords])
+  const stageGroups = useMemo(() => groupProductionRecords(selectedRecords), [selectedRecords])
   const downloadExcel = async () => {
     if (!productCode || !selectedRecords.length) return
     setExporting(true); setActionError('')
@@ -2354,10 +2399,11 @@ function ProductionDataManagementPage({ records, productCodes, orders, loading, 
     </div>
     {loading ? <PageSkeleton /> : productCode ? <div className="production-results production-export-preview">
       <div className="result-title"><span>產品編號</span><strong>{productCode.trim().toUpperCase()}</strong><small>全部加工紀錄・共 {formatNumber(recordCount)} 筆</small></div>
-      {selectedRecords.length === 0 ? <div className="production-empty"><ClipboardList />此產品目前沒有加工紀錄，仍可永久刪除產品編號</div> : <>
-        <div className="production-table-wrap"><table className="production-table production-export-preview-table"><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th>備註</th></tr></thead><tbody>{selectedRecords.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td>{record.notes || '—'}</td></tr>)}</tbody></table></div>
-        <ProductionTotals totals={totals} />
-      </>}
+      {selectedRecords.length === 0 ? <div className="production-empty"><ClipboardList />此產品目前沒有加工紀錄，仍可永久刪除產品編號</div> : stageGroups.map(({ stage, results }) => <section key={stage} aria-label={PRODUCTION_STAGES[stage]}>
+        <div className="result-title"><strong>{PRODUCTION_STAGES[stage]}</strong></div>
+        <div className="production-table-wrap"><table className="production-table production-export-preview-table"><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th>備註</th></tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td>{record.notes || '—'}</td></tr>)}</tbody></table></div>
+        <ProductionTotals totals={calculateProductionTotals(results)} />
+      </section>)}
     </div> : <div className="production-card production-tool-placeholder production-data-placeholder"><FileSpreadsheet />請先選擇產品編號，即可預覽全部資料</div>}
   </section>
 }
@@ -2366,6 +2412,7 @@ function ProductionRecordEditModal({ record, productCodes, machines, close, save
   const [form, setForm] = useState<ProductionInput>({
     work_date: record.work_date,
     product_code: record.product_code,
+    process_stage: record.process_stage ?? 'single',
     machine: record.machine,
     hours: record.hours,
     minutes: record.minutes,
@@ -2389,9 +2436,12 @@ function ProductionRecordEditModal({ record, productCodes, machines, close, save
   }
 
   return <Modal title="編輯加工紀錄" close={close} size="production-edit-modal">
-    <form className="production-record-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
+    <form className="production-record-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit} onClick={(event) => {
+      if (isProductionFormBlank(event.target)) setForm((current) => ({ ...current, process_stage: 'single' }))
+    }}>
       <div className="production-field-row"><label htmlFor="production-edit-date">日期</label><input id="production-edit-date" required type="date" value={form.work_date} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></div>
       <div className="production-field-row"><label htmlFor="production-edit-product">產品編號</label><select id="production-edit-product" required value={form.product_code} onChange={(event) => setForm({ ...form, product_code: event.target.value })}>{availableProductCodes.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
+      <ProductionStageField stage={form.process_stage} onChange={(stage) => setForm({ ...form, process_stage: stage })} />
       <div className="production-field-row"><label htmlFor="production-edit-machine">機台</label><select id="production-edit-machine" required value={form.machine} onChange={(event) => setForm({ ...form, machine: event.target.value })}>{availableMachines.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
       <ProductionDurationFields
         hoursInput={<input aria-label="加工時數" required type="number" inputMode="numeric" pattern="[0-9]*" min="0" step="1" value={form.hours} onChange={(event) => setForm({ ...form, hours: Math.max(0, Number(event.target.value)) })} />}
@@ -2447,9 +2497,10 @@ function ForecastDateField({ label, value, min, max, onChange }: { label: string
   </label>
 }
 
-function OrderForecastPanel({ productCode, records, referenceOrders, order }: { productCode: string; records: ProductionRecord[]; referenceOrders: ForecastReferenceOrder[]; order?: ProductionOption }) {
+function OrderForecastPanel({ productCode, stage, records, referenceOrders, order }: { productCode: string; stage: ProductionStage; records: ProductionRecord[]; referenceOrders: ForecastReferenceOrder[]; order?: ProductionOption }) {
   const totalCompletedQuantity = useMemo(() => records.reduce((sum, record) => sum + record.quantity, 0), [records])
-  const storedDraft = useMemo(() => readForecastDraft(productCode), [productCode])
+  const draftCode = stage === 'single' ? productCode : productionStageKey(productCode, stage)
+  const storedDraft = useMemo(() => readForecastDraft(draftCode), [draftCode])
   const [referenceOrderKeys, setReferenceOrderKeys] = useState(storedDraft?.referenceOrderKeys ?? [])
   const selectedReferences = useMemo(() => referenceOrders.filter((reference) => referenceOrderKeys.includes(reference.key)), [referenceOrders, referenceOrderKeys])
   const historyRecords = useMemo(() => [...records, ...selectedReferences.flatMap((reference) => reference.records)], [records, selectedReferences])
@@ -2516,8 +2567,8 @@ function OrderForecastPanel({ productCode, records, referenceOrders, order }: { 
     setMachineCount(capacityHistory.defaultMachineCount)
   }, [historyBasis, capacityHistory.defaultMachineCount])
   useEffect(() => {
-    saveForecastDraft(productCode, { orderQuantity, dueDate, capacityScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
-  }, [productCode, orderQuantity, dueDate, capacityScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
+    saveForecastDraft(draftCode, { orderQuantity, dueDate, capacityScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
+  }, [draftCode, orderQuantity, dueDate, capacityScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
 
   const remainingQuantity = Math.max(orderQuantity - totalCompletedQuantity, 0)
   const matchingMachineSamples = capacityHistory.dailySamples.filter((sample) => sample.machineCount === machineCount)
