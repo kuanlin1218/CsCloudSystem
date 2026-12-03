@@ -26,13 +26,10 @@ const blankProduct = (): ProductInput => ({
   category: '刀片', unit: '片', notes: '', initial_quantity: 0, initial_unit_price: 0, purchased_at: today(),
 })
 
-const previousLocalDate = () => {
-  const date = new Date()
-  date.setDate(date.getDate() - 1)
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+const previousTaipeiDate = (todayDate = todayInTaipei()) => {
+  const date = new Date(`${todayDate}T00:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - 1)
+  return date.toISOString().slice(0, 10)
 }
 
 /* 庫存管理系統｜出入庫與刀具資料的紀錄時間：固定以台灣時區顯示，避免裝置時區不同。 */
@@ -476,6 +473,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const [pendingBarcode, setPendingBarcode] = useState('')
   const [priceHistoryProduct, setPriceHistoryProduct] = useState<Product | null>(null)
   const [productionOptionModal, setProductionOptionModal] = useState<ProductionOptionType | null>(null)
+  const [machineAssignments, setMachineAssignments] = useState(readMachineAssignments)
   const [adminDataModal, setAdminDataModal] = useState(false)
   const [adminDelete, setAdminDelete] = useState<AdminDeleteRequest | null>(null)
   const [mobileNav, setMobileNav] = useState(false)
@@ -645,6 +643,21 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   const productionMachines = useMemo(() => machineOptions.map((option) => option.value).sort(), [machineOptions])
   const activeProductionMachines = useMemo(() => machineOptions.filter((option) => option.machine_active !== false)
     .sort((left, right) => left.value.localeCompare(right.value, 'zh-TW', { numeric: true })), [machineOptions])
+  const saveMachineAssignments = (changes: MachineAssignments) => {
+    const next = { ...readMachineAssignments(), ...changes }
+    setMachineAssignments(next)
+    try { dataStorage.setItem(machineAssignmentsKey, JSON.stringify(next)) }
+    catch { setToast('機台設定已更新，瀏覽器無法保存設定') }
+  }
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.storageArea === dataStorage && (event.key === machineAssignmentsKey || event.key === null)) {
+        setMachineAssignments(readMachineAssignments())
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
   const portalExitButton = !isLocalDataMode && <button className="portal-logout" type="button" onClick={() => guestMode ? exitGuest?.() : void supabase?.auth.signOut()}>{guestMode ? <UserRound /> : <LogOut />}{guestMode ? '返回登入' : '登出'}</button>
 
   return <>
@@ -710,6 +723,8 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           showOperationLog={canReadOperationLog} exitButton={portalExitButton} />}
         {activePage === 'operation-log' && <OperationLogPage goHome={() => nav('home')} />}
         {activePage === 'production-entry' && <ProductionEntryPage records={productionRecords} productCodes={productionEntryProductCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading} readOnly={guestMode}
+          assignments={machineAssignments} allMachines={machineOptions}
+          onAssign={(machine, assignment) => saveMachineAssignments({ [machine.id]: assignment })}
           onReported={(completed) => afterSave(
             completed ? '已儲存加工數量及訂單完工日期' : '已儲存加工數量',
             ...(completed ? [refreshProductionRecords, refreshProductionOptions] : [refreshProductionRecords]),
@@ -719,7 +734,11 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage optionsLoaded={optionData.loaded} openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-delete' && !guestMode && <ProductionDataManagementPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} onDeleteProductRecords={async (productCode, count) => {
-          const deleted = await requestAdminDelete('永久刪除產品加工資料', `將刪除產品編號「${productCode}」、管理清單選項與全部 ${count} 筆加工紀錄。`, () => deleteProductionProductData(productCode))
+          const deleted = await requestAdminDelete('永久刪除產品加工資料', `將刪除產品編號「${productCode}」、管理清單選項與全部 ${count} 筆加工紀錄。`, async () => {
+            const cleared = assignmentsAfterOrderDeletion(productionRecords, machineOptions, readMachineAssignments(), productCode)
+            await deleteProductionProductData(productCode)
+            if (Object.keys(cleared).length) saveMachineAssignments(cleared)
+          })
           if (deleted) await afterSave(`${productCode} 的產品編號與全部加工紀錄已永久刪除`, refreshProductionRecords, refreshProductionOptions)
           return deleted
         }} />}
@@ -1095,34 +1114,79 @@ function productStageKey(productCode: string, stage: ProductionStage) {
   return JSON.stringify([productionOrderKey(productCode), stage])
 }
 
-function summarizeMachineProduction(records: ProductionRecord[]) {
+type MachineAssignments = Record<string, { productCode: string; stage: ProductionStage } | null>
+const machineAssignmentsKey = `cnc-machine-assignments:${import.meta.env.BASE_URL}:${isDemoMode ? 'demo' : 'cloud'}`
+
+function readMachineAssignments(): MachineAssignments {
+  try { return JSON.parse(dataStorage.getItem(machineAssignmentsKey) ?? '{}') ?? {} }
+  catch { return {} }
+}
+
+function latestMachineProduction(records: ProductionRecord[]) {
   const latest = new Map<string, ProductionRecord>()
-  const totals = new Map<string, number>()
-  const stageTotals = new Map<string, number>()
   for (const record of records) {
     const machine = productionOrderKey(record.machine)
-    const stage = productionStageOf(record.process_stage)
-    const key = machineProductionKey(machine, record.product_code, stage)
-    const stageKey = productStageKey(record.product_code, stage)
-    totals.set(key, (totals.get(key) ?? 0) + record.quantity)
-    stageTotals.set(stageKey, (stageTotals.get(stageKey) ?? 0) + record.quantity)
     const previous = latest.get(machine)
-    // 補登較早的加工日期時，圖塊仍帶入最近加工日的產品與加工類型。
+    // 機台圖塊的產品與加工類型依最近加工日顯示。
     if (!previous || (record.work_date.localeCompare(previous.work_date) ||
       (Date.parse(record.created_at) || 0) - (Date.parse(previous.created_at) || 0) || record.id.localeCompare(previous.id)) > 0) {
       latest.set(machine, record)
     }
   }
-  return { latest, totals, stageTotals }
+  return latest
 }
 
-function ProductionEntryPage({ records, productCodes, orders, machines, loading, readOnly, onReported, onUpdateRecord, onDeleteRecord }: {
+function assignmentsAfterOrderDeletion(records: ProductionRecord[], machines: ProductionOption[], assignments: MachineAssignments, productCode: string) {
+  const latest = latestMachineProduction(records)
+  const deletedCode = productionOrderKey(productCode)
+  const cleared: MachineAssignments = {}
+  for (const machine of machines) {
+    const assignment = assignments[machine.id]
+    const product = assignment === undefined ? latest.get(productionOrderKey(machine.value))?.product_code : assignment?.productCode
+    if (product && productionOrderKey(product) === deletedCode) cleared[machine.id] = null
+  }
+  return cleared
+}
+
+function recordsVisibleInProductionOverview(records: ProductionRecord[], machines: ProductionOption[], assignments: MachineAssignments) {
+  const configured = new Map(machines.map((machine) => [productionOrderKey(machine.value), assignments[machine.id]]))
+  return records.filter((record) => {
+    const assignment = configured.get(productionOrderKey(record.machine))
+    return assignment === undefined || (assignment !== null && productionOrderKey(assignment.productCode) === productionOrderKey(record.product_code)
+      && assignment.stage === productionStageOf(record.process_stage))
+  })
+}
+
+function summarizeMachineProduction(records: ProductionRecord[]) {
+  const totals = new Map<string, number>()
+  const stageTotals = new Map<string, number>()
+  for (const record of records) {
+    const stage = productionStageOf(record.process_stage)
+    const key = machineProductionKey(record.machine, record.product_code, stage)
+    const stageKey = productStageKey(record.product_code, stage)
+    totals.set(key, (totals.get(key) ?? 0) + record.quantity)
+    stageTotals.set(stageKey, (stageTotals.get(stageKey) ?? 0) + record.quantity)
+  }
+  return { totals, stageTotals }
+}
+
+function defaultMachineWorkDate(records: ProductionRecord[], machineCode: string) {
+  const todayDate = todayInTaipei()
+  return records.some((record) => record.work_date === todayDate && productionOrderKey(record.machine) === machineCode)
+    ? todayDate
+    : previousTaipeiDate(todayDate)
+}
+
+function ProductionEntryPage({ records, productCodes, orders, machines, allMachines, loading, readOnly, assignments, onAssign, onReported, onUpdateRecord, onDeleteRecord }: {
   records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean; readOnly: boolean
+  allMachines: ProductionOption[]
+  assignments: MachineAssignments
+  onAssign: (machine: ProductionOption, assignment: MachineAssignments[string]) => void
   onReported: (completed: boolean) => Promise<void>
   onUpdateRecord: EditProductionRecord
   onDeleteRecord: (record: ProductionRecord) => Promise<boolean>
 }) {
-  const [workDate, setWorkDate] = useState(previousLocalDate)
+  const [workDate, setWorkDate] = useState(previousTaipeiDate)
   const [setup, setSetup] = useState<ProductionOption | null>(null)
   const [report, setReport] = useState<{
     machine: ProductionOption; order?: ProductionOption; stage: ProductionStage
@@ -1130,22 +1194,29 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
   } | null>(null)
 
   const ordersByCode = useMemo(() => new Map(orders.map((order) => [productionOrderKey(order.value), order])), [orders])
-  const { latest, totals, stageTotals } = useMemo(() => summarizeMachineProduction(records), [records])
+  const { totals, stageTotals } = useMemo(() => summarizeMachineProduction(records), [records])
+  const listedRecords = useMemo(() => recordsVisibleInProductionOverview(records, allMachines, assignments), [records, allMachines, assignments])
+  const latest = useMemo(() => latestMachineProduction(listedRecords), [listedRecords])
   const latestDay = useMemo(() => {
-    const dayRecords = latestProductionDayRecords(records)
+    const dayRecords = latestProductionDayRecords(listedRecords)
     return {
       date: dayRecords[0]?.work_date,
       groups: groupProductionRecords(dayRecords).sort((a, b) => a.code.localeCompare(b.code, 'zh-TW')
         || productionStages.indexOf(a.stage) - productionStages.indexOf(b.stage)),
     }
-  }, [records])
+  }, [listedRecords])
   const activeMachine = setup ?? report?.machine
   const machineRecords = useMemo(() => {
     if (!activeMachine) return []
     const machineCode = productionOrderKey(activeMachine.value)
-    return records.filter((record) => productionOrderKey(record.machine) === machineCode)
+    return listedRecords.filter((record) => productionOrderKey(record.machine) === machineCode)
       .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || b.id.localeCompare(a.id))
-  }, [records, activeMachine])
+  }, [listedRecords, activeMachine])
+  const occupiedDates = useMemo(() => {
+    if (!activeMachine || assignments[activeMachine.id] === undefined) return new Set<string>()
+    return new Set(records.filter((record) => productionOrderKey(record.machine) === productionOrderKey(activeMachine.value))
+      .map((record) => record.work_date))
+  }, [records, activeMachine, assignments])
 
   const MachineTile = readOnly ? 'div' : 'button'
   return <section className="page-content production-system-page production-entry-page">
@@ -1155,9 +1226,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
           const recent = latest.get(machineCode)
-          const productCode = recent?.product_code
+          const assignment = assignments[machine.id]
+          const productCode = assignment?.productCode ?? recent?.product_code
           const order = productCode && ordersByCode.get(productionOrderKey(productCode))
-          const stage = productionStageOf(recent?.process_stage)
+          const stage = assignment?.stage ?? productionStageOf(recent?.process_stage)
           const count = productCode ? totals.get(machineProductionKey(machine.value, productCode, stage)) ?? 0 : null
           const stageCount = productCode ? stageTotals.get(productStageKey(productCode, stage)) ?? 0 : null
           const orderQuantity = (order && order.order_quantity) || 0
@@ -1166,22 +1238,21 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
             : null
           return <article className="production-machine-tile" key={machine.id}>
             <MachineTile className="production-machine-report" type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
-              const todayDate = todayInTaipei()
-              const hasTodayRecord = records.some((record) => record.work_date === todayDate && productionOrderKey(record.machine) === machineCode)
-              setWorkDate(hasTodayRecord ? todayDate : recent?.work_date ?? previousLocalDate())
+              setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
+              if (assignment === null) { setSetup(machine); return }
               setReport({ machine, order: order && !order.order_locked ? order : undefined, stage })
             }}>
               <strong className="production-machine-tile-name">{machine.value}</strong>
-              <span className="production-machine-tile-product">{productCode || '尚無加工紀錄'}</span>
-              {recent && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
-              <span className="production-machine-tile-total">
-                <strong>{count === null ? '—' : formatNumber(count)}</strong>
-                {count !== null && <small>顆</small>}
+              <span className="production-machine-tile-product">{productCode || '目前無派工'}</span>
+              {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
+              {count !== null && <><span className="production-machine-tile-total">
+                <strong>{formatNumber(count)}</strong>
+                <small>顆</small>
               </span>
-              <span className="production-machine-tile-caption">本機累計</span>
+              <span className="production-machine-tile-caption">本機累計</span></>}
               {stageCount !== null && <span className="production-machine-tile-order">
                 <span className="production-machine-tile-order-summary">
-                  <span className="production-machine-tile-order-caption">跨機台累計／訂單總量</span>
+                  <span className="production-machine-tile-order-caption">目前總量／訂單總量</span>
                   <span>{formatNumber(stageCount)}{progressPercent === null ? ' 顆 / 未設定' : ` / ${formatNumber(orderQuantity)} 顆`}</span>
                 </span>
                 {progressPercent !== null && <span className="production-machine-tile-progress"
@@ -1190,7 +1261,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
                 </span>}
               </span>}
             </MachineTile>
-            {!readOnly && <button className="production-machine-tile-setup" type="button" aria-label={`選擇 ${machine.value} 本次的加工產品與加工類型`} title="選擇產品與加工類型" onClick={() => setSetup(machine)}><Wrench aria-hidden="true" /></button>}
+            {!readOnly && <button className="production-machine-tile-setup" type="button" aria-label={`選擇 ${machine.value} 本次的加工產品與加工類型`} title="選擇產品與加工類型" onClick={() => {
+              setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
+              setSetup(machine)
+            }}><Wrench aria-hidden="true" /></button>}
           </article>
         })}
       </div> : <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
@@ -1208,38 +1282,54 @@ function ProductionEntryPage({ records, productCodes, orders, machines, loading,
       </section>}
     </div>
     {!readOnly && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
-      records={machineRecords} initialDate={workDate || previousLocalDate()}
+      assignment={assignments[setup.id]} records={machineRecords} initialDate={workDate || previousTaipeiDate()}
       orders={orders.filter((order) => !order.order_locked)} productCodes={productCodes}
-      close={() => setSetup(null)} onSelect={(date, stage, order, record) => {
+      close={() => setSetup(null)} onClear={() => {
+        onAssign(setup, null)
+        setSetup(null)
+      }} onSelect={(date, stage, order, record) => {
         const recent = latest.get(productionOrderKey(setup.value))
-        const recentOrder = recent && ordersByCode.get(productionOrderKey(recent.product_code))
+        const assignment = assignments[setup.id]
+        const currentProduct = assignment?.productCode ?? recent?.product_code
+        const recentOrder = currentProduct && ordersByCode.get(productionOrderKey(currentProduct))
+        if (!record && order && (assignment !== undefined || machineRecords.some((entry) => entry.work_date === date))) {
+          onAssign(setup, { productCode: order.value, stage })
+        }
         setWorkDate(date)
         setReport(record ? {
           machine: setup, order: recentOrder && !recentOrder.order_locked ? recentOrder : undefined,
-          stage: productionStageOf(recent?.process_stage), configuredRecord: { id: record.id, stage },
+          stage: assignment?.stage ?? productionStageOf(recent?.process_stage), configuredRecord: { id: record.id, stage },
         } : { machine: setup, order, stage })
         setSetup(null)
       }} />}
-    {!readOnly && report && <ProductionMachineReport {...report} records={machineRecords} initialDate={workDate || previousLocalDate()}
+    {!readOnly && report && <ProductionMachineReport {...report} records={machineRecords} occupiedDates={occupiedDates} initialDate={workDate || previousTaipeiDate()}
       available={machines.some((machine) => machine.id === report.machine.id && machine.value === report.machine.value)
         && orders.some((order) => order.id === report.order?.id && order.value === report.order?.value && !order.order_locked)}
       close={() => setReport(null)} onChoose={(date) => { if (date) setWorkDate(date); setSetup(report.machine); setReport(null) }}
       onSaved={async (date, completed) => { setWorkDate(date); await onReported(completed); setReport(null) }}
-      onUpdateRecord={async (record, input, completed) => { await onUpdateRecord(record, input, completed); setWorkDate(input.work_date); setReport(null) }}
+      onUpdateRecord={async (record, input, completed) => {
+        await onUpdateRecord(record, input, completed)
+        if (assignments[report.machine.id]) onAssign(report.machine, { productCode: input.product_code, stage: productionStageOf(input.process_stage) })
+        setWorkDate(input.work_date)
+        setReport(null)
+      }}
       onDeleteRecord={onDeleteRecord} />}
   </section>
 }
 
-function ProductionMachineSetup({ machine, recent, records, initialDate, orders, productCodes, close, onSelect }: {
+function ProductionMachineSetup({ machine, recent, assignment, records, initialDate, orders, productCodes, close, onClear, onSelect }: {
   machine: ProductionOption; recent?: ProductionRecord; orders: ProductionOption[]; productCodes: string[]
+  assignment?: MachineAssignments[string]
   records: ProductionRecord[]; initialDate: string
-  close: () => void; onSelect: (date: string, stage: ProductionStage, order?: ProductionOption, record?: ProductionRecord) => void
+  close: () => void; onClear: () => void
+  onSelect: (date: string, stage: ProductionStage, order?: ProductionOption, record?: ProductionRecord) => void
 }) {
   const [date, setDate] = useState(initialDate)
-  const [productCode, setProductCode] = useState(() => orders.find((order) => productionOrderKey(order.value) === productionOrderKey(recent?.product_code ?? ''))?.value ?? '')
-  const record = records.find((entry) => entry.work_date === date)
-  const [stage, setStage] = useState<ProductionStage>(() => productionStageOf((record ?? recent)?.process_stage))
-  const selected = orders.find((order) => order.value === productCode)
+  const datedRecord = records.find((entry) => entry.work_date === date)
+  const [productCode, setProductCode] = useState(() => datedRecord?.product_code ?? assignment?.productCode ?? recent?.product_code ?? '')
+  const record = datedRecord && productionOrderKey(datedRecord.product_code) === productionOrderKey(productCode) ? datedRecord : undefined
+  const [stage, setStage] = useState<ProductionStage>(() => productionStageOf(record?.process_stage ?? assignment?.stage ?? recent?.process_stage))
+  const selected = orders.find((order) => productionOrderKey(order.value) === productionOrderKey(productCode))
 
   return <Modal title="加工設定" size="production-machine-dialog" close={close}>
     <form className="production-machine-modal-form production-record-form" onSubmit={(event) => {
@@ -1252,14 +1342,23 @@ function ProductionMachineSetup({ machine, recent, records, initialDate, orders,
           const value = event.target.value
           const nextRecord = records.find((entry) => entry.work_date === value)
           setDate(value)
+          if (nextRecord) setProductCode(nextRecord.product_code)
           const recentForProduct = recent && productionOrderKey(recent.product_code) === productionOrderKey(productCode) ? recent : undefined
-          setStage(productionStageOf((nextRecord ?? recentForProduct)?.process_stage))
+          const assignedStage = assignment && productionOrderKey(assignment.productCode) === productionOrderKey(productCode) ? assignment.stage : undefined
+          setStage(productionStageOf(nextRecord?.process_stage ?? assignedStage ?? recentForProduct?.process_stage))
         }} /></Field>
-        {!record && <Field label="加工產品"><select value={productCode} required onChange={(event) => { setProductCode(event.target.value); setStage('single') }}>
-          <option value="">{orders.length ? '請選擇產品編號' : '沒有可登記的產品訂單'}</option>
+        <Field label="加工產品"><select value={selected?.value ?? productCode} onChange={(event) => {
+          const value = event.target.value
+          if (!value) { onClear(); return }
+          setProductCode(value)
+          const matchingRecord = datedRecord && productionOrderKey(datedRecord.product_code) === productionOrderKey(value) ? datedRecord : undefined
+          setStage(productionStageOf(matchingRecord?.process_stage))
+        }}>
+          <option value="">請選擇加工產品</option>
+          {productCode && !selected && <option value={productCode}>{productCode}</option>}
           {getProductionOrderOptions(productCodes, orders).map(({ code, label }) =>
             <option value={code} key={code}>{label}</option>)}
-        </select></Field>}
+        </select></Field>
         <ProductionStageField stage={stage} onChange={setStage} />
       </div>
       <div className="production-machine-dialog-footer">
@@ -1277,8 +1376,9 @@ function machineReportDraft(record?: ProductionRecord) {
   }
 }
 
-function ProductionMachineReport({ machine, order, stage, configuredRecord, records, initialDate, available, close, onChoose, onSaved, onUpdateRecord, onDeleteRecord }: {
+function ProductionMachineReport({ machine, order, stage, configuredRecord, records, occupiedDates, initialDate, available, close, onChoose, onSaved, onUpdateRecord, onDeleteRecord }: {
   machine: ProductionOption; order?: ProductionOption; stage: ProductionStage; records: ProductionRecord[]
+  occupiedDates: Set<string>
   configuredRecord?: { id: string; stage: ProductionStage }
   initialDate: string; available: boolean; close: () => void; onChoose: (date: string) => void
   onSaved: (date: string, completed: boolean) => Promise<void>
@@ -1292,6 +1392,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, reco
   const [pending, setPending] = useState<'save' | 'delete' | null>(null)
   const busy = useRef(false)
   const { original, hours, minutes, quantity, notes, completed } = draft
+  const dateOccupied = !original && occupiedDates.has(date)
   const productCode = original?.product_code ?? order?.value
   const configuredStage = configuredRecord && configuredRecord.id === original?.id ? configuredRecord.stage : undefined
   const selectedStage = original ? configuredStage ?? productionStageOf(original.process_stage) : stage
@@ -1309,7 +1410,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, reco
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (busy.current) return
+    if (busy.current || dateOccupied) return
     const amount = Number(quantity)
     if (!date) { setError('請選擇加工日期'); return }
     if ((!original && !available) || !productCode) { setError('請先選擇可登記的產品與加工類型'); return }
@@ -1372,6 +1473,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, reco
           {productCode && <span>{productCode}・{PRODUCTION_STAGES[selectedStage]}</span>}
         </div>
         <Field label="加工日期"><input type="date" value={date} required disabled={Boolean(pending)} onChange={(event) => changeDate(event.target.value)} /></Field>
+        {dateOccupied && <p className="form-error" role="alert">此機台當天已有加工紀錄，請選擇其他日期。既有紀錄可從加工數量查詢編輯。</p>}
         {!original && !available && <Field label="產品與加工類型"><button className="button secondary" type="button" disabled={Boolean(pending)} onClick={() => onChoose(date)}>選擇產品與加工類型</button></Field>}
         <ProductionDurationFields
           hoursInput={<input aria-label="加工時數" inputMode="numeric" enterKeyHint="next" data-report-next="machine-report-minutes" maxLength={2} value={hours ?? ''} disabled={Boolean(pending)} onChange={(event) => {
@@ -1404,7 +1506,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, reco
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
       <div className="production-machine-dialog-footer">
-        <button className="button primary" type="submit" disabled={Boolean(pending) || (!original && !available)}>
+        <button className="button primary" type="submit" disabled={Boolean(pending) || dateOccupied || (!original && !available)}>
           {pending === 'save' ? '儲存中…' : original ? '儲存修改' : '儲存登記'}
         </button>
         <button className="button production-machine-cancel" type="button" disabled={Boolean(pending)} onClick={close}>取消</button>
