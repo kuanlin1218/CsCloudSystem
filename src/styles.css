@@ -6477,8 +6477,20 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
     --machine-dialog-label-width: 82px; /* 手機左側欄名靠左並留出右側輸入空間 */
   }
 
+  /* 手機版｜加工數量登記 → 機台圖塊 → 加工日期欄 */
+  .production-machine-dialog-body > .field > input[type="date"] {
+    box-sizing: border-box; /* 日期框的百分比寬度包含邊框及內距 */
+    inline-size: 100%; /* 日期框填滿表單右側欄位 */
+    min-inline-size: 0; /* 日期框可隨手機欄寬收縮 */
+    max-inline-size: 100%; /* 日期框上限為右側欄位寬度 */
+    -webkit-appearance: none; /* 避免 iPhone 原生日期框採用固定寬度 */
+    appearance: none; /* 由表單控制日期框尺寸，仍可開啟原生選擇器 */
+  }
 
-
+  .production-machine-dialog-body > .field > input[type="date"]::-webkit-date-and-time-value {
+    min-inline-size: 0; /* 讓日期內容區在固定欄寬內縮放 */
+    max-inline-size: 100%; /* 日期內容區的上限為日期框內側寬度 */
+  }
 
   .production-record-form { /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 手機表單的左側標題寬度 */
     --entry-label-width: 94px; /* 手機版｜加工管理系統 → 加工數量登記與編輯加工紀錄 → 日期、產品編號、機台、工時、數量與備註共用標題寬度 */
