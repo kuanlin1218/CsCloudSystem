@@ -3098,7 +3098,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 .production-machine-tile-product {
   overflow-wrap: anywhere; /* 長產品編號可換行保留完整值 */
   color: #d4e3eb; /* 產品編號文字色 */
-  font-size: 14px; /* 產品編號字級 */
+  font-size: 16px; /* 產品編號字級 */
 }
 
 :is(.production-machine-tile-stage, .production-machine-tile-caption) {
@@ -3311,8 +3311,13 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   overflow-wrap: anywhere; /* 讓長產品編號在窄視窗仍能換行 */
 }
 
+.production-machine-report-context > strong {
+  font-size: 20px;
+}
+
 .production-machine-report-context > span {
-  color: var(--entry-accent); /* 報工視窗的加工工程識別色 */
+  color: #76d1ff; /* 報工視窗的加工工程識別色 */
+  font-size: 20px;
 }
 
 
