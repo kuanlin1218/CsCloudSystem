@@ -1179,6 +1179,16 @@ function defaultMachineWorkDate(records: ProductionRecord[], machineCode: string
     : previousTaipeiDate(todayDate)
 }
 
+const productionMachinePhotos = {
+  vturn: { file: 'vturn20e-display.png', width: 1536, height: 1024, viewBox: '4 -8 1536 1024' },
+  np20: { file: 'np20-cnc-display.png', width: 1422, height: 1106, viewBox: '19 63 1422 1106' },
+}
+
+function productionMachinePhoto(machineCode: string) {
+  // 依車床本體的可見範圍校正取景中心，保留原圖比例。
+  return machineCode === 'MT01' ? productionMachinePhotos.vturn : productionMachinePhotos.np20
+}
+
 function ProductionEntryPage({ records, productCodes, orders, machines, allMachines, loading, readOnly, assignments, onAssign, onReported, onUpdateRecord, onDeleteRecord }: {
   records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean; readOnly: boolean
   allMachines: ProductionOption[]
@@ -1223,17 +1233,17 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
   }, [records, activeMachine, assignments])
 
   const MachineTile = readOnly ? 'div' : 'button'
+  // 機台名單先取得時，在加工總覽等待其他資料的同時載入需要的照片。
+  const pendingPhotos = loading ? new Set(machines.map((machine) => productionMachinePhoto(productionOrderKey(machine.value)).file)) : null
   return <section className="page-content production-system-page production-entry-page">
+    {pendingPhotos && [...pendingPhotos].map((file) => <link key={file} rel="preload" as="image" href={`${import.meta.env.BASE_URL}${file}`} />)}
     <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
     <div className="production-entry-workspace">
       {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label="使用中的機台與最近加工數量">
         {!machines.length && <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
-          // 加工總覽依車床本體的可見範圍校正取景中心，保留原圖比例與顯示大小。
-          const machinePhoto = machineCode === 'MT01'
-            ? { file: 'Vturn20E.png', width: 1536, height: 1024, viewBox: '4 -8 1536 1024' }
-            : { file: 'NP20-CNC車床圖.png', width: 1422, height: 1106, viewBox: '19 63 1422 1106' }
+          const machinePhoto = productionMachinePhoto(machineCode)
           const recent = latest.get(machineCode)
           const assignment = assignments[machine.id]
           const productCode = assignment?.productCode ?? recent?.product_code
