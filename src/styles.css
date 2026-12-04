@@ -3053,13 +3053,9 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   min-width: 0; /* 機台圖塊與加工數量清單隨窄螢幕縮小 */
 }
 
-/* 手機與電腦共用｜加工總覽 → 機台圖塊下方的最近加工數量 */
+/* 手機與電腦共用｜加工總覽 → 機台圖塊網格末端的最近加工數量 */
 .production-entry-latest {
   min-width: 0; /* 長產品編號在版面內換行 */
-  padding: 12px 14px; /* 清單與卡片邊框的間距 */
-  border: 1px solid var(--entry-line); /* 摘要外框 */
-  border-radius: 9px; /* 與機台圖塊的圓角一致 */
-  background: #182630; /* 摘要沿用機台圖塊底色 */
 }
 
 .production-entry-latest > header {
@@ -3080,7 +3076,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-entry-latest ul {
-  margin: 8px 0 0; /* 標題與首筆產品間距 */
+  margin: 0; /* 標題與首筆產品沿用圖塊的列間距 */
   padding: 0; /* 產品與標題左側對齊 */
   list-style: none; /* 產品採分隔線清單 */
 }
@@ -3110,6 +3106,10 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   display: grid; /* 開啟使用中的各機台圖塊 */
   grid-template-columns: repeat(3, minmax(0, 1fr)); /* 電腦版每列固定三張機台圖塊 */
   gap: 12px; /* 機台圖塊之間的距離 */
+}
+
+.production-machine-tiles > .production-entry-empty {
+  grid-column: 1 / -1; /* 尚無機台時，提示占整列，最近加工數量另起一列 */
 }
 
 .production-machine-tile {

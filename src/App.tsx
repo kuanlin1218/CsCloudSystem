@@ -1226,7 +1226,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
   return <section className="page-content production-system-page production-entry-page">
     <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
     <div className="production-entry-workspace">
-      {loading ? <PageSkeleton /> : machines.length ? <div className="production-machine-tiles" aria-label="使用中的機台">
+      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label="使用中的機台與最近加工數量">
+        {!machines.length && <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
           // 加工總覽依車床本體的可見範圍校正取景中心，保留原圖比例與顯示大小。
@@ -1294,19 +1295,19 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
             </MachineTile>
           </article>
         })}
-      </div> : <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
-      {!loading && <section className="production-entry-latest" aria-labelledby="production-entry-latest-title">
-        <header>
-          <h2 id="production-entry-latest-title">最近加工數量</h2>
-          {latestDay.date && <time dateTime={latestDay.date}>{formatDate(latestDay.date)}</time>}
-        </header>
-        {latestDay.groups.length ? <ul>
-          {latestDay.groups.map(({ code, stage, results }) => <li key={productionStageKey(code, stage)}>
-            <span>{code}<small>{PRODUCTION_STAGES[stage]}</small></span>
-            <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)} 顆</strong>
-          </li>)}
-        </ul> : <p>尚無加工紀錄</p>}
-      </section>}
+        <section className="production-machine-report production-entry-latest" aria-labelledby="production-entry-latest-title">
+          <header>
+            <h2 id="production-entry-latest-title">最近加工數量</h2>
+            {latestDay.date && <time dateTime={latestDay.date}>{formatDate(latestDay.date)}</time>}
+          </header>
+          {latestDay.groups.length ? <ul>
+            {latestDay.groups.map(({ code, stage, results }) => <li key={productionStageKey(code, stage)}>
+              <span>{code}<small>{PRODUCTION_STAGES[stage]}</small></span>
+              <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)} 顆</strong>
+            </li>)}
+          </ul> : <p>尚無加工紀錄</p>}
+        </section>
+      </div>}
     </div>
     {!readOnly && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
       assignment={assignments[setup.id]} datedRecord={setupRecord}
