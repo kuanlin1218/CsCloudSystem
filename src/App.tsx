@@ -1229,10 +1229,15 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
       {loading ? <PageSkeleton /> : machines.length ? <div className="production-machine-tiles" aria-label="使用中的機台">
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
-          const machinePhoto = machineCode === 'MT01' ? 'Vturn20E.png' : 'NP20-CNC車床圖.png'
+          // 加工總覽依車床本體的可見範圍校正取景中心，保留原圖比例與顯示大小。
+          const machinePhoto = machineCode === 'MT01'
+            ? { file: 'Vturn20E.png', width: 1536, height: 1024, viewBox: '4 -8 1536 1024' }
+            : { file: 'NP20-CNC車床圖.png', width: 1422, height: 1106, viewBox: '19 63 1422 1106' }
           const recent = latest.get(machineCode)
           const assignment = assignments[machine.id]
           const productCode = assignment?.productCode ?? recent?.product_code
+          const codeParts = productCode?.match(/^([^<＜〈]+)([<＜〈][^>＞〉]+[>＞〉].*)$/)
+          const codeLines = codeParts ? codeParts.slice(1) : productCode ? [productCode] : []
           const order = productCode ? ordersByCode.get(productionOrderKey(productCode)) : undefined
           const orderCompleted = Boolean(order?.completed_on)
           const stage = assignment?.stage ?? productionStageOf(recent?.process_stage)
@@ -1243,34 +1248,48 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
             ? Math.max(0, Math.min(100, stageCount / orderQuantity * 100))
             : null
           return <article className="production-machine-tile" key={machine.id} data-order-completed={orderCompleted || undefined}>
-            <MachineTile className="production-machine-report" type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
+            <MachineTile className="production-machine-report" data-unassigned={!productCode || undefined} type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
               setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
               if (!productCode) { setSetup(machine); return }
               setReport({ machine, order: order && !order.order_locked ? order : undefined, stage })
             }}>
               <span className="production-machine-tile-heading">
                 <span className="production-machine-tile-photo">
-                  <img src={`${import.meta.env.BASE_URL}${machinePhoto}`} alt="" loading="lazy" decoding="async" />
+                  <span className="production-machine-tile-visual">
+                    <svg className="production-machine-tile-image" viewBox={machinePhoto.viewBox} aria-hidden="true" focusable="false">
+                      <image href={`${import.meta.env.BASE_URL}${machinePhoto.file}`} width={machinePhoto.width} height={machinePhoto.height} />
+                    </svg>
+                    <strong className="production-machine-tile-name">{machine.value}</strong>
+                  </span>
                 </span>
-                <strong className="production-machine-tile-name">{machine.value}</strong>
-                <span className="production-machine-tile-product">{productCode || '目前無派工'}</span>
-                {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
+                <span className="production-machine-tile-info">
+                  <span className="production-machine-tile-product-details">
+                    {productCode
+                      ? codeLines.map((line, index) => <span key={index} className="production-machine-tile-product" title={productCode}
+                        style={{ '--machine-product-length': line.length } as CSSProperties}>{line}</span>)
+                      : <span className="production-machine-tile-status">目前無派工</span>}
+                    {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
+                  </span>
+                  {count !== null && <span className="production-machine-tile-total">
+                    <span className="production-machine-tile-caption">本機累計</span>
+                    <span className="production-machine-tile-count">
+                      <strong style={{ '--machine-count-length': formatNumber(count).length } as CSSProperties}>{formatNumber(count)}</strong>
+                    </span>
+                  </span>}
+                </span>
               </span>
-              {count !== null && <><span className="production-machine-tile-total">
-                <strong>{formatNumber(count)}</strong>
-                <small>顆</small>
-              </span>
-              <span className="production-machine-tile-caption">本機累計</span></>}
               {stageCount !== null && <span className="production-machine-tile-order">
-                {orderCompleted && <small className="production-machine-tile-completion">訂單完成</small>}
-                <span className="production-machine-tile-order-summary">
-                  <span className="production-machine-tile-order-caption">目前總量／訂單總量</span>
-                  <span>{formatNumber(stageCount)}{progressPercent === null ? ' 顆 / 未設定' : ` / ${formatNumber(orderQuantity)} 顆`}</span>
+                {orderCompleted && <small className="production-machine-tile-completion">
+                  訂單完成<Check size={12} aria-hidden="true" />
+                </small>}
+                <span className="production-machine-tile-progress"
+                  data-progress={progressPercent === null ? undefined : progressPercent >= 100 ? 'complete' : progressPercent >= 50 ? 'halfway' : 'early'}>
+                  {progressPercent !== null && <span className="production-machine-tile-progress-fill" style={{ width: `${progressPercent}%` }} aria-hidden="true" />}
+                  <span className="production-machine-tile-order-summary">
+                    目前{'\u00a0'}{formatNumber(stageCount)}{' / '}訂單{'\u00a0'}
+                    {progressPercent === null ? '未設定' : formatNumber(orderQuantity)}
+                  </span>
                 </span>
-                {progressPercent !== null && <span className="production-machine-tile-progress"
-                  data-progress={progressPercent >= 100 ? 'complete' : progressPercent >= 50 ? 'halfway' : 'early'} aria-hidden="true">
-                  <span style={{ width: `${progressPercent}%` }} />
-                </span>}
               </span>}
             </MachineTile>
           </article>

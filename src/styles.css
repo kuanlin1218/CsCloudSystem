@@ -3118,158 +3118,287 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-machine-report {
-  display: grid; /* 機台、產品、類型與累計由上往下排列 */
-  grid-template-rows: auto auto 1fr auto auto auto; /* 讓底部累計與進度條在同列圖塊對齊 */
-  align-items: start; /* 圖塊文字與數字靠上對齊 */
-  gap: 4px; /* 圖塊各資訊的間距 */
-  width: 100%; /* 圖塊整個內容皆可點按報工 */
+  display: grid; /* 上方放車床與加工資訊，下方放訂單進度 */
+  grid-template-columns: minmax(0, 1fr); /* 車床與底部進度上下排列 */
+  align-content: start; /* 圖塊等高時，額外空間留在進度條下方 */
+  gap: 8px; /* 數量摘要及本機累計緊貼進度列 */
+  width: 100%; /* 整張圖塊皆可點按 */
   height: 100%; /* 同一列的圖塊底部對齊 */
-  min-height: 188px; /* 放大報工圖塊的點按區 */
-  padding: 16px; /* 圖塊資訊與邊框的距離 */
+  min-height: 188px; /* 保留車床照片與觸控空間 */
+  padding: 12px; /* 圖塊資訊與邊框的距離 */
   border: 1px solid #33505b; /* 機台圖塊的藍灰外框 */
-  border-top: 3px solid #438b89; /* 機台圖塊的識別線 */
-  border-radius: 9px; /* 機台圖塊四角 */
-  background: #182630; /* 機台圖塊底色 */
+  border-top: 3px solid #438b89; /* 機台圖塊的青色識別線 */
+  border-radius: 12px; /* 機台圖塊四角 */
+  background-color: #182630; /* 機台圖塊的深藍底色 */
+  background-image:
+    radial-gradient(circle at 7px 7px, #affaff 0 1px, #4bd5de65 3px, transparent 10px),
+    radial-gradient(circle at calc(100% - 7px) 7px, #affaff 0 1px, #4bd5de65 3px, transparent 10px),
+    radial-gradient(circle at 7px calc(100% - 7px), #affaff 0 1px, #4bd5de65 3px, transparent 10px),
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #affaff 0 1px, #4bd5de65 3px, transparent 10px),
+    radial-gradient(ellipse at 28% 85%, #2d80a134, transparent 72%); /* 所有機台共用四角青光與車床框後方光暈 */
   color: #eef5fa; /* 機台圖塊主要文字色 */
   font: inherit; /* 圖塊沿用網站字型 */
-  text-align: left; /* 與現場設備編號閱讀方向一致 */
+  text-align: left; /* 右欄文字沿左緣閱讀 */
 }
 
 button.production-machine-report {
-  cursor: pointer; /* 管理員可進入這台機台的加工登記視窗 */
+  cursor: pointer; /* 管理員可由圖塊進入加工登記或設定 */
 }
 
 button.production-machine-report:is(:hover, :focus-visible, :active) {
-  border-color: #8bc5de; /* 機台圖塊移入、聚焦或按下時的淺霧藍邊線 */
-  background: #254353; /* 操作機台圖塊時的深藍灰底色 */
+  border-color: #8bc5de; /* 點按或聚焦圖塊時的淺霧藍邊線 */
+  background-color: #254353; /* 點按或聚焦圖塊時的深藍灰底色 */
 }
 
 .production-machine-tile-heading {
-  display: grid; /* 機台編號、產品編號及工程類型上下排列 */
-  grid-template-columns: auto minmax(0, 1fr); /* 左欄放車床照片，右欄放兩列編號及工程類型 */
-  grid-column: 1 / -1; /* 車床照片與右欄文字使用圖塊上方的完整寬度 */
-  grid-row: 1 / 4; /* 圖塊上方三列供車床照片與右欄文字使用 */
-  gap: 2px 10px; /* 右欄文字的列距及車床照片旁的留白 */
+  display: grid; /* 左欄放車床，右欄放加工資訊或派工狀態 */
+  align-self: start; /* 同一排的圖塊都從車床框上緣開始 */
+  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); /* 車床框占 42%，右側加工資訊占 58% */
+  gap: clamp(8px, 2vw, 16px); /* 車床框與右側資訊的距離 */
+  container-type: inline-size; /* 機台編號和數量依圖塊可用寬度縮放 */
 }
 
 .production-machine-tile-photo {
-  grid-column: 1; /* 車床照片固定在機台與工程資訊左方 */
-  grid-row: 1 / 4; /* 車床照片跨過機台編號、產品編號及工程類型三列 */
-  align-self: center; /* 車床照片在右欄三列的高度內垂直置中 */
-  width: 72px; /* 圖塊左側三列照片框的寬度 */
-  height: 60px; /* 圖塊左側三列照片框的高度 */
+  display: grid; /* 左欄的照片與機台編號在同一個格線框 */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* 車床與編號疊在同一格 */
+  position: relative;
+  isolation: isolate;
+  align-self: start; /* 右欄較高時仍由上緣對齊 */
+  box-sizing: border-box;
+  width: 100%; /* 正方形以左欄的完整寬度為基準 */
+  aspect-ratio: 1 / 1; /* 車床切角框的外寬與外高相同 */
+  clip-path: polygon(0 8%,8% 0,28% 0,31% 3%,68% 3%,71% 0,92% 0,100% 8%,100% 92%,92% 100%,8% 100%,0 92%);
+  padding: 5px 5px 6px; /* 車床及機台編號與框線的距離 */
+  border: 1px solid #67a6be; /* 車床周圍的青藍外框 */
+  border-radius: 0; /* 車床外框採斜切角 */
+  background:
+    linear-gradient(110deg, #9ed5e423 0 39%, transparent 39.3%), /* 車床框左上方的斜面反光 */
+    linear-gradient(#79bfd327 1px, transparent 1px) center / 12px 12px,
+    linear-gradient(90deg, #79bfd327 1px, transparent 1px) center / 12px 12px,
+    linear-gradient(155deg, #2d4b5a, #0d202e 70%); /* 車床後方的工程格線與深藍底 */
+  box-shadow: inset 0 0 0 3px #254253, 0 0 12px #57bbdc26; /* 車床框的內框與外光 */
+  transform: translateY(var(--machine-photo-offset-y, 12px)); /* 電腦版車床框下移 12 px，手機版另設位移 */
 }
 
-.production-machine-tile-photo > img {
-  display: block; /* 讓車床彩照貼齊照片框，避免行內圖片的底部空隙 */
-  width: 100%; /* 配合圖塊左側照片框的寬度 */
-  height: 100%; /* 配合圖塊左側照片框的高度 */
-  object-fit: contain; /* 等比例顯示車床彩照，保留完整機身 */
+.production-machine-tile-visual {
+  position: absolute; /* 圖片原始尺寸不參與車床框高度計算 */
+  inset: 6px 5px; /* 車床照片與編號置於正方形框內 */
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.production-machine-tile-visual > .production-machine-tile-image {
+  grid-area: 1 / 1;
+  place-self: center;
+  width: 100%;
+  height: 87%; /* 車床占滿框內中央，底部與大字編號重疊 */
+  transform: translateY(-8px); /* 車床本體略往上移，縮短與上框線的留白 */
+  min-height: 0; /* 圖檔的原始高度不會撐開機台圖塊 */
+}
+
+.production-machine-tile-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(125deg,#a9deed,#47859c 38%,#7ae3de 64%,#e5b48c);
+  clip-path: polygon(evenodd,0 8%,8% 0,28% 0,31% 3%,68% 3%,71% 0,92% 0,100% 8%,100% 92%,92% 100%,8% 100%,0 92%,0 8%,1% 8.5%,1% 91.5%,8.5% 99%,91.5% 99%,99% 91.5%,99% 8.5%,91.5% 1%,71.5% 1%,68.5% 4%,30.5% 4%,27.5% 1%,8.5% 1%,1% 8.5%); /* 車床展示框的金屬切角輪廓 */
+}
+
+.production-machine-tile-photo::after {
+  content: "";
+  position: absolute;
+  inset: 4px; /* 切角框內側的第二道金屬刻線 */
+  clip-path: inherit;
+  border: 1px solid #8eccdf;
+  opacity: .65;
+  pointer-events: none;
 }
 
 .production-machine-tile-name {
-  grid-column: -2 / -1; /* 機台編號放在車床照片右方 */
-  grid-row: 1; /* 機台編號在產品編號上方 */
-  overflow-wrap: anywhere; /* 長機台編號可換行 */
-  font-size: 20px; /* 機台編號字級 */
+  grid-area: 1 / 1;
+  align-self: end;
+  transform: translateY(-2px); /* 編號相對車床照片下移一點 */
+  position: relative;
+  font-size: clamp(19px, 12cqi, 54px); /* 機台編號隨車床框等比縮小 */
+  font-weight: 800; /* 放大後清楚辨識機台編號 */
+  line-height: 1.15; /* 機台編號換行時保持緊湊 */
+  overflow-wrap: anywhere; /* 長機台編號可在左欄內換行 */
+  text-align: center; /* 機台編號對齊車床框中央 */
+  filter: drop-shadow(0 2px 2px #08121b); /* 金屬編號與車床間的暗部陰影 */
+}
+
+.production-machine-tile-info {
+  display: flex; /* 右欄獨立排列編號與本機累計，減少空白 */
+  flex-direction: column;
+  grid-area: 1 / 2; /* 本機累計收在車床框同一列，讓出下方摘要整列 */
+  justify-content: flex-start; /* 累計貼齊右欄下緣 */
+  gap: 0px;
+  min-width: 0; /* 避免右欄內容撐開圖塊 */
+  overflow-wrap: anywhere; /* 長訂單數字留在右欄 */
+}
+
+.production-machine-report[data-unassigned] .production-machine-tile-info {
+  grid-row: 1;
+  align-self: center; /* 無派工的狀態文字垂直置中 */
+}
+
+.production-machine-tile-product-details {
+  display: grid; /* 工程類型排在產品編號下方 */
+  grid-template-columns: minmax(0, 1fr); /* 產品編號不會改變右欄寬度 */
+  gap: 3px; /* 產品編號、工程類型及斜紋的間距 */
+  container-type: inline-size; /* 產品編號依右欄實際寬度縮放 */
+}
+
+.production-machine-tile-product-details::before {
+  content: ""; /* 圖塊右欄的斜紋為純裝飾 */
+  height: 6px; /* 產品或狀態上方的斜紋高度 */
+  border-block: 1px solid #49758a; /* 以細線框住右欄的青藍斜紋 */
+  background: repeating-linear-gradient(125deg, #69bcd0 0 3px, transparent 3px 6px) left / 72% 100% no-repeat; /* 從左向右排列青藍斜紋 */
+}
+
+:is(.production-machine-tile-product, .production-machine-tile-status) {
+  font-weight: 700; /* 讓右欄主文字與加工類型容易區分 */
+  line-height: 1.2; /* 右欄主文字的行高 */
+}
+
+:is(.production-machine-tile-name, .production-machine-tile-product) {
+  background: var(--machine-number-gradient, linear-gradient(#fff 10%, #d6faff 45%, #65c8df 76%, #39839d));
+  background-clip: text;
+  color: transparent;
 }
 
 .production-machine-tile-product {
-  grid-column: -2 / -1; /* 產品編號與機台編號靠左對齊 */
-  grid-row: 2; /* 產品編號或目前無派工顯示在機台編號下方 */
-  overflow-wrap: anywhere; /* 長產品編號可換行保留完整值 */
-  color: #76d1ff; /* 產品編號文字色 */
-  font-size: 18px; /* 產品編號字級 */
+  --machine-number-gradient: linear-gradient(#fff7df 10%, #ffe2a1 45%, #ffc164 76%, #d88a41); /* 第一行產品編號使用琥珀金漸層 */
+  font-family: var(--font-family-monospace); /* 產品編號使用全站共用等寬字型 */
+  font-size: clamp(10px, calc(155cqi / var(--machine-product-length, 1)), 21px); /* 依字數等比例縮小，讓完整編號盡量留在一列 */
+  overflow-wrap: anywhere; /* 超長的產品或訂單編號可完整折行 */
 }
 
-:is(.production-machine-tile-stage, .production-machine-tile-caption) {
-  color: #9fb7c4; /* 類型與加工累計的輔助文字色 */
-  font-size: 12px; /* 類型與累計標籤字級 */
+.production-machine-tile-product + .production-machine-tile-product {
+  --machine-number-gradient: linear-gradient(#fcf4ff 10%, #e9d8ff 45%, #cfacf5 76%, #ac82dc); /* 第二行訂單編號使用淡紫漸層 */
+  font-size: clamp(9px, calc(125cqi / var(--machine-product-length, 1)), 14px); /* 第二行訂單編號使用較小字級 */
+}
+
+.production-machine-tile-status {
+  color: #8cddff; /* 無派工狀態使用亮藍色 */
+  font-size: clamp(15px, 14cqi, 32px); /* 無派工狀態依右欄實際寬度縮放 */
 }
 
 .production-machine-tile-stage {
-  grid-column: 2; /* 工程類型與產品編號在照片右側靠左對齊 */
-  grid-row: 3; /* 工程類型固定於產品編號下方 */
-  overflow-wrap: anywhere; /* 工程類型及鎖定標記可在窄圖塊內換行 */
+  border-block-start: 1px solid #49758a; /* 分隔產品編號和下方工程類型 */
+  padding-block-start: 2px; /* 工程類型與分隔線的距離 */
+  color: #a5c8db; /* 右欄工程類型與鎖定狀態的淺藍色 */
+  font-size: 12px; /* 工程類型字級 */
 }
 
 .production-machine-tile-total {
-  display: flex; /* 顆數與單位並排 */
-  flex-wrap: wrap; /* 累計達多位數時單位可換行 */
-  align-items: baseline; /* 顆數與單位底部對齊 */
-  gap: 4px; /* 顆數與單位的間距 */
-  grid-row: 4; /* 大數字固定在圖塊下方 */
-  margin-block-start: 6px; /* 本機累計數字與上方車床照片及工程資訊分開 */
-  color: var(--entry-accent); /* 加工累計數量的識別色 */
+  container-type: inline-size; /* 累計數量依右欄實際寬度縮放 */
+  display: grid; /* 本機累計標籤放在大數字上方 */
+  gap: 3px; /* 累計標籤與顆數的距離 */
+  color: var(--entry-accent); /* 本機累計使用青綠文字 */
 }
 
-.production-machine-tile-total > strong {
+.production-machine-tile-caption {
+  font-size: 12px; /* 本機累計標籤字級 */
+  text-align: end; /* 本機累計標籤靠右欄邊緣 */
+}
+
+.production-machine-tile-count {
+  display: flex; /* 本機累計顆數與「顆」單位排在一起 */
+  justify-content: flex-end; /* 累計數量靠右欄邊緣 */
+  align-items: baseline; /* 本機累計顆數與單位對齊文字基線 */
+  gap: 4px; /* 本機累計顆數與單位之間的留白 */
+  min-width: 0;
+  white-space: nowrap; /* 累計數量及千分位逗號保持單行 */
+}
+
+.production-machine-tile-count > strong {
+  background: linear-gradient(#b6ffdb, #61daca 72%, #44aead); /* 本機累計的薄荷綠金屬字面 */
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 1px #0b2028);
+  min-width: 0; /* 特長累計數字可縮至右欄的可用寬度 */
   font-family: var(--font-family-monospace); /* 累計顆數沿用全站等寬字型 */
-  font-size: clamp(26px, 4vw, 38px); /* 放大機台累計數字並隨畫面寬度縮放 */
-  line-height: 1; /* 大數字與累計標籤保持緊湊 */
-  overflow-wrap: anywhere; /* 累計超長時留在圖塊範圍 */
+  font-size: min(34px, calc(155cqi / var(--machine-count-length, 1))); /* 按含逗號的字數縮放，保留完整數量 */
+  line-height: 1; /* 數字與「顆」單位保持緊湊 */
 }
 
-.production-machine-tile-order {
-  display: grid; /* 完工標記靠左，訂單摘要靠右，進度條在下 */
-  grid-template-columns: auto minmax(0, 1fr); /* 左欄容納完工標記，右欄使用剩餘寬度 */
-  gap: 4px 8px; /* 進度條的上下間距與完工標記到訂單摘要的橫向間距 */
-  grid-row: 6; /* 將訂單加工進度放在圖塊最下方 */
-  margin-block-start: 6px; /* 與本機累計區分開 */
-  overflow-wrap: anywhere; /* 數量較長時可在圖塊內換行 */
-  color: #d4e3eb; /* 訂單進度數字的文字色 */
-  font-size: 14px; /* 訂單進度數字的字級 */
-}
-
-.production-machine-tile-completion {
-  grid-column: 1; /* 完工標記位於進度條左上方 */
-  align-self: end; /* 完工標記貼齊進度條上方 */
-  font-size: 12px; /* 進度條上方的完工標記字級 */
-  font-weight: 700; /* 讓訂單完成字樣清楚可辨 */
-  color: var(--machine-order-completed-color); /* 進度條上方的完工標記文字色 */
+.production-machine-tile-count > small {
+  flex: none; /* 為「顆」保留完整字寬 */
 }
 
 .production-machine-tile-order-summary {
-  display: grid; /* 說明在上，跨機台累計及訂單總量在下 */
-  grid-column: 2; /* 訂單摘要放在完工標記右方 */
-  gap: 2px; /* 說明與數量的行距 */
-  text-align: end; /* 說明與數量沿圖塊右側對齊 */
+  grid-area: 1 / 1; /* 摘要疊在進度填色上方，沿軌道左端顯示 */
+  justify-self: start;
+  z-index: 1;
+  padding: 1px 5px;
+  text-shadow: 0 1px 2px #101d2a, 0 0 1px #101d2a; /* 文字直接疊在進度條上，以細字影襯出數量 */
+  white-space: nowrap; /* 目前及訂單數量保持單行 */
+  line-height: 1.1;
+  color: #eef7ff; /* 進度條內的數量使用霧白文字 */
+  font-size: clamp(8px, 5cqi, 12px); /* 窄進度條縮小摘要字級 */
 }
 
-.production-machine-tile-order-caption {
-  color: #9fb7c4; /* 跨機台累計與訂單總量的說明文字色 */
-  font-size: 12px; /* 進度說明與本機累計標籤同級 */
+.production-machine-tile-order {
+  display: flex; /* 完工標記與進度條並排於圖塊最下方 */
+  flex-wrap: wrap; /* 空間不足時，進度條移到完工勾號下方 */
+  align-items: center; /* 完工勾號與進度條垂直對齊 */
+  gap: 2px 8px; /* 完工標記與進度軌道的間距 */
 }
 
-.production-machine-tile[data-order-completed] .production-machine-tile-order-summary > span:last-child {
-  color: var(--machine-order-completed-color); /* 已完工圖塊的跨機台累計與訂單總量文字色 */
+.production-machine-tile-completion {
+  display: inline-flex; /* 完工文字與圓形勾號並排 */
+  align-items: center; /* 讓勾號對齊完工文字 */
+  gap: 4px; /* 完工文字與勾號的距離 */
+  flex: none; /* 保留完整「訂單完成」與勾號的寬度 */
+  font-size: 12px; /* 圖塊底部的完工標記字級 */
+  font-weight: 700; /* 讓完工標記清楚可辨 */
+  color: var(--machine-order-completed-color); /* 完工標記淡紫色 */
+}
+
+.production-machine-tile-completion > svg {
+  box-sizing: content-box; /* 勾號圖示外圍保留圓形內距 */
+  padding: 2px; /* 勾號和圓形邊緣的距離 */
+  border-radius: 50%; /* 已完工勾號的圓形底 */
+  background: var(--machine-order-completed-color); /* 圓形勾號的淡紫色底 */
+  color: #302445; /* 勾號在淡紫色底上採深色 */
 }
 
 .production-machine-tile-progress {
-  grid-column: 1 / -1; /* 進度條跨滿圖塊底部兩欄 */
-  height: 8px; /* 進度條的高度 */
+  flex: 1 1 140px; /* 進度條填滿可用寬度並為摘要留出空間 */
+  min-width: 0;
+  container-type: inline-size; /* 摘要依進度條寬度縮放 */
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  align-items: center;
+  min-height: 14px; /* 較細的進度軌道仍容納單行數量 */
   overflow: hidden; /* 進度填色與軌道共用圓角 */
   border-radius: 99px; /* 進度條兩端的圓角 */
   background: var(--entry-line); /* 尚未達成的進度區段 */
 }
 
-.production-machine-tile-progress > span {
-  display: block; /* 讓填色寬度反映跨機台累計佔訂單總量的比例 */
-  height: 100%; /* 填色與軌道同高 */
+.production-machine-tile-progress-fill {
+  grid-area: 1 / 1; /* 以填色寬度顯示實際完成比例 */
+  align-self: stretch; /* 填色與進度軌道同高 */
   border-radius: inherit; /* 填色末端沿用軌道的圓角 */
   background: #ee7d7d; /* 未達訂單總量一半 */
 }
 
-.production-machine-tile-progress[data-progress="halfway"] > span {
+.production-machine-tile-progress[data-progress="halfway"] > .production-machine-tile-progress-fill {
   background: #edbd62; /* 至少完成一半，尚未達到訂單總量 */
 }
 
-.production-machine-tile-progress[data-progress="complete"] > span {
+.production-machine-tile-progress[data-progress="complete"] > .production-machine-tile-progress-fill {
   background: #71d49b; /* 已達到訂單總量 */
 }
 
-.production-machine-tile[data-order-completed] .production-machine-tile-progress > span {
-  background: var(--machine-order-completed-color); /* 已完工圖塊以淡紫色呈現實際數量比例 */
+.production-machine-tile[data-order-completed] .production-machine-tile-progress {
+  box-shadow: 0 0 0 1px #a37ee5, 0 0 8px #ad7df28c; /* 已完工進度軌道的淡紫光框 */
+}
+
+.production-machine-tile[data-order-completed] .production-machine-tile-progress-fill {
+  background: linear-gradient(90deg, #8f60d0, #ead8ff); /* 已完工進度以紫色漸層顯示實際比例 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 機台加工設定／報工視窗 */
@@ -6435,44 +6564,9 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   }
 
   .production-machine-report {
-    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 本機累計與訂單摘要在手機並排 */
-    gap: 2px 10px; /* 縮短手機圖塊的垂直間距 */
     min-height: 140px; /* 手機保持整張圖塊可點按 */
     padding: 9px 12px; /* 縮短手機圖塊上下留白 */
-  }
-
-  .production-machine-tile-total {
-    grid-column: 1; /* 本機累計顆數留在左半 */
-  }
-
-  .production-machine-tile-caption {
-    grid-column: 1; /* 本機累計說明對齊左側顆數 */
-    grid-row: 5; /* 說明留在顆數下方 */
-  }
-
-  .production-machine-tile-order {
-    display: contents; /* 訂單摘要靠右，進度條可延伸整列 */
-  }
-
-  .production-machine-tile-order-summary {
-    grid-row: 4 / 6; /* 與本機累計顆數及說明共用兩列 */
-    align-self: end; /* 兩區的底邊對齊 */
-  }
-
-  .production-machine-tile-completion {
-    grid-column: 1 / -1; /* 訂單完成從左側起排，保留完整一列 */
-    grid-row: 6; /* 完工標記排在本機累計下方 */
-    margin-block-start: 4px; /* 完工標記與上方的加工數量保持間距 */
-  }
-
-  .production-machine-tile-progress {
-    grid-row: 6; /* 進度條在兩組數量下方 */
-    margin-block-start: 4px; /* 進度條與數量保持間距 */
-  }
-
-  .production-machine-tile[data-order-completed] .production-machine-tile-progress {
-    grid-row: 7; /* 已完工進度條排在完工標記正下方 */
-    margin-block-start: 0; /* 完工標記與進度條使用圖塊的列間距 */
+    --machine-photo-offset-y: 0px; /* 手機車床框與右欄頂端對齊，避開下方進度條 */
   }
 
   .modal.production-machine-dialog {
