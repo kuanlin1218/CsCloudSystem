@@ -1247,8 +1247,15 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
               if (!productCode) { setSetup(machine); return }
               setReport({ machine, order: order && !order.order_locked ? order : undefined, stage })
             }}>
-              <strong className="production-machine-tile-name">{machine.value}</strong>
-              <span className="production-machine-tile-product">{productCode || '目前無派工'}</span>
+              <span className="production-machine-tile-heading">
+                <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M2 7 4.5 4h15L22 7v9H2zM2 7h20M5 16v2h3m8 0h3v-2" />
+                  <rect x="4.5" y="9" width="10" height="5" rx="1" />
+                  <path d="m7 12.5 2-2M17.5 9.5h2m-2 3.5h2" />
+                </svg>
+                <strong className="production-machine-tile-name">{machine.value}</strong>
+                <span className="production-machine-tile-product">{productCode || '目前無派工'}</span>
+              </span>
               {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
               {count !== null && <><span className="production-machine-tile-total">
                 <strong>{formatNumber(count)}</strong>
