@@ -3113,6 +3113,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-machine-tile {
+  --machine-order-completed-color: #d3b8ff; /* 加工總覽機台圖塊的完工標記、數量與進度條共用淡紫色 */
   position: relative; /* 設定按鈕靠圖塊右上定位 */
   min-width: 0; /* 長產品編號保留在圖塊內 */
 }
@@ -3154,6 +3155,13 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   overflow-wrap: anywhere; /* 長產品編號可換行保留完整值 */
   color: #76d1ff; /* 產品編號文字色 */
   font-size: 18px; /* 產品編號字級 */
+}
+
+.production-machine-tile-completion {
+  display: inline-block; /* 訂單完成可整組換到產品編號下一行 */
+  font-size: 12px; /* 產品編號旁的完工標記字級 */
+  font-weight: 700; /* 讓訂單完成字樣清楚可辨 */
+  color: var(--machine-order-completed-color); /* 產品編號旁的完工標記文字色 */
 }
 
 :is(.production-machine-tile-stage, .production-machine-tile-caption) {
@@ -3202,6 +3210,10 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   font-size: 12px; /* 進度說明與本機累計標籤同級 */
 }
 
+.production-machine-tile[data-order-completed] .production-machine-tile-order-summary > span:last-child {
+  color: var(--machine-order-completed-color); /* 已完工圖塊的跨機台累計與訂單總量文字色 */
+}
+
 .production-machine-tile-progress {
   height: 8px; /* 進度條的高度 */
   overflow: hidden; /* 進度填色與軌道共用圓角 */
@@ -3222,6 +3234,10 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 .production-machine-tile-progress[data-progress="complete"] > span {
   background: #71d49b; /* 已達到訂單總量 */
+}
+
+.production-machine-tile[data-order-completed] .production-machine-tile-progress > span {
+  background: var(--machine-order-completed-color); /* 已完工圖塊以淡紫色呈現實際數量比例 */
 }
 
 .production-machine-tile-setup {
@@ -3455,6 +3471,10 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   border-color: var(--entry-accent, #7cdcc7); /* 已選取的完工按鈕使用青綠外框 */
   background: #1e4942; /* 已選取的完工按鈕底色 */
   color: #d3fff2; /* 已選取的完工按鈕文字與勾號色 */
+}
+
+.production-record-form .button.production-completion-toggle[data-recorded]:disabled {
+  opacity: 1; /* 已登記完工的唯讀勾號與文字保持清晰 */
 }
 
 .production-entry-empty {
