@@ -3114,7 +3114,6 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .production-machine-tile {
   --machine-order-completed-color: #d3b8ff; /* 加工總覽機台圖塊的完工標記、數量與進度條共用淡紫色 */
-  position: relative; /* 設定按鈕靠圖塊右上定位 */
   min-width: 0; /* 長產品編號保留在圖塊內 */
 }
 
@@ -3146,35 +3145,37 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 .production-machine-tile-heading {
-  display: grid; /* 車床圖示靠左，機台與產品編號在右側上下排列 */
-  grid-template-columns: auto minmax(0, 1fr); /* 圖示維持大小，長編號在剩餘寬度內換行 */
-  grid-column: 1 / -1; /* 圖示與兩個編號使用圖塊上方的完整寬度 */
-  grid-row: 1 / 3; /* 上方區域保留給機台編號及產品編號 */
-  gap: 2px 10px; /* 兩列編號之間與車床圖示旁的留白 */
+  display: grid; /* 機台編號、產品編號及工程類型上下排列 */
+  grid-template-columns: auto minmax(0, 1fr); /* 左欄放車床照片，右欄放兩列編號及工程類型 */
+  grid-column: 1 / -1; /* 車床照片與右欄文字使用圖塊上方的完整寬度 */
+  grid-row: 1 / 4; /* 圖塊上方三列供車床照片與右欄文字使用 */
+  gap: 2px 10px; /* 右欄文字的列距及車床照片旁的留白 */
 }
 
-button.production-machine-report > .production-machine-tile-heading {
-  padding-inline-end: 44px; /* 管理員圖塊的機台與產品編號避開右上角扳手 */
+.production-machine-tile-photo {
+  grid-column: 1; /* 車床照片固定在機台與工程資訊左方 */
+  grid-row: 1 / 4; /* 車床照片跨過機台編號、產品編號及工程類型三列 */
+  align-self: center; /* 車床照片在右欄三列的高度內垂直置中 */
+  width: 72px; /* 圖塊左側三列照片框的寬度 */
+  height: 60px; /* 圖塊左側三列照片框的高度 */
 }
 
-.production-machine-tile-heading > svg {
-  grid-column: 1; /* 車床圖示固定在兩個編號左方 */
-  grid-row: 1 / 3; /* 車床圖示跨過機台編號和產品編號兩列 */
-  align-self: center; /* 圖示在兩列編號之間垂直置中 */
-  width: 54px; /* 圖塊左側放大的車床圖示寬度 */
-  height: 45px; /* 圖塊左側放大的車床圖示高度 */
-  color: #b7dce8; /* 車床圖示使用淡青色描邊 */
+.production-machine-tile-photo > img {
+  display: block; /* 讓車床彩照貼齊照片框，避免行內圖片的底部空隙 */
+  width: 100%; /* 配合圖塊左側照片框的寬度 */
+  height: 100%; /* 配合圖塊左側照片框的高度 */
+  object-fit: contain; /* 等比例顯示車床彩照，保留完整機身 */
 }
 
 .production-machine-tile-name {
-  grid-column: 2; /* 機台編號放在車床圖示右上方 */
+  grid-column: -2 / -1; /* 機台編號放在車床照片右方 */
   grid-row: 1; /* 機台編號在產品編號上方 */
   overflow-wrap: anywhere; /* 長機台編號可換行 */
   font-size: 20px; /* 機台編號字級 */
 }
 
 .production-machine-tile-product {
-  grid-column: 2; /* 產品編號與機台編號靠左對齊 */
+  grid-column: -2 / -1; /* 產品編號與機台編號靠左對齊 */
   grid-row: 2; /* 產品編號或目前無派工顯示在機台編號下方 */
   overflow-wrap: anywhere; /* 長產品編號可換行保留完整值 */
   color: #76d1ff; /* 產品編號文字色 */
@@ -3187,7 +3188,9 @@ button.production-machine-report > .production-machine-tile-heading {
 }
 
 .production-machine-tile-stage {
-  grid-row: 3; /* 類型固定於產品下方 */
+  grid-column: 2; /* 工程類型與產品編號在照片右側靠左對齊 */
+  grid-row: 3; /* 工程類型固定於產品編號下方 */
+  overflow-wrap: anywhere; /* 工程類型及鎖定標記可在窄圖塊內換行 */
 }
 
 .production-machine-tile-total {
@@ -3196,6 +3199,7 @@ button.production-machine-report > .production-machine-tile-heading {
   align-items: baseline; /* 顆數與單位底部對齊 */
   gap: 4px; /* 顆數與單位的間距 */
   grid-row: 4; /* 大數字固定在圖塊下方 */
+  margin-block-start: 6px; /* 本機累計數字與上方車床照片及工程資訊分開 */
   color: var(--entry-accent); /* 加工累計數量的識別色 */
 }
 
@@ -3266,25 +3270,6 @@ button.production-machine-report > .production-machine-tile-heading {
 
 .production-machine-tile[data-order-completed] .production-machine-tile-progress > span {
   background: var(--machine-order-completed-color); /* 已完工圖塊以淡紫色呈現實際數量比例 */
-}
-
-.production-machine-tile-setup {
-  position: absolute; /* 加工設定圖示獨立於報工點選區 */
-  inset: 7px 7px auto auto; /* 加工設定圖示與圖塊右上邊界距離 */
-  display: grid; /* 設定圖示置於按鈕中央 */
-  place-items: center; /* 設定圖示水平與垂直置中 */
-  width: 44px; /* 加工設定按鈕寬度 */
-  height: 44px; /* 加工設定按鈕高度 */
-  border: 1px solid #41606e; /* 加工設定按鈕邊框 */
-  border-radius: 7px; /* 加工設定按鈕圓角 */
-  background: #223644; /* 加工設定按鈕底色 */
-  color: #c1e1e9; /* 加工設定圖示顏色 */
-  cursor: pointer; /* 加工設定圖示可點按 */
-}
-
-.production-machine-tile-setup > svg {
-  width: 16px; /* 加工設定圖示大小 */
-  height: 16px; /* 加工設定圖示大小 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 機台加工設定／報工視窗 */
@@ -6454,10 +6439,6 @@ button.production-machine-report > .production-machine-tile-heading {
     gap: 2px 10px; /* 縮短手機圖塊的垂直間距 */
     min-height: 140px; /* 手機保持整張圖塊可點按 */
     padding: 9px 12px; /* 縮短手機圖塊上下留白 */
-  }
-
-  .production-machine-report > .production-machine-tile-stage {
-    grid-column: 1 / -1; /* 加工類型可以用滿整列 */
   }
 
   .production-machine-tile-total {

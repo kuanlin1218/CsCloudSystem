@@ -1229,6 +1229,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
       {loading ? <PageSkeleton /> : machines.length ? <div className="production-machine-tiles" aria-label="使用中的機台">
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
+          const machinePhoto = machineCode === 'MT01' ? 'Vturn20E.png' : 'NP20-CNC車床圖.png'
           const recent = latest.get(machineCode)
           const assignment = assignments[machine.id]
           const productCode = assignment?.productCode ?? recent?.product_code
@@ -1248,15 +1249,13 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
               setReport({ machine, order: order && !order.order_locked ? order : undefined, stage })
             }}>
               <span className="production-machine-tile-heading">
-                <svg viewBox="0 0 24 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M2 7 4.5 4h15L22 7v9H2zM2 7h20M5 16v2h3m8 0h3v-2" />
-                  <rect x="4.5" y="9" width="10" height="5" rx="1" />
-                  <path d="m7 12.5 2-2M17.5 9.5h2m-2 3.5h2" />
-                </svg>
+                <span className="production-machine-tile-photo">
+                  <img src={`${import.meta.env.BASE_URL}${machinePhoto}`} alt="" loading="lazy" decoding="async" />
+                </span>
                 <strong className="production-machine-tile-name">{machine.value}</strong>
                 <span className="production-machine-tile-product">{productCode || '目前無派工'}</span>
+                {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
               </span>
-              {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
               {count !== null && <><span className="production-machine-tile-total">
                 <strong>{formatNumber(count)}</strong>
                 <small>顆</small>
@@ -1274,10 +1273,6 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                 </span>}
               </span>}
             </MachineTile>
-            {!readOnly && <button className="production-machine-tile-setup" type="button" aria-label={`選擇 ${machine.value} 本次的加工產品與加工類型`} title="選擇產品與加工類型" onClick={() => {
-              setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
-              setSetup(machine)
-            }}><Wrench aria-hidden="true" /></button>}
           </article>
         })}
       </div> : <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
@@ -1498,12 +1493,12 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
           setDraft((current) => ({ ...current, notes: event.target.value }))
         }} /></Field>
         <div className="production-entry-row-actions">
-          {(original || !available) && <div className="production-entry-record-actions">
+          <div className="production-entry-record-actions">
             {original && <button className="button danger" type="button" aria-label="刪除加工紀錄" title="刪除加工紀錄"
               disabled={Boolean(pending)} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button>}
             <button className="button secondary production-entry-setup-button" type="button" aria-label="加工設定" title="加工設定"
               disabled={Boolean(pending)} onClick={() => onChoose(date)}><Wrench aria-hidden="true" /></button>
-          </div>}
+          </div>
           <div className="production-entry-report-tools">
             <ProductionCompletionToggle selected={completed} recorded={completionRecorded} disabled={Boolean(pending)}
               onToggle={() => setDraft((current) => ({ ...current, completed: !current.completed }))} />
