@@ -1248,9 +1248,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
               setReport({ machine, order: order && !order.order_locked ? order : undefined, stage })
             }}>
               <strong className="production-machine-tile-name">{machine.value}</strong>
-              <span className="production-machine-tile-product">{productCode || '目前無派工'}
-                {orderCompleted && <> <small className="production-machine-tile-completion">訂單完成</small></>}
-              </span>
+              <span className="production-machine-tile-product">{productCode || '目前無派工'}</span>
               {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
               {count !== null && <><span className="production-machine-tile-total">
                 <strong>{formatNumber(count)}</strong>
@@ -1258,6 +1256,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
               </span>
               <span className="production-machine-tile-caption">本機累計</span></>}
               {stageCount !== null && <span className="production-machine-tile-order">
+                {orderCompleted && <small className="production-machine-tile-completion">訂單完成</small>}
                 <span className="production-machine-tile-order-summary">
                   <span className="production-machine-tile-order-caption">目前總量／訂單總量</span>
                   <span>{formatNumber(stageCount)}{progressPercent === null ? ' 顆 / 未設定' : ` / ${formatNumber(orderQuantity)} 顆`}</span>
@@ -1472,7 +1471,6 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
         </div>
         <Field label="加工日期"><input type="date" value={date} required disabled={Boolean(pending)} onChange={(event) => changeDate(event.target.value)} /></Field>
         {dateOccupied && <p className="form-error" role="alert">此機台當天已有加工紀錄，請選擇其他日期。既有紀錄可從加工數量查詢編輯。</p>}
-        {(original || !available) && <Field label="產品與加工類型"><button className="button secondary" type="button" disabled={Boolean(pending)} onClick={() => onChoose(date)}>{original ? '加工設定' : '選擇產品與加工類型'}</button></Field>}
         <ProductionDurationFields
           hoursInput={<input aria-label="加工時數" inputMode="numeric" enterKeyHint="next" data-report-next="machine-report-minutes" maxLength={2} value={hours ?? ''} disabled={Boolean(pending)} onChange={(event) => {
             const digits = event.target.value.replace(/[^0-9]/g, '')
@@ -1493,8 +1491,12 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
           setDraft((current) => ({ ...current, notes: event.target.value }))
         }} /></Field>
         <div className="production-entry-row-actions">
-          {original && <button className="button danger" type="button" aria-label="刪除加工紀錄" title="刪除加工紀錄"
-            disabled={Boolean(pending)} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button>}
+          {(original || !available) && <div className="production-entry-record-actions">
+            {original && <button className="button danger" type="button" aria-label="刪除加工紀錄" title="刪除加工紀錄"
+              disabled={Boolean(pending)} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button>}
+            <button className="button secondary production-entry-setup-button" type="button" aria-label="加工設定" title="加工設定"
+              disabled={Boolean(pending)} onClick={() => onChoose(date)}><Wrench aria-hidden="true" /></button>
+          </div>}
           <div className="production-entry-report-tools">
             <ProductionCompletionToggle selected={completed} recorded={completionRecorded} disabled={Boolean(pending)}
               onToggle={() => setDraft((current) => ({ ...current, completed: !current.completed }))} />

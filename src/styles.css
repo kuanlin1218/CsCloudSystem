@@ -3157,13 +3157,6 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   font-size: 18px; /* 產品編號字級 */
 }
 
-.production-machine-tile-completion {
-  display: inline-block; /* 訂單完成可整組換到產品編號下一行 */
-  font-size: 12px; /* 產品編號旁的完工標記字級 */
-  font-weight: 700; /* 讓訂單完成字樣清楚可辨 */
-  color: var(--machine-order-completed-color); /* 產品編號旁的完工標記文字色 */
-}
-
 :is(.production-machine-tile-stage, .production-machine-tile-caption) {
   color: #9fb7c4; /* 類型與加工累計的輔助文字色 */
   font-size: 12px; /* 類型與累計標籤字級 */
@@ -3190,8 +3183,9 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 .production-machine-tile-order {
-  display: grid; /* 跨機台訂單摘要在上，進度條在下 */
-  gap: 4px; /* 訂單數量與進度條的間距 */
+  display: grid; /* 完工標記靠左，訂單摘要靠右，進度條在下 */
+  grid-template-columns: auto minmax(0, 1fr); /* 左欄容納完工標記，右欄使用剩餘寬度 */
+  gap: 4px 8px; /* 進度條的上下間距與完工標記到訂單摘要的橫向間距 */
   grid-row: 6; /* 將訂單加工進度放在圖塊最下方 */
   margin-block-start: 6px; /* 與本機累計區分開 */
   overflow-wrap: anywhere; /* 數量較長時可在圖塊內換行 */
@@ -3199,8 +3193,17 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   font-size: 14px; /* 訂單進度數字的字級 */
 }
 
+.production-machine-tile-completion {
+  grid-column: 1; /* 完工標記位於進度條左上方 */
+  align-self: end; /* 完工標記貼齊進度條上方 */
+  font-size: 12px; /* 進度條上方的完工標記字級 */
+  font-weight: 700; /* 讓訂單完成字樣清楚可辨 */
+  color: var(--machine-order-completed-color); /* 進度條上方的完工標記文字色 */
+}
+
 .production-machine-tile-order-summary {
   display: grid; /* 說明在上，跨機台累計及訂單總量在下 */
+  grid-column: 2; /* 訂單摘要放在完工標記右方 */
   gap: 2px; /* 說明與數量的行距 */
   text-align: end; /* 說明與數量沿圖塊右側對齊 */
 }
@@ -3215,6 +3218,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 .production-machine-tile-progress {
+  grid-column: 1 / -1; /* 進度條跨滿圖塊底部兩欄 */
   height: 8px; /* 進度條的高度 */
   overflow: hidden; /* 進度填色與軌道共用圓角 */
   border-radius: 99px; /* 進度條兩端的圓角 */
@@ -3387,18 +3391,21 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 .production-machine-dialog .button.secondary {
-  border-color: #587586; /* 工時計算與產品選擇的次要按鈕外框 */
+  border-color: #587586; /* 工時計算與加工設定的次要按鈕外框 */
+}
+
+.production-machine-dialog .button:is(.danger, .production-entry-setup-button) {
+  width: 44px; /* 垃圾桶與扳手使用相同的方形點按區 */
+  padding: 0; /* 讓兩個圖示在按鈕正中央 */
 }
 
 .production-machine-dialog .button.danger {
-  width: 44px; /* 加工登記的刪除圖示按鈕維持方形點按區 */
-  padding: 0; /* 垃圾桶圖示由按鈕置中 */
   border-color: #a76b64; /* 平時顯示刪除按鈕的紅色描邊 */
   color: #ffb3a8; /* 刪除紀錄的垃圾桶圖示色 */
 }
 
 .production-machine-dialog .button:not(:disabled):is(:hover, :active) {
-  background: #293f4d; /* 取消、工時計算與產品選擇的操作回饋底色 */
+  background: #293f4d; /* 取消、工時計算與加工設定的操作回饋底色 */
 }
 
 .production-machine-dialog .button.danger:not(:disabled):is(:hover, :active) {
@@ -3442,11 +3449,17 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 
 .production-entry-row-actions {
-  display: flex; /* 刪除、訂單完成與工時計算排在同一列 */
-  flex-wrap: wrap; /* 窄畫面可讓操作換列 */
-  align-items: center; /* 三顆按鈕垂直置中 */
+  display: flex; /* 左側為垃圾桶和扳手，右側為訂單完成和工時計算 */
+  flex-wrap: wrap; /* 窄畫面可讓兩組操作換列 */
+  align-items: center; /* 左右兩組按鈕垂直置中 */
   justify-content: flex-end; /* 訂單完成與工時計算靠在右側 */
-  gap: 8px; /* 訂單完成與工時計算按鈕間距 */
+  gap: 8px; /* 左右兩組操作之間的最小間距 */
+}
+
+.production-entry-record-actions {
+  display: flex; /* 垃圾桶與扳手相鄰，窄畫面時整組換列 */
+  margin-inline-end: auto; /* 垃圾桶與扳手靠左對齊 */
+  gap: 8px; /* 垃圾桶與扳手之間的間距 */
 }
 
 .production-entry-report-tools {
@@ -3454,7 +3467,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   flex-wrap: wrap; /* 放大文字後兩顆按鈕仍可在視窗內換列 */
   justify-content: flex-end; /* 兩顆按鈕靠右對齊 */
   gap: 8px; /* 訂單完成與工時計算按鈕間距 */
-  margin-inline-start: auto; /* 與左側的刪除按鈕分開 */
+  margin-inline-start: auto; /* 訂單完成與工時計算靠右對齊 */
 }
 
 .production-record-form .button.production-completion-toggle {
@@ -6437,15 +6450,24 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   }
 
   .production-machine-tile-order-summary {
-    grid-column: 2; /* 跨機台說明與數量靠右 */
     grid-row: 4 / 6; /* 與本機累計顆數及說明共用兩列 */
     align-self: end; /* 兩區的底邊對齊 */
   }
 
+  .production-machine-tile-completion {
+    grid-column: 1 / -1; /* 訂單完成從左側起排，保留完整一列 */
+    grid-row: 6; /* 完工標記排在本機累計下方 */
+    margin-block-start: 4px; /* 完工標記與上方的加工數量保持間距 */
+  }
+
   .production-machine-tile-progress {
-    grid-column: 1 / -1; /* 底部進度條使用完整圖塊寬度 */
     grid-row: 6; /* 進度條在兩組數量下方 */
     margin-block-start: 4px; /* 進度條與數量保持間距 */
+  }
+
+  .production-machine-tile[data-order-completed] .production-machine-tile-progress {
+    grid-row: 7; /* 已完工進度條排在完工標記正下方 */
+    margin-block-start: 0; /* 完工標記與進度條使用圖塊的列間距 */
   }
 
   .modal.production-machine-dialog {
