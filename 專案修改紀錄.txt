@@ -3065,6 +3065,13 @@ SQL：需要執行 supabase/enable-machine-dispatch-sync.sql。如尚未啟用 p
 手機瀏覽器與主畫面 PWA 待實機確認，尚未套用遠端 SQL、上傳 GitHub 或部署。
 GitHub Summary：同步手機與電腦的機台派工及清空狀態。
 
+2026-12-08
+修改內容：從「目前無派工」圖塊開啟加工設定時，按「儲存」即可關閉視窗並返回加工總覽。從登記視窗進入設定時保留原流程。
+修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：本次不需要新增 SQL。若尚未套用前次跨裝置同步 SQL，正式模式仍須先完成該次設定。
+手機瀏覽器與主畫面 PWA 待實機確認。
+GitHub Summary：未派工機台儲存加工設定後返回總覽。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
