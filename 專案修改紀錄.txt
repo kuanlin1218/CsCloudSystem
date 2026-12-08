@@ -3080,6 +3080,18 @@ GitHub Summary：未派工機台儲存加工設定後返回總覽。
 SQL：不需要執行。手機瀏覽器與主畫面 PWA 待實機確認。
 GitHub Summary：依刀片規格篩選尺寸下拉選項。
 
+2026-12-08
+修改內容：訂單管理新增與編輯表單的交期欄加入清空按鈕，沿用既有空白交期儲存流程。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。手機瀏覽器與主畫面 PWA 待實機確認。
+GitHub Summary：新增訂單交期清空按鈕。
+
+2026-12-08
+修改內容：將交期清空操作移入日期框右側，僅在有日期時顯示「×」。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。手機瀏覽器與主畫面 PWA 待實機確認。
+GitHub Summary：將交期清空圖示移入日期框。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

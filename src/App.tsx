@@ -2945,10 +2945,18 @@ function readOrderSettings(draft: OrderSettingsDraft): OrderSettings {
 }
 
 function ProductionOrderFields({ productInput, draft, setDraft }: { productInput: ReactNode; draft: OrderSettingsDraft; setDraft: (value: OrderSettingsDraft) => void }) {
+  const dueDateId = useId()
   return <div className="production-order-fields">
     <Field label="產品編號">{productInput}</Field>
     <Field label="訂單數量"><input type="number" inputMode="numeric" min="1" max="2147483647" step="1" value={draft.quantity} onChange={(event) => setDraft({ ...draft, quantity: event.target.value })} /></Field>
-    <Field label="交期"><input type="date" value={draft.dueDate} onChange={(event) => setDraft({ ...draft, dueDate: event.target.value })} /></Field>
+    <div className="field">
+      <span><label htmlFor={dueDateId}>交期</label></span>
+      <div className="production-order-due-date">
+        <input id={dueDateId} type="date" value={draft.dueDate} onChange={(event) => setDraft({ ...draft, dueDate: event.target.value })} />
+        {draft.dueDate && <button type="button" className="production-order-due-date-clear" aria-label="清空交期" title="清空交期"
+          onClick={() => setDraft({ ...draft, dueDate: '' })}><X size={16} aria-hidden="true" /></button>}
+      </div>
+    </div>
   </div>
 }
 

@@ -4770,9 +4770,39 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   margin: 0; /* 表單列間距由訂單表單統一管理 */
 }
 
-.production-order-fields > .field > input { /* 訂單管理 → 產品編號、訂單數量與交期輸入框 */
+.production-order-fields > .field > input,
+.production-order-due-date > input { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 產品編號、訂單數量與交期輸入框 */
   min-width: 0; /* 原生日期框與長編號可隨右欄縮小 */
   max-width: 100%; /* 輸入框保持在右欄範圍內 */
+}
+
+.production-order-due-date { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 交期日期框與清空按鈕 */
+  position: relative; /* 讓清空圖示以日期框為定位範圍 */
+  min-width: 0; /* 日期框與右側表單欄一起縮小 */
+}
+
+.production-order-due-date > input:has(+ .production-order-due-date-clear) { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 已有交期的日期框 */
+  padding-inline-end: 36px; /* 把日期文字與原生日曆圖示保留在清空圖示左側 */
+}
+
+.production-order-due-date-clear { /* 手機與電腦共用｜加工管理系統 → 訂單管理 → 日期框右側的清空圖示 */
+  position: absolute; /* 將清空操作放進日期框內 */
+  inset-block: 1px; /* 點按區上下留出日期框邊線 */
+  inset-inline-end: 1px; /* 點按區靠齊日期框右側並留出邊線 */
+  width: 34px; /* 為小圖示保留可點按的寬度 */
+  display: grid; /* 將圖示置中於點按區 */
+  place-items: center; /* 水平與垂直置中 */
+  padding: 0; /* 圖示的間距由點按區尺寸決定 */
+  border: 0; /* 清空操作共用日期框的外框 */
+  border-radius: 4px; /* 鍵盤聚焦外框配合日期框弧度 */
+  background: transparent; /* 使用日期框原有底色 */
+  color: #abb8c1; /* 清空圖示使用次要文字色 */
+  cursor: pointer; /* 電腦滑鼠移入時提示可清空交期 */
+}
+
+.production-order-due-date-clear:focus-visible { /* 加工管理系統 → 訂單管理 → 清空交期圖示的鍵盤焦點 */
+  outline: 2px solid currentColor; /* 鍵盤焦點清楚顯示於圖示周圍 */
+  outline-offset: -2px; /* 焦點外框保留在日期框內 */
 }
 
 .option-list-item.machine-management-item { /* 機台管理 → 機台編號、刪除及資料入口 */
