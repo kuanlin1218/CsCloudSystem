@@ -4414,7 +4414,11 @@ function ProductModal({ product, copyFrom, products, inventoryLoaded, initialBar
   const categoryProducts = products.filter((item) => item.category === data.category)
   const uniqueValues = (items: Product[], key: 'specification' | 'size' | 'chipbreaker' | 'material' | 'brand' | 'supplier' | 'unit') => Array.from(new Set(items.map((item) => item[key].trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true }))
   const specificationOptions = uniqueValues(categoryProducts, 'specification')
-  const sizeOptions = uniqueValues(categoryProducts, 'size')
+  const specification = data.specification.trim().toUpperCase()
+  const sizeProducts = data.category === '刀片'
+    ? categoryProducts.filter((item) => specification && item.specification.trim().toUpperCase() === specification)
+    : categoryProducts
+  const sizeOptions = uniqueValues(sizeProducts, 'size')
   const chipbreakerOptions = uniqueValues(categoryProducts, 'chipbreaker')
   const materialOptions = uniqueValues(categoryProducts, 'material')
   const brandOptions = uniqueValues(products, 'brand')
