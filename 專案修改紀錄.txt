@@ -3057,6 +3057,14 @@ GitHub Summary：將最近加工數量改為加工總覽的最後一張圖塊。
 SQL：不需要執行。手機瀏覽器與主畫面 PWA 均待實機確認。
 GitHub Summary：無損縮小車床照片並於加工總覽預載。
 
+2026-12-08
+修改內容：加工總覽改用雲端派工，讓派工、清空及永久刪單後的狀態可跨裝置同步，並納入 Excel 完整備份與還原。
+修改檔案：src/App.tsx、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、supabase/enable-machine-dispatch-sync.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt、新對話接續指令.txt。
+SQL：需要執行 supabase/enable-machine-dispatch-sync.sql。如尚未啟用 production_options 即時更新，另套用 supabase/enable-realtime.sql。
+驗證：CSS 檢查、TypeScript 型別檢查、正式建置與 Excel 匯出／讀回測試通過。Vite 有兩個超過 500 kB 的 JavaScript 區塊警告。SQL 待 PostgreSQL 環境驗證執行。
+手機瀏覽器與主畫面 PWA 待實機確認，尚未套用遠端 SQL、上傳 GitHub 或部署。
+GitHub Summary：同步手機與電腦的機台派工及清空狀態。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

@@ -162,6 +162,8 @@ export interface ProductionOption extends ProductionOrderSettings {
   value: string
   created_at: string
   machine_active?: boolean
+  dispatch_order_id?: string | null
+  dispatch_stage?: ProductionStage | null
 }
 
 export interface MachineProfile {

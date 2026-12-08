@@ -3336,7 +3336,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   text-shadow: 0 1px 2px #101d2a, 0 0 1px #101d2a; /* 文字直接疊在進度條上，以細字影襯出數量 */
   white-space: nowrap; /* 目前及訂單數量保持單行 */
   line-height: 1.1;
-  color: #eef7ff; /* 進度條內的數量使用霧白文字 */
+  color: #ffffff; /* 進度條內的數量使用霧白文字 */
   font-size: clamp(8px, 5cqi, 12px); /* 窄進度條縮小摘要字級 */
 }
 

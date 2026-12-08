@@ -206,6 +206,15 @@ export async function loadProductionOptions(signal?: AbortSignal): Promise<Produ
   return data as ProductionOption[]
 }
 
+export async function saveMachineDispatch(machineId: string, orderId: string | null, stage: ProductionOption['dispatch_stage']): Promise<void> {
+  if (!supabase) throw new Error('目前未連線至雲端')
+  const { error } = await supabase.rpc('save_machine_dispatch', {
+    p_machine_id: machineId, p_order_id: orderId, p_stage: orderId ? stage : null,
+  })
+  if (error?.code === 'PGRST202') throw new Error('請先套用 enable-machine-dispatch-sync.sql，再儲存派工。')
+  if (error) throw error
+}
+
 export async function createProductionOption(optionType: ProductionOptionType, rawValue: string, settings?: Pick<ProductionOption, 'order_quantity' | 'due_date' | 'order_locked'>): Promise<void> {
   const value = rawValue.trim().toUpperCase()
   if (!value) throw new Error(optionType === 'product' ? '產品編號不能空白' : '機台名稱不能空白')

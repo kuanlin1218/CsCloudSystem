@@ -256,6 +256,8 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     activeRun: o.active_production_run_id ?? '',
     activeProduct: o.active_production_product_code ?? '',
     activeStage: o.active_production_stage ? PRODUCTION_STAGES[productionStageOf(o.active_production_stage)] : '',
+    dispatchProduct: o.dispatch_product_code ?? '',
+    dispatchStage: o.dispatch_stage ? (o.dispatch_product_code ? PRODUCTION_STAGES[o.dispatch_stage] : '目前無派工') : '',
   })), [
     { header: '類型', key: 'type', width: 16 }, { header: '值', key: 'value', width: 32 },
     { header: '訂單數量', key: 'orderQuantity', width: 16 }, { header: '交期', key: 'dueDate', width: 16 },
@@ -265,6 +267,8 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
     { header: '目前加工輪次 ID', key: 'activeRun', width: 39 },
     { header: '目前加工產品', key: 'activeProduct', width: 24 },
     { header: '目前加工類型', key: 'activeStage', width: 16 },
+    { header: '派工產品', key: 'dispatchProduct', width: 24 },
+    { header: '派工類型', key: 'dispatchStage', width: 16 },
   ])
 
   addDataSheet(workbook, SHEETS.machineProfiles, (payload.machine_profiles ?? []).map((machine) => ({
@@ -402,13 +406,25 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       if (!['產品編號', '機台', 'product', 'machine'].includes(type) || !value) throw new Error(`管理選項第 ${i + 2} 列格式不正確`)
       const row = i + 2
       if (type === '機台' || type === 'machine') {
+        const dispatchProduct = upper(r['派工產品'])
+        const dispatchLabel = text(r['派工類型'])
+        const option: AdminOptionRow = { option_type: 'machine', value }
+        if (dispatchLabel === '目前無派工' && !dispatchProduct) {
+          option.dispatch_product_code = null
+          option.dispatch_stage = 'single'
+        } else if (dispatchProduct || dispatchLabel) {
+          const dispatchStage = parseProductionStage(dispatchLabel)
+          if (!dispatchProduct || !dispatchLabel || !dispatchStage) throw new Error(`管理選項第 ${row} 列的派工設定不完整`)
+          option.dispatch_product_code = dispatchProduct
+          option.dispatch_stage = productionStageOf(dispatchStage)
+        }
         const run = parseProductionRunId(r['目前加工輪次 ID'], '管理選項', row)
         const product = upper(r['目前加工產品'])
         const label = text(r['目前加工類型'] ?? r['目前加工工程'])
-        if (!run && !product && !label) return { option_type: 'machine' as const, value }
+        if (!run && !product && !label) return option
         const stage = parseProductionStage(label)
         if (!run || !product || !stage) throw new Error(`管理選項第 ${row} 列的目前加工設定不完整`)
-        return { option_type: 'machine' as const, value, active_production_run_id: run, active_production_product_code: product, active_production_stage: stage }
+        return { ...option, active_production_run_id: run, active_production_product_code: product, active_production_stage: stage }
       }
       const orderQuantity = text(r['訂單數量']) ? number(r['訂單數量'], '管理選項「訂單數量」', row, true) : null
       if (orderQuantity !== null && (orderQuantity < 1 || orderQuantity > 2147483647)) throw new Error(`管理選項第 ${row} 列訂單數量超出有效範圍`)
@@ -539,6 +555,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
     const productions = new Set(options.filter((option) => option.option_type === 'product').map((option) => option.value))
     const activeRuns = new Set<string>()
     for (const option of options) {
+      if (option.dispatch_product_code && !productions.has(option.dispatch_product_code)) errors.push(`機台「${option.value}」的派工產品不存在`)
       if (!option.active_production_run_id) continue
       if (!option.active_production_product_code || !productions.has(option.active_production_product_code)) errors.push(`機台「${option.value}」的目前加工產品不存在`)
       if (activeRuns.has(option.active_production_run_id)) errors.push(`機台「${option.value}」的目前加工輪次重複`)

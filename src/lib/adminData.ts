@@ -1,5 +1,5 @@
 import { isDemoMode, supabase } from './supabase'
-import type { MachineProfile, MachineServiceInput, StoredProductionStage, ToolChangeRow, ToolPosition } from '../types'
+import type { MachineProfile, MachineServiceInput, ProductionStage, StoredProductionStage, ToolChangeRow, ToolPosition } from '../types'
 
 export interface AdminProductRow {
   code: string
@@ -53,6 +53,8 @@ export interface AdminOptionRow {
   active_production_run_id?: string
   active_production_product_code?: string
   active_production_stage?: StoredProductionStage
+  dispatch_product_code?: string | null
+  dispatch_stage?: ProductionStage
 }
 
 export type AdminMachineProfileRow = MachineProfile & { machine_code: string; machine_active: boolean }
@@ -143,6 +145,11 @@ export async function importAllAdminData(payload: AdminDataPayload): Promise<Adm
   if (payload.production_options.some((option) => option.order_locked)) {
     const { error } = await client.from('production_options').select('order_locked').limit(0)
     if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-order-lock.sql，再還原含鎖定訂單的備份。')
+    if (error) throw error
+  }
+  if (payload.production_options.some((option) => option.dispatch_stage)) {
+    const { error } = await client.from('production_options').select('dispatch_stage').limit(0)
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-machine-dispatch-sync.sql，再還原含派工的備份。')
     if (error) throw error
   }
   if (payload.production_records.some((record) => record.process_stage && record.process_stage !== 'single')) {
