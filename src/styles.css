@@ -3562,6 +3562,17 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   background: #a2efdf; /* 操作強調按鈕時的底色 */
 }
 
+.production-machine-dialog .button.production-machine-new-dispatch { /* 手機與電腦共用｜加工管理系統 → 加工設定 →「新派工」按鈕 */
+  background: #172e34; /* 「新派工」按鈕底色 */
+  color: #ffe0a3; /* 「新派工」按鈕文字色 */
+  border-color: #8e7246; /* 「新派工」按鈕邊框色 */
+}
+
+.production-machine-dialog .button.production-machine-new-dispatch:not(:disabled):is(:hover, :active) { /* 手機與電腦共用｜加工管理系統 → 加工設定 →「新派工」按鈕滑入或按下 */
+  background: #714b19; /* 滑入或按下「新派工」時的底色 */
+  border-color: #d1a761; /* 滑入或按下「新派工」時的邊框色 */
+}
+
 .production-machine-dialog .button:focus-visible {
   outline: 2px solid #b0edee; /* 鍵盤操作時標示目前按鈕 */
   outline-offset: 2px; /* 焦點外框與原按鈕邊線分開 */

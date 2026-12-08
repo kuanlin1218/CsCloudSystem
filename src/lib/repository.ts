@@ -571,16 +571,24 @@ export async function updateProductionOrder(currentValue: string, nextValue: str
   if (error) throw error
 }
 
-export async function saveCompletedProductionRecord(input: ProductionInput, completedOn: string, expected?: ProductionRecord): Promise<void> {
-  const date = new Date(`${completedOn}T00:00:00Z`)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(completedOn) || Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== completedOn || completedOn > todayInTaipei()) {
-    throw new Error('請選擇有效的完工日期，且不得晚於今天')
+export async function saveCompletedProductionRecord(input: ProductionInput, completedOn: string | null, expected?: ProductionRecord, expectedCompletedOn?: string): Promise<void> {
+  if (completedOn !== null) {
+    const date = new Date(`${completedOn}T00:00:00Z`)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(completedOn) || Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== completedOn || completedOn > todayInTaipei()) {
+      throw new Error('請選擇有效的完工日期，且不得晚於今天')
+    }
   }
   const productCode = input.product_code.trim().toUpperCase()
+  if (completedOn === null && (!expectedCompletedOn || expected?.product_code.trim().toUpperCase() !== productCode)) {
+    throw new Error('請重新開啟加工設定再取消完工')
+  }
   if (isLocalDataMode) {
     const options = readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions)
     const order = options.find((option) => option.option_type === 'product' && option.value.trim().toUpperCase() === productCode)
     if (!order) throw new Error('找不到要登記完工的訂單')
+    if (completedOn === null && (order.order_locked || order.completed_on !== expectedCompletedOn)) {
+      throw new Error('訂單完工狀態已變更或訂單已鎖定，請重新開啟加工設定')
+    }
     writeLocal(PRODUCTION_OPTION_KEY, options.map((option) => option.id === order.id ? { ...option, completed_on: completedOn } : option))
     try {
       if (expected) await updateProductionRecord(expected.id, input, expected)
@@ -591,23 +599,27 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
     }
     return
   }
-  const { error } = await supabase!.rpc(expected ? 'edit_completed_production_record' : 'save_completed_production_record', {
-    p_input: input, p_completed_on: completedOn, p_expected: expected ?? null,
-  })
-  if (expected && error?.code === 'PGRST202') throw new Error('請先套用 enable-production-edit-completion.sql，再從編輯視窗登記訂單完工。')
+  const { error } = completedOn === null
+    ? await supabase!.rpc('reopen_completed_production_record', { p_input: input, p_expected: expected, p_expected_completed_on: expectedCompletedOn })
+    : await supabase!.rpc(expected ? 'edit_completed_production_record' : 'save_completed_production_record', {
+        p_input: input, p_completed_on: completedOn, p_expected: expected ?? null,
+      })
+  if (expected && error?.code === 'PGRST202') throw new Error('請先套用最新版 enable-production-edit-completion.sql，再從編輯視窗變更訂單完工狀態。')
   if (error) throw error
 }
 
-export async function findMachineDailyProductionRecord({ work_date, machine }: Pick<ProductionInput, 'work_date' | 'machine'>): Promise<ProductionRecord | null> {
+export async function findMachineDailyOrderRecord({ work_date, machine, product_code }: Pick<ProductionInput, 'work_date' | 'machine' | 'product_code'>): Promise<ProductionRecord | null> {
   const machineCode = machine.trim().toUpperCase()
+  const orderCode = product_code.trim().toUpperCase()
   if (isLocalDataMode) {
     return readLocal(PRODUCTION_KEY, seedProductionRecords)
-      .filter((record) => record.work_date === work_date && record.machine.trim().toUpperCase() === machineCode)
+      .filter((record) => record.work_date === work_date && record.machine.trim().toUpperCase() === machineCode
+        && record.product_code.trim().toUpperCase() === orderCode)
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id))[0] ?? null
   }
   const userId = await requireAuthenticatedUserId()
   const { data, error } = await supabase!.from('production_records').select('*')
-    .eq('user_id', userId).eq('work_date', work_date).eq('machine', machineCode)
+    .eq('user_id', userId).eq('work_date', work_date).eq('machine', machineCode).eq('product_code', orderCode)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1).maybeSingle()
   if (error) throw error
   return data as ProductionRecord | null

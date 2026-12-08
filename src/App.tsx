@@ -14,7 +14,7 @@ import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
-import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMachineDailyProductionRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
+import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMachineDailyOrderRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
@@ -598,12 +598,13 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     await Promise.all(refreshes.map((refresh) => refresh()))
     setToast(message)
   }
-  const editProductionRecord: EditProductionRecord = async (record, input, completed) => {
+  const editProductionRecord: EditProductionRecord = async (record, input, completed, reopenCompletedOn) => {
     const refreshes = !isLocalDataMode && productionStageOf(record.process_stage) !== productionStageOf(input.process_stage)
       ? [refreshProductionRecords, refreshProductionOptions] : [refreshProductionRecords]
-    if (completed) {
-      await saveCompletedProductionRecord(input, input.work_date, record)
-      await afterSave('加工紀錄已更新，訂單已登記完工', refreshProductionRecords, refreshProductionOptions)
+    if (completed || reopenCompletedOn) {
+      await saveCompletedProductionRecord(input, reopenCompletedOn ? null : input.work_date, record, reopenCompletedOn)
+      await afterSave(reopenCompletedOn ? '加工紀錄已更新，訂單已取消完工' : '加工紀錄已更新，訂單已登記完工',
+        refreshProductionRecords, refreshProductionOptions)
       return
     }
     await updateProductionRecord(record.id, input, record)
@@ -1063,7 +1064,7 @@ function PasskeySetup() {
 }
 
 const productionStages = Object.keys(PRODUCTION_STAGES) as ProductionStage[]
-type EditProductionRecord = (record: ProductionRecord, input: ProductionInput, completed: boolean) => Promise<void>
+type EditProductionRecord = (record: ProductionRecord, input: ProductionInput, completed: boolean, reopenCompletedOn?: string) => Promise<void>
 const productionStageKey = (code: string, stage: ProductionStage) => JSON.stringify([productionOrderKey(code), stage])
 
 function getRecordedProductionStages(records: ProductionRecord[]) {
@@ -1088,11 +1089,13 @@ function ProductionStageField({ stage, onChange }: { stage: ProductionStage; onC
   </div>
 }
 
-function ProductionCompletionToggle({ selected, recorded, onToggle, disabled }: { selected: boolean; recorded: boolean; onToggle: () => void; disabled?: boolean }) {
-  const checked = recorded || selected
+function ProductionCompletionToggle({ selected, recorded, canReopen = false, reopening = false, onToggle, disabled }: {
+  selected: boolean; recorded: boolean; canReopen?: boolean; reopening?: boolean; onToggle: () => void; disabled?: boolean
+}) {
+  const checked = (recorded && !reopening) || selected
   const Icon = checked ? Check : Square
   return <button type="button" className="button production-completion-toggle" aria-pressed={checked}
-    data-recorded={recorded || undefined} disabled={disabled || recorded} onClick={onToggle}>
+    data-recorded={recorded || undefined} disabled={disabled || (recorded && !canReopen)} onClick={onToggle}>
     <Icon aria-hidden="true" /><span>訂單完成</span>
   </button>
 }
@@ -1213,6 +1216,8 @@ function productionMachinePhoto(machineCode: string) {
   return machineCode === 'MT01' ? productionMachinePhotos.vturn : productionMachinePhotos.np20
 }
 
+type ProductionMachineSetupMode = 'assign' | 'register' | 'edit'
+
 function ProductionEntryPage({ records, productCodes, orders, machines, allMachines, loading, readOnly, assignments, onAssign, onReported, onUpdateRecord, onDeleteRecord }: {
   records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean; readOnly: boolean
   allMachines: ProductionOption[]
@@ -1223,10 +1228,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
   onDeleteRecord: (record: ProductionRecord) => Promise<boolean>
 }) {
   const [workDate, setWorkDate] = useState(previousTaipeiDate)
-  const [setupEntry, setSetup] = useState<{ machine: ProductionOption; saveOnly: boolean } | null>(null)
+  const [setupEntry, setSetup] = useState<{ machine: ProductionOption; mode: ProductionMachineSetupMode; original?: ProductionRecord } | null>(null)
   const [report, setReport] = useState<{
     machine: ProductionOption; order?: ProductionOption; stage: ProductionStage
-    configuredRecord?: { id: string; stage: ProductionStage }
+    configuredRecord?: { record: ProductionRecord; stage: ProductionStage }
   } | null>(null)
 
   const ordersByCode = useMemo(() => new Map(orders.map((order) => [productionOrderKey(order.value), order])), [orders])
@@ -1242,21 +1247,29 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
     }
   }, [listedRecords])
   const setup = setupEntry?.machine
-  const saveOnly = setupEntry?.saveOnly ?? false
-  const activeMachine = setup ?? report?.machine
-  const machineRecords = useMemo(() => {
+  const activeMachine = (setup ?? report?.machine)?.value
+  const activeMachineRecords = useMemo(() => {
     if (!activeMachine) return []
-    const machineCode = productionOrderKey(activeMachine.value)
-    return listedRecords.filter((record) => productionOrderKey(record.machine) === machineCode)
+    const machineCode = productionOrderKey(activeMachine)
+    return records.filter((record) => productionOrderKey(record.machine) === machineCode)
       .sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) || b.id.localeCompare(a.id))
-  }, [listedRecords, activeMachine])
+  }, [records, activeMachine])
+  const reportRecords = useMemo(() => {
+    if (!report) return []
+    const visible = recordsVisibleInProductionOverview(activeMachineRecords, [report.machine], assignments)
+    const targetId = report.configuredRecord?.record.id
+    const target = targetId && activeMachineRecords.find((record) => record.id === targetId)
+    return target && !visible.includes(target) ? [target, ...visible] : visible
+  }, [report, activeMachineRecords, assignments])
   const reportDate = workDate || previousTaipeiDate()
-  const setupRecord = setup && !saveOnly ? machineRecords.find((record) => record.work_date === reportDate) : undefined
   const occupiedDates = useMemo(() => {
-    if (!activeMachine || assignments[activeMachine.id] === undefined) return new Set<string>()
-    return new Set(records.filter((record) => productionOrderKey(record.machine) === productionOrderKey(activeMachine.value))
+    if (!report?.order) return new Set<string>()
+    const machineCode = productionOrderKey(report.machine.value)
+    const orderCode = productionOrderKey(report.order.value)
+    return new Set(records.filter((record) => productionOrderKey(record.machine) === machineCode
+      && productionOrderKey(record.product_code) === orderCode)
       .map((record) => record.work_date))
-  }, [records, activeMachine, assignments])
+  }, [records, report])
 
   const MachineTile = readOnly ? 'div' : 'button'
   // 機台名單先取得時，在加工總覽等待其他資料的同時載入需要的照片。
@@ -1287,7 +1300,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           return <article className="production-machine-tile" key={machine.id} data-order-completed={orderCompleted || undefined}>
             <MachineTile className="production-machine-report" data-unassigned={!productCode || undefined} type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
               setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
-              if (!productCode) { setSetup({ machine, saveOnly: true }); return }
+              if (!productCode) { setSetup({ machine, mode: 'assign' }); return }
               setReport({ machine, order: order && !order.order_locked ? order : undefined, stage })
             }}>
               <span className="production-machine-tile-heading">
@@ -1345,41 +1358,44 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
         </section>
       </div>}
     </div>
-    {!readOnly && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
-      assignment={assignments[setup.id]} datedRecord={setupRecord}
-      orders={orders.filter((order) => !order.order_locked)} productCodes={productCodes} saveOnly={saveOnly}
+    {!readOnly && setupEntry && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
+      assignment={assignments[setup.id]} original={setupEntry.original} records={activeMachineRecords} date={reportDate}
+      orders={orders} productCodes={productCodes} mode={setupEntry.mode}
       close={() => setSetup(null)} onClear={async () => {
         await onAssign(setup, null)
         setSetup(null)
+      }} onNewDispatch={async (stage, order) => {
+        await onAssign(setup, order, stage)
+        setSetup(null)
       }} onSelect={async (stage, order, record) => {
-        if (!record && order) await onAssign(setup, order, stage)
-        if (saveOnly) { setSetup(null); return }
-        const recent = latest.get(productionOrderKey(setup.value))
-        const assignment = assignments[setup.id]
-        const currentProduct = assignment?.productCode ?? recent?.product_code
-        const recentOrder = currentProduct && ordersByCode.get(productionOrderKey(currentProduct))
-        setReport(record ? {
-          machine: setup, order: recentOrder && !recentOrder.order_locked ? recentOrder : undefined,
-          stage: assignment?.stage ?? productionStageOf(recent?.process_stage), configuredRecord: { id: record.id, stage },
-        } : { machine: setup, order, stage })
+        await onAssign(setup, order, stage)
+        if (record) {
+          setWorkDate(record.work_date)
+          setReport({ machine: setup, order, stage, configuredRecord: { record, stage } })
+        } else if (setupEntry.mode !== 'assign') {
+          setReport({ machine: setup, order, stage })
+        }
         setSetup(null)
       }} />}
-    {!readOnly && report && <ProductionMachineReport {...report} ordersByCode={ordersByCode} records={machineRecords} occupiedDates={occupiedDates} initialDate={reportDate}
+    {!readOnly && report && <ProductionMachineReport key={report.configuredRecord?.record.id ?? report.machine.id} {...report}
+      ordersByCode={ordersByCode} records={reportRecords} occupiedDates={occupiedDates} initialDate={reportDate}
       available={machines.some((machine) => machine.id === report.machine.id && machine.value === report.machine.value)
         && orders.some((order) => order.id === report.order?.id && order.value === report.order?.value && !order.order_locked)
         && (assignments[report.machine.id] === undefined || (
           assignments[report.machine.id]?.productCode === report.order?.value && assignments[report.machine.id]?.stage === report.stage
         ))}
-      close={() => setReport(null)} onChoose={(date) => {
+      close={() => setReport(null)} onChoose={(date, original) => {
         if (date) setWorkDate(date)
-        setSetup({ machine: report.machine, saveOnly: false })
+        setSetup({ machine: report.machine, mode: original ? 'edit' : 'register', original })
         setReport(null)
       }}
       onSaved={async (date, completed) => { setWorkDate(date); await onReported(completed); setReport(null) }}
-      onUpdateRecord={async (record, input, completed) => {
-        await onUpdateRecord(record, input, completed)
+      onUpdateRecord={async (record, input, completed, reopenCompletedOn) => {
+        await onUpdateRecord(record, input, completed, reopenCompletedOn)
+        const assignment = assignments[report.machine.id]
         const order = ordersByCode.get(productionOrderKey(input.product_code))
-        if (isLocalDataMode && assignments[report.machine.id] && order) {
+        if (isLocalDataMode && assignment && order && productionOrderKey(assignment.productCode) === productionOrderKey(record.product_code)
+          && assignment.stage === productionStageOf(record.process_stage)) {
           await onAssign(report.machine, order, productionStageOf(input.process_stage))
         }
         setWorkDate(input.work_date)
@@ -1389,18 +1405,34 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
   </section>
 }
 
-function ProductionMachineSetup({ machine, recent, assignment, datedRecord, orders, productCodes, saveOnly, close, onClear, onSelect }: {
+function ProductionMachineSetup({ machine, recent, assignment, original, records, date, orders, productCodes, mode, close, onClear, onNewDispatch, onSelect }: {
   machine: ProductionOption; recent?: ProductionRecord; orders: ProductionOption[]; productCodes: string[]
   assignment?: MachineAssignments[string]
-  datedRecord?: ProductionRecord
-  saveOnly: boolean
+  original?: ProductionRecord
+  records: ProductionRecord[]
+  date: string
+  mode: ProductionMachineSetupMode
   close: () => void; onClear: () => Promise<void>
-  onSelect: (stage: ProductionStage, order?: ProductionOption, record?: ProductionRecord) => Promise<void>
+  onNewDispatch: (stage: ProductionStage, order: ProductionOption) => Promise<void>
+  onSelect: (stage: ProductionStage, order: ProductionOption, record?: ProductionRecord) => Promise<void>
 }) {
-  const [productCode, setProductCode] = useState(() => datedRecord?.product_code ?? assignment?.productCode ?? recent?.product_code ?? '')
-  const record = datedRecord && productionOrderKey(datedRecord.product_code) === productionOrderKey(productCode) ? datedRecord : undefined
+  const currentProduct = original?.product_code ?? assignment?.productCode ?? recent?.product_code ?? ''
+  const [productCode, setProductCode] = useState(currentProduct)
+  const saveOnly = mode === 'assign'
+  const recordForProduct = (code: string) => {
+    if (saveOnly || !code) return undefined
+    const key = productionOrderKey(code)
+    const matching = records.filter((item) => productionOrderKey(item.product_code) === key)
+    return matching.find((item) => item.id === original?.id) ?? matching.find((item) => item.work_date === date)
+      ?? latestMachineProduction(matching).get(productionOrderKey(machine.value))
+  }
+  const record = recordForProduct(productCode)
   const [stage, setStage] = useState<ProductionStage>(() => productionStageOf(record?.process_stage ?? assignment?.stage ?? recent?.process_stage))
-  const selected = orders.find((order) => productionOrderKey(order.value) === productionOrderKey(productCode))
+  const selected = orders.find((order) => !order.order_locked && productionOrderKey(order.value) === productionOrderKey(productCode))
+  const optionCodes = productCode && !selected ? [...productCodes, productCode] : productCodes
+  const newOrder = selected && !selected.completed_on && productionOrderKey(selected.value) !== productionOrderKey(currentProduct) ? selected : undefined
+  const edit = mode === 'edit' || Boolean(record)
+  const canSubmit = Boolean(selected) && (!edit || Boolean(record))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const save = async (action: () => Promise<void>) => {
@@ -1415,7 +1447,7 @@ function ProductionMachineSetup({ machine, recent, assignment, datedRecord, orde
   return <Modal title="加工設定" size="production-machine-dialog" close={() => { if (!pending) close() }}>
     <form className="production-machine-modal-form production-record-form" onSubmit={(event) => {
       event.preventDefault()
-      if (record || selected) void save(() => onSelect(stage, selected, record))
+      if (canSubmit && selected) void save(() => onSelect(stage, selected, record))
     }}>
       <div className="production-machine-dialog-body">
         <div className="production-machine-report-context"><strong>{machine.value}</strong><span>{record?.product_code ?? (saveOnly ? '選擇派工產品與加工類型' : '選擇本次登記的產品與加工類型')}</span></div>
@@ -1423,21 +1455,20 @@ function ProductionMachineSetup({ machine, recent, assignment, datedRecord, orde
           const value = event.target.value
           if (!value) { void save(onClear); return }
           setProductCode(value)
-          const matchingRecord = datedRecord && productionOrderKey(datedRecord.product_code) === productionOrderKey(value) ? datedRecord : undefined
-          setStage(productionStageOf(matchingRecord?.process_stage))
+          setStage(productionStageOf(recordForProduct(value)?.process_stage))
         }}>
           <option value="">請選擇加工產品</option>
-          {productCode && !selected && <option value={productCode}>{productCode}</option>}
-          {getProductionOrderOptions(productCodes, orders).map(({ code, label }) =>
-            <option value={code} key={code}>{label}</option>)}
+          <ProductionOrderSelectOptions productCodes={optionCodes} orders={orders} />
         </select></Field>
         <ProductionStageField stage={stage} onChange={(value) => { if (!pending) setStage(value) }} />
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
       <div className="production-machine-dialog-footer">
-        <button className="button primary" type="submit" disabled={pending || (!record && !selected)}>
-          {pending ? '儲存中…' : saveOnly ? '儲存' : record ? '繼續編輯' : '繼續登記'}
+        <button className="button primary" type="submit" disabled={pending || !canSubmit}>
+          {pending ? '儲存中…' : saveOnly ? '儲存' : edit ? '繼續編輯' : '繼續登記'}
         </button>
+        {!saveOnly && <button className="button production-machine-new-dispatch" type="button" disabled={pending || !newOrder}
+          onClick={() => { if (newOrder) void save(() => onNewDispatch(stage, newOrder)) }}>新派工</button>}
         <button className="button production-machine-cancel" type="button" disabled={pending} onClick={close}>取消</button>
       </div>
     </form>
@@ -1447,7 +1478,7 @@ function ProductionMachineSetup({ machine, recent, assignment, datedRecord, orde
 function machineReportDraft(record?: ProductionRecord) {
   return {
     original: record, hours: record?.hours ?? null, minutes: record?.minutes ?? null,
-    quantity: record ? String(record.quantity) : '', notes: record?.notes ?? '', completed: false,
+    quantity: record ? String(record.quantity) : '', notes: record?.notes ?? '', completed: false, reopenCompletedOn: undefined as string | undefined,
   }
 }
 
@@ -1455,24 +1486,34 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
   machine: ProductionOption; order?: ProductionOption; stage: ProductionStage; records: ProductionRecord[]
   ordersByCode: ReadonlyMap<string, ProductionOption>
   occupiedDates: Set<string>
-  configuredRecord?: { id: string; stage: ProductionStage }
-  initialDate: string; available: boolean; close: () => void; onChoose: (date: string) => void
+  configuredRecord?: { record: ProductionRecord; stage: ProductionStage }
+  initialDate: string; available: boolean; close: () => void; onChoose: (date: string, original?: ProductionRecord) => void
   onSaved: (date: string, completed: boolean) => Promise<void>
   onUpdateRecord: EditProductionRecord
   onDeleteRecord: (record: ProductionRecord) => Promise<boolean>
 }) {
-  const [date, setDate] = useState(initialDate)
-  const [draft, setDraft] = useState(() => machineReportDraft(records.find((record) => record.work_date === initialDate)))
+  const targetRecord = configuredRecord?.record
+  const [date, setDate] = useState(targetRecord?.work_date ?? initialDate)
+  const recordOnDate = (value: string) => {
+    const configured = targetRecord && records.find((record) => record.id === targetRecord.id && record.work_date === value)
+    return configured ?? records.find((record) => record.work_date === value)
+  }
+  const [draft, setDraft] = useState(() => machineReportDraft(
+    targetRecord ? records.find((record) => record.id === targetRecord.id) ?? targetRecord : recordOnDate(initialDate),
+  ))
   const [calculator, setCalculator] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState<'save' | 'delete' | null>(null)
   const busy = useRef(false)
-  const { original, hours, minutes, quantity, notes, completed } = draft
+  const { original, hours, minutes, quantity, notes, completed, reopenCompletedOn } = draft
   const dateOccupied = !original && occupiedDates.has(date)
   const productCode = original?.product_code ?? order?.value
-  const completionRecorded = Boolean(productCode && ordersByCode.get(productionOrderKey(productCode))?.completed_on)
-  const markCompleted = completed && !completionRecorded
-  const configuredStage = configuredRecord && configuredRecord.id === original?.id ? configuredRecord.stage : undefined
+  const currentOrder = productCode ? ordersByCode.get(productionOrderKey(productCode)) : undefined
+  const completionDate = currentOrder?.completed_on ?? undefined
+  const completionRecorded = Boolean(completionDate)
+  const canReopen = Boolean(configuredRecord && original && currentOrder && !currentOrder.order_locked)
+  const markCompleted = completed && !completionRecorded && !reopenCompletedOn
+  const configuredStage = configuredRecord && targetRecord?.id === original?.id ? configuredRecord.stage : undefined
   const selectedStage = original ? configuredStage ?? productionStageOf(original.process_stage) : stage
   const totalMinutes = (hours ?? 0) * 60 + (minutes ?? 0)
 
@@ -1483,7 +1524,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
 
   const changeDate = (value: string) => {
     setDate(value)
-    loadDraft(records.find((record) => record.work_date === value))
+    loadDraft(recordOnDate(value))
   }
 
   const submit = async (event: FormEvent) => {
@@ -1505,11 +1546,11 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
     setError('')
     try {
       if (original) {
-        await onUpdateRecord(original, input, markCompleted)
+        await onUpdateRecord(original, input, markCompleted, reopenCompletedOn)
         return
       }
-      const existing = await findMachineDailyProductionRecord(input)
-      if (existing) { setError('此機台當天已有紀錄，請重新開啟圖塊帶入後編輯。'); return }
+      const existing = await findMachineDailyOrderRecord(input)
+      if (existing) { setError('此機台當天已有這筆訂單的加工紀錄，請重新開啟圖塊帶入後編輯。'); return }
       if (markCompleted) await saveCompletedProductionRecord(input, date)
       else await createProductionRecord(input)
       await onSaved(date, markCompleted)
@@ -1551,7 +1592,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
           {productCode && <span>{productCode}・{PRODUCTION_STAGES[selectedStage]}</span>}
         </div>
         <Field label="加工日期"><input type="date" value={date} required disabled={Boolean(pending)} onChange={(event) => changeDate(event.target.value)} /></Field>
-        {dateOccupied && <p className="form-error" role="alert">此機台當天已有加工紀錄，請選擇其他日期。既有紀錄可從加工數量查詢編輯。</p>}
+        {dateOccupied && <p className="form-error" role="alert">此機台當天已有這筆訂單的加工紀錄，請選擇其他日期。既有紀錄可從加工數量查詢編輯。</p>}
         <ProductionDurationFields
           hoursInput={<input aria-label="加工時數" inputMode="numeric" enterKeyHint="next" data-report-next="machine-report-minutes" maxLength={2} value={hours ?? ''} disabled={Boolean(pending)} onChange={(event) => {
             const digits = event.target.value.replace(/[^0-9]/g, '')
@@ -1576,11 +1617,15 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
             {original && <button className="button danger" type="button" aria-label="刪除加工紀錄" title="刪除加工紀錄"
               disabled={Boolean(pending)} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button>}
             <button className="button secondary production-entry-setup-button" type="button" aria-label="加工設定" title="加工設定"
-              disabled={Boolean(pending)} onClick={() => onChoose(date)}><Wrench aria-hidden="true" /></button>
+              disabled={Boolean(pending)} onClick={() => onChoose(date, original)}><Wrench aria-hidden="true" /></button>
           </div>
           <div className="production-entry-report-tools">
-            <ProductionCompletionToggle selected={completed} recorded={completionRecorded} disabled={Boolean(pending)}
-              onToggle={() => setDraft((current) => ({ ...current, completed: !current.completed }))} />
+            <ProductionCompletionToggle selected={completed} recorded={completionRecorded} canReopen={canReopen}
+              reopening={Boolean(reopenCompletedOn)} disabled={Boolean(pending)} onToggle={() => setDraft((current) => {
+                if (current.reopenCompletedOn) return { ...current, reopenCompletedOn: undefined }
+                if (completionDate) return canReopen ? { ...current, completed: false, reopenCompletedOn: completionDate } : current
+                return { ...current, completed: !current.completed }
+              })} />
             <button className="button secondary" type="button" disabled={Boolean(pending)} onClick={() => setCalculator(true)}>工時計算</button>
           </div>
         </div>
