@@ -111,6 +111,8 @@ export interface ProductionRecord {
   created_at: string
 }
 
+export type ForecastCapacityRecord = Pick<ProductionRecord, 'work_date' | 'product_code' | 'process_stage' | 'machine' | 'quantity' | 'overtime'>
+
 export interface ProductionInput {
   work_date: string
   product_code: string

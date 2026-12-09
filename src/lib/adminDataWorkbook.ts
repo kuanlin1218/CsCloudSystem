@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
-import { PRODUCTION_OVERTIME, PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, productionStageOf, type ProductionOvertime, type StoredProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
+import { PRODUCTION_OVERTIME, PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, productionStageOf, type ForecastCapacityRecord, type ProductionOvertime, type StoredProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
 import { cleanToolChange, cleanToolPosition, toolChangeRegistrationMillis } from './toolChanges'
 
 const SHEETS = {
@@ -340,6 +340,57 @@ function parseProductionStage(label: string): StoredProductionStage | undefined 
   if (value === 'B工程') return 'B'
 }
 
+function parseProductionOvertime(label: string, row: number) {
+  const compactLabel = label.replace(/\s/g, '')
+  const overtime = (Object.keys(PRODUCTION_OVERTIME) as ProductionOvertime[])
+    .find((value) => value === compactLabel || PRODUCTION_OVERTIME[value].replace(/\s/g, '') === compactLabel)
+  if (compactLabel && !overtime) throw new Error(`加工數量第 ${row} 列的加班須為無加班、6 點、7 點、8 點或空白`)
+  return overtime
+}
+
+export async function parseForecastHistoryWorkbook(file: File): Promise<ForecastCapacityRecord[]> {
+  const { read, utils } = await import('xlsx')
+  const workbook = read(await file.arrayBuffer(), { type: 'array', cellDates: true })
+  const sheet = workbook.Sheets[SHEETS.production]
+  if (!sheet) throw new Error('找不到「加工數量」工作表，請使用加工數量匯出的 Excel。')
+  const rows = utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '', raw: true })
+  const titleCode = text(rows[0]?.[0]).match(/^產品編號\s*[：:]\s*(.+)$/)?.[1]
+  const headerIndex = titleCode ? 1 : 0
+  const headers = (rows[headerIndex] ?? []).map(text)
+  const dateColumn = headers.indexOf('日期')
+  const machineColumn = headers.indexOf('機台')
+  const quantityColumn = headers.indexOf('數量')
+  const orderColumn = headers.indexOf('產品編號')
+  const stageColumn = headers.indexOf('加工類型') >= 0 ? headers.indexOf('加工類型') : headers.indexOf('工程')
+  const overtimeColumn = headers.indexOf('加班')
+  if ([dateColumn, machineColumn, quantityColumn].includes(-1) || (!titleCode && orderColumn === -1)) {
+    throw new Error('「加工數量」需有日期、機台、數量及產品編號。')
+  }
+
+  const records: ForecastCapacityRecord[] = []
+  for (let index = headerIndex + 1; index < rows.length; index += 1) {
+    const cells = rows[index]
+    if (titleCode && text(cells[dateColumn]) === '類型合計') break
+    if (!cells.some((cell) => text(cell))) continue
+    const row = index + 1
+    const productCode = upper(titleCode ?? cells[orderColumn])
+    const machine = upper(cells[machineColumn])
+    if (!productCode || !machine) throw new Error(`加工數量第 ${row} 列缺少產品編號或機台`)
+    const quantity = number(cells[quantityColumn], '加工數量「數量」', row, true)
+    if (quantity <= 0 || quantity > 2147483647) throw new Error(`加工數量第 ${row} 列的數量須為有效的正整數`)
+    const stageLabel = text(cells[stageColumn])
+    const stage = stageLabel ? parseProductionStage(stageLabel) : 'single'
+    if (!stage) throw new Error(`加工數量第 ${row} 列的加工類型須為成品或半成品`)
+    records.push({
+      work_date: localDate(cells[dateColumn], '加工數量「日期」', row)!,
+      product_code: productCode, machine, quantity, process_stage: stage,
+      overtime: parseProductionOvertime(text(cells[overtimeColumn]), row) ?? 'none',
+    })
+  }
+  if (!records.length) throw new Error('「加工數量」工作表沒有可匯入的加工紀錄。')
+  return records
+}
+
 export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
   const { read, utils } = await import('xlsx')
   const workbook = read(await file.arrayBuffer(), { type: 'array', cellDates: true })
@@ -397,10 +448,7 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       const stage = stageLabel ? parseProductionStage(stageLabel) : 'single'
       if (!stage) throw new Error(`加工數量第 ${row} 列的加工類型須為成品或半成品`)
       const run = parseProductionRunId(r['加工輪次 ID'], '加工數量', row)
-      const overtimeLabel = text(r['加班'])
-      const overtime = (Object.keys(PRODUCTION_OVERTIME) as ProductionOvertime[])
-        .find((value) => PRODUCTION_OVERTIME[value] === overtimeLabel)
-      if (overtimeLabel && !overtime) throw new Error(`加工數量第 ${row} 列的加班須為無加班、6 點、7 點、8 點或空白`)
+      const overtime = parseProductionOvertime(text(r['加班']), row)
       return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, process_stage: stage, machine, hours, minutes, quantity, notes: text(r['備註']),
         ...(overtime ? { overtime } : {}), ...(run ? { production_run_id: run } : {}) }
     })

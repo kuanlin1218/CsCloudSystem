@@ -4240,12 +4240,50 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   color: #93a3ab; /* 說明文字顏色 */
 }
 
+/* 手機與電腦共用｜訂單完工預估 → 同產品歷史訂單 →「匯入 Excel」 */
+.forecast-reference-import {
+  display: flex; /* 匯入按鈕與工作表提示並排 */
+  flex-wrap: wrap; /* 手機窄欄可將提示移到下一列 */
+  align-items: center; /* 對齊按鈕與匯入說明 */
+  gap: 7px 12px; /* 按鈕、說明及訊息的間距 */
+  margin-top: 10px; /* 與歷史訂單勾選說明保持距離 */
+}
+
+.forecast-reference-import > .forecast-reference-import-button {
+  min-height: 40px; /* 電腦版 Excel 匯入按鈕高度 */
+  border: 1px solid #bc8b4b; /* Excel 匯入按鈕的琥珀色外框 */
+  background: #563814; /* Excel 匯入按鈕的深琥珀底色 */
+  color: #ffe1ac; /* Excel 匯入按鈕的淡琥珀文字及圖示 */
+}
+
+.forecast-reference-import > .forecast-reference-import-button:not(:disabled):is(:hover, :active) {
+  border-color: #e8b96c; /* 滑入或按下匯入時加亮外框 */
+  background: #714b1b; /* 滑入或按下匯入時的底色 */
+}
+
+.forecast-reference-import > small {
+  color: #aab8c4; /* 支援格式與本機保留方式的文字色 */
+}
+
+.forecast-reference-import > p {
+  flex-basis: 100%; /* 匯入結果及格式錯誤顯示在獨立一行 */
+  margin: 0; /* 結果間距由匯入區統一控制 */
+}
+
 .forecast-reference-order + .forecast-reference-order {
   margin-top: 10px; /* 分開相鄰歷史訂單的時段產能 */
   border-top: 1px solid #303c44; /* 標示下一筆歷史訂單的起點 */
 }
 
-.forecast-reference-order > label { /* 訂單完工預估 → 歷史訂單核取方塊與編號 */
+.forecast-reference-order-heading {
+  display: flex; /* 左側是歷史訂單勾選，右側是匯入資料的移除動作 */
+  align-items: center; /* 按鈕與兩行訂單資訊垂直對齊 */
+  gap: 8px; /* 訂單編號與移除按鈕的最小間距 */
+}
+
+.forecast-reference-order-heading > label { /* 訂單完工預估 → 歷史訂單核取方塊與編號 */
+  flex: 1; /* 訂單勾選區填滿移除按鈕左側 */
+  min-width: 0; /* 長訂單編號可在有限空間內換行 */
   display: flex; /* 核取方塊與訂單編號並排 */
   align-items: center; /* 核取方塊與訂單編號垂直對齊 */
   gap: 8px; /* 核取方塊與訂單編號間距 */
@@ -4253,17 +4291,30 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   overflow-wrap: anywhere; /* 長編號可換行 */
 }
 
-.forecast-reference-order > label > input { /* 訂單完工預估 → 歷史訂單核取方塊 */
+.forecast-reference-order-heading > label > input { /* 訂單完工預估 → 歷史訂單核取方塊 */
   flex: 0 0 auto; /* 長訂單編號不會壓縮核取方塊 */
   width: 18px; /* 核取方塊寬度 */
   height: 18px; /* 核取方塊高度 */
   accent-color: #3dccb3; /* 勾選時顏色 */
 }
 
-.forecast-reference-order > label small {
+.forecast-reference-order-heading > label small {
   display: block; /* 整筆訂單加工日放在訂單編號下方 */
   color: #aab8c4; /* 整筆訂單加工日數的文字色 */
   font-size: 12px; /* 訂單編號下方的天數字級 */
+}
+
+.forecast-reference-order-heading > .forecast-reference-remove {
+  flex: 0 0 auto; /* 長訂單編號不會擠壓移除按鈕 */
+  min-height: 34px; /* 電腦版移除按鈕高度 */
+  padding: 4px 10px; /* 「移除」文字四周的留白 */
+  border: 1px solid #ad716d; /* 移除 Excel 參考訂單的紅色描邊 */
+  background: #3d2325; /* 移除按鈕的深紅底色 */
+  color: #ffcbca; /* 移除按鈕的淺紅文字 */
+}
+
+.forecast-reference-order-heading > .forecast-reference-remove:not(:disabled):is(:hover, :active) {
+  background: #693134; /* 滑入或按下移除按鈕時加亮底色 */
 }
 
 /* 手機與電腦共用｜訂單完工預估 → 同產品歷史訂單 → 各時段的日產能與加工日 */
@@ -7023,6 +7074,13 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   .forecast-capacity-controls { /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史產能選單與機台數設定改為單欄 */
       grid-template-columns: minmax(0, 1fr); /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史產能選單與機台數 → 單欄隨容器寬度縮小 */
     } /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史產能選單與機台數設定改為單欄 → 結束此區設定 */
+
+  /* 手機版｜訂單完工預估 → 同產品歷史訂單 → 隱藏 Excel 管理操作與無訂單時的空區塊 */
+  .forecast-reference-import,
+  .forecast-reference-import-only,
+  .forecast-reference-remove {
+    display: none; /* 手機只顯示現有的歷史訂單及勾選操作 */
+  }
 
   .forecast-order-details { /* 手機版｜訂單完工預估 → 上方四項訂單資料摘要 */
     grid-template-columns: repeat(2, minmax(0, 1fr)); /* 摘要每列兩項，保留數量與日期的寬度 */

@@ -15,7 +15,7 @@ import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMachineDailyOrderRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
-import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
+import type { ForecastCapacityRecord, MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
@@ -766,7 +766,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
               refreshProductionRecords, refreshProductionOptions)
           }} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
         {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
-        {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} />}
+        {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} canImport={!guestMode} />}
         {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage optionsLoaded={optionData.loaded} openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-delete' && !guestMode && <ProductionDataManagementPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} onDeleteProductRecords={async (productCode, count) => {
@@ -1079,7 +1079,7 @@ const productionStages = Object.keys(PRODUCTION_STAGES) as ProductionStage[]
 type EditProductionRecord = (record: ProductionRecord, input: ProductionInput, completed: boolean, reopenCompletedOn?: string) => Promise<void>
 const productionStageKey = (code: string, stage: ProductionStage) => JSON.stringify([productionOrderKey(code), stage])
 
-function getRecordedProductionStages(records: ProductionRecord[]) {
+function getRecordedProductionStages(records: Pick<ProductionRecord, 'process_stage'>[]) {
   const recordedStages = new Set(records.map((record) => productionStageOf(record.process_stage)))
   return productionStages.filter((stage) => recordedStages.has(stage))
 }
@@ -2689,13 +2689,24 @@ function ProductionSettingsPage({ optionsLoaded, openOption, confirmDelete }: {
   </section>
 }
 
-type ForecastReferenceOrder = { key: string; code: string; records: ProductionRecord[] }
+type ForecastReferenceOrder = { key: string; code: string; records: ForecastCapacityRecord[]; imported?: boolean }
+const forecastWorkbookStorageKey = 'cnc-production-forecast-workbook-v1'
+
+function readForecastWorkbookRecords(): ForecastCapacityRecord[] {
+  try {
+    const stored = JSON.parse(dataStorage.getItem(forecastWorkbookStorageKey) ?? '[]')
+    return Array.isArray(stored) ? stored.filter((record) =>
+      record && typeof record.product_code === 'string' && typeof record.machine === 'string'
+      && typeof record.work_date === 'string' && typeof record.quantity === 'number'
+      && Number.isInteger(record.quantity) && record.quantity > 0) : []
+  } catch { return [] }
+}
 
 // 預估以完整編號區分訂單，舊資料只有產品編號時也可當作獨立的歷史來源。
 const forecastProductKey = (code: string) => productionOrderKey(code.match(/^([^<＜〈]+)[<＜〈][^>＞〉]+[>＞〉]/)?.[1] ?? code)
 
-function groupForecastHistory(productCode: string, records: ProductionRecord[]) {
-  const selectedRecords: ProductionRecord[] = []
+function groupForecastHistory(productCode: string, records: ForecastCapacityRecord[]) {
+  const selectedRecords: ForecastCapacityRecord[] = []
   const references = new Map<string, ForecastReferenceOrder>()
   const orderKey = productionOrderKey(productCode)
   if (!orderKey) return { selectedRecords, referenceOrders: [] }
@@ -2714,10 +2725,27 @@ function groupForecastHistory(productCode: string, records: ProductionRecord[]) 
   return { selectedRecords, referenceOrders: [...references.values()].sort((a, b) => a.code.localeCompare(b.code, 'zh-TW')) }
 }
 
-function ProductionForecastPage({ records, productCodes, orders, loading }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean }) {
+function ProductionForecastPage({ records, productCodes, orders, loading, canImport }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean; canImport: boolean }) {
   const [productCode, setProductCode] = useState(readForecastProductSelection)
   const [stage, setStage] = useState<ProductionStage | null>(null)
-  const history = useMemo(() => groupForecastHistory(productCode, records), [productCode, records])
+  const [importedRecords, setImportedRecords] = useState(() => canImport ? readForecastWorkbookRecords() : [])
+  const [importingWorkbook, setImportingWorkbook] = useState(false)
+  const [workbookStatus, setWorkbookStatus] = useState<{ text: string; error?: boolean } | null>(null)
+  const workbookInput = useRef<HTMLInputElement>(null)
+  const workbookBusy = useRef(false)
+  const officialOrderKeys = useMemo(() => new Set(productCodes.map(productionOrderKey)), [productCodes])
+  const history = useMemo(() => {
+    const official = groupForecastHistory(productCode, records)
+    if (!canImport || !importedRecords.length) return official
+    const imported = groupForecastHistory(productCode, importedRecords.filter((record) => !officialOrderKeys.has(productionOrderKey(record.product_code))))
+    return {
+      selectedRecords: official.selectedRecords,
+      referenceOrders: [
+        ...official.referenceOrders,
+        ...imported.referenceOrders.map((reference) => ({ ...reference, imported: true })),
+      ].sort((a, b) => a.code.localeCompare(b.code, 'zh-TW')),
+    }
+  }, [canImport, importedRecords, officialOrderKeys, productCode, records])
   const orderStages = useMemo(() => getRecordedProductionStages(history.selectedRecords), [history])
   const availableStages = useMemo(() => {
     if (orderStages.length === 1 && orderStages[0] === 'single') return orderStages
@@ -2726,7 +2754,7 @@ function ProductionForecastPage({ records, productCodes, orders, loading }: { re
   }, [history, orderStages])
   const selectedStage = stage && availableStages.includes(stage) ? stage : orderStages[0] ?? availableStages[0] ?? 'single'
   const { selectedRecords, referenceOrders } = useMemo(() => {
-    const recordsForStage = (entries: ProductionRecord[]) => entries.filter((record) => productionStageOf(record.process_stage) === selectedStage)
+    const recordsForStage = (entries: ForecastCapacityRecord[]) => entries.filter((record) => productionStageOf(record.process_stage) === selectedStage)
     return {
       selectedRecords: recordsForStage(history.selectedRecords),
       referenceOrders: history.referenceOrders
@@ -2742,12 +2770,72 @@ function ProductionForecastPage({ records, productCodes, orders, loading }: { re
     if (loading || !productCode || productCodes.includes(productCode)) return
     setProductCode(productCodes.find((code) => code.toLowerCase() === productCode.toLowerCase()) ?? '')
   }, [loading, productCode, productCodes])
+
+  const saveForecastWorkbookRecords = (next: ForecastCapacityRecord[]) => {
+    try { dataStorage.setItem(forecastWorkbookStorageKey, JSON.stringify(next)) }
+    catch { throw new Error('無法更新此瀏覽器的 Excel 參考資料，請確認瀏覽器允許儲存。') }
+    setImportedRecords(next)
+  }
+
+  const importForecastWorkbook = async (file?: File) => {
+    if (!file || !canImport || !productCode || workbookBusy.current) return
+    workbookBusy.current = true
+    setImportingWorkbook(true)
+    setWorkbookStatus(null)
+    try {
+      const { parseForecastHistoryWorkbook } = await import('./lib/adminDataWorkbook')
+      const parsed = await parseForecastHistoryWorkbook(file)
+      const matching = parsed.filter((record) => forecastProductKey(record.product_code) === forecastProductKey(productCode))
+      if (!matching.length) throw new Error('Excel 裡沒有與目前產品相同的歷史訂單。')
+      const accepted = matching.filter((record) => !officialOrderKeys.has(productionOrderKey(record.product_code)))
+      if (!accepted.length) throw new Error('Excel 內符合的訂單已存在於系統，請直接勾選歷史訂單。')
+      const importedKeys = new Set(accepted.map((record) => productionOrderKey(record.product_code)))
+      const skipped = new Set(matching.filter((record) => officialOrderKeys.has(productionOrderKey(record.product_code)))
+        .map((record) => productionOrderKey(record.product_code)))
+      const merged = readForecastWorkbookRecords().filter((record) => !importedKeys.has(productionOrderKey(record.product_code)))
+      merged.push(...accepted)
+      saveForecastWorkbookRecords(merged)
+      setWorkbookStatus({ text: `已匯入 ${formatNumber(importedKeys.size)} 筆歷史訂單、${formatNumber(accepted.length)} 筆加工紀錄。${skipped.size ? ` 已略過 ${formatNumber(skipped.size)} 筆系統內已有的訂單。` : ''}` })
+    } catch (error) {
+      setWorkbookStatus({ text: messageFor(error), error: true })
+    } finally {
+      workbookBusy.current = false
+      setImportingWorkbook(false)
+    }
+  }
+  const removeForecastWorkbookOrder = (reference: ForecastReferenceOrder) => {
+    if (!canImport || !reference.imported || workbookBusy.current) return false
+    try {
+      saveForecastWorkbookRecords(readForecastWorkbookRecords().filter((record) => productionOrderKey(record.product_code) !== reference.key))
+      setWorkbookStatus({ text: `已移除「${reference.code}」的 Excel 參考資料。` })
+      return true
+    } catch (error) {
+      setWorkbookStatus({ text: messageFor(error), error: true })
+      return false
+    }
+  }
+  const importControls = canImport ? <div className="forecast-reference-import">
+    <input ref={workbookInput} type="file" accept=".xlsx,.xls" hidden onChange={(event) => {
+      const file = event.currentTarget.files?.[0]
+      event.currentTarget.value = ''
+      void importForecastWorkbook(file)
+    }} />
+    <button type="button" className="button forecast-reference-import-button" disabled={importingWorkbook} onClick={() => workbookInput.current?.click()}>
+      <FileUp aria-hidden="true" />{importingWorkbook ? '正在讀取 Excel…' : '匯入 Excel'}
+    </button>
+    <small>請選擇含「加工數量」工作表的 Excel。匯入資料只供此瀏覽器預估，清單依加工類型顯示。</small>
+    {workbookStatus && <p className={workbookStatus.error ? 'form-error' : undefined} role={workbookStatus.error ? 'alert' : 'status'}>{workbookStatus.text}</p>}
+  </div> : null
+
   return <section className="page-content production-system-page production-forecast-page">
     <PageTitle eyebrow="ORDER FORECAST" title="訂單完工預估" />
     <div className="production-card production-tool-page-card">
-      <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null) }} disabled={loading}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
+      <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null); setWorkbookStatus(null) }} disabled={loading || importingWorkbook}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
       {!loading && availableStages.length > 0 && <div className="production-field-row"><label htmlFor="forecast-stage">加工類型</label><select id="forecast-stage" value={selectedStage} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions stages={availableStages} /></select></div>}
-      {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productionStageKey(productCode, selectedStage)} productCode={productCode} stage={selectedStage} records={selectedRecords} referenceOrders={referenceOrders} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : <div className="production-tool-placeholder"><Calculator />請先選擇要估算的產品訂單</div>}
+      {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productionStageKey(productCode, selectedStage)}
+        productCode={productCode} stage={selectedStage} records={selectedRecords} referenceOrders={referenceOrders}
+        importControls={importControls} removeImportedOrder={canImport ? removeForecastWorkbookOrder : undefined}
+        importingWorkbook={importingWorkbook} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : <div className="production-tool-placeholder"><Calculator />請先選擇要估算的產品訂單</div>}
     </div>
   </section>
 }
@@ -2924,14 +3012,14 @@ function isForecastWorkDay(date: Date) {
   return weekday >= 1 && weekday <= 5 && !isTaiwanPublicHoliday(localDateValue(date))
 }
 
-function forecastWorkRecords(records: ProductionRecord[], from: string, to: string) {
+function forecastWorkRecords(records: ForecastCapacityRecord[], from: string, to: string) {
   return records.filter(({ work_date }) => {
     if ((from && work_date < from) || (to && work_date > to)) return false
     return isForecastWorkDay(parseLocalDate(work_date))
   })
 }
 
-function summarizeForecastCapacity(records: ProductionRecord[]) {
+function summarizeForecastCapacity(records: ForecastCapacityRecord[]) {
   const dailyMap = new Map<string, { quantity: number; machines: Set<string> }>()
   const machinesUsed = new Set<string>()
   let capacitySampleQuantity = 0
@@ -2962,11 +3050,16 @@ function forecastDailyCapacity(history: ReturnType<typeof summarizeForecastCapac
   return { dailyQuantity, matchingDays: matchingDays.length }
 }
 
-function OrderForecastPanel({ productCode, stage, records, referenceOrders, order }: { productCode: string; stage: ProductionStage; records: ProductionRecord[]; referenceOrders: ForecastReferenceOrder[]; order?: ProductionOption }) {
+function OrderForecastPanel({ productCode, stage, records, referenceOrders, order, importControls, importingWorkbook, removeImportedOrder }: {
+  productCode: string; stage: ProductionStage; records: ForecastCapacityRecord[]; referenceOrders: ForecastReferenceOrder[]
+  order?: ProductionOption; importControls: ReactNode; importingWorkbook: boolean
+  removeImportedOrder?: (reference: ForecastReferenceOrder) => boolean
+}) {
   const totalCompletedQuantity = useMemo(() => records.reduce((sum, record) => sum + record.quantity, 0), [records])
   const draftCode = stage === 'single' ? productCode : productionStageKey(productCode, stage)
   const storedDraft = useMemo(() => readForecastDraft(draftCode), [draftCode])
   const referenceList = useRef<HTMLFieldSetElement>(null)
+  const desktopOnlyReferences = referenceOrders.length === 0 && importControls ? ' forecast-reference-import-only' : ''
   const [referenceOrderKeys, setReferenceOrderKeys] = useState(storedDraft?.referenceOrderKeys ?? [])
   const selectedReferences = useMemo(() => referenceOrders.filter((reference) => referenceOrderKeys.includes(reference.key)), [referenceOrders, referenceOrderKeys])
   const historyRecords = useMemo(() => [...records, ...selectedReferences.flatMap((reference) => reference.records)], [records, selectedReferences])
@@ -3087,7 +3180,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
         </select></label>
         <label className="forecast-setting"><span>預計使用機台數</span><input type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={machineCount || ''} onChange={(event) => setMachineCount(Math.max(0, Math.trunc(Number(event.target.value))))} /></label>
       </div>
-      {referenceOrders.length > 0 && <button className="forecast-reference-link" type="button" onClick={() => {
+      {(referenceOrders.length > 0 || importControls) && <button className={`forecast-reference-link${desktopOnlyReferences}`} type="button" onClick={() => {
         referenceList.current?.focus({ preventScroll: true })
         referenceList.current?.scrollIntoView({ block: 'start' })
       }}>同產品歷史訂單（已選 {selectedReferences.length} 筆）</button>}
@@ -3120,14 +3213,24 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
         {holidayCalendarIncomplete && <p className="forecast-placeholder warning">訂單交期或預估完工日超出目前載入的 {holidayCalendarYears} 官方行事曆，尚未公布年度的國定假日可能無法完整排除。</p>}
       </>}
     </section>
-    {referenceOrders.length > 0 && <fieldset ref={referenceList} tabIndex={-1} className="forecast-reference-orders" aria-describedby="forecast-reference-orders-help">
+    {(referenceOrders.length > 0 || importControls) && <fieldset ref={referenceList} tabIndex={-1} className={`forecast-reference-orders${desktopOnlyReferences}`} aria-describedby="forecast-reference-orders-help">
       <legend>同產品歷史訂單</legend>
       <small id="forecast-reference-orders-help">同一天若有不同加班時段的紀錄，各時段各算一天，整筆訂單只算一天。勾選後，符合預估條件的紀錄會納入上方結果。</small>
+      {importControls}
       {referenceCapacities.map((reference) => <div className="forecast-reference-order" key={reference.key}>
-        <label>
-          <input type="checkbox" checked={referenceOrderKeys.includes(reference.key)} onChange={(event) => toggleReferenceOrder(reference.key, event.target.checked)} />
-          <span>{reference.code}<small>整筆訂單 {formatNumber(reference.orderWorkDays)} 個加工日</small></span>
-        </label>
+        <div className="forecast-reference-order-heading">
+          <label>
+            <input type="checkbox" checked={referenceOrderKeys.includes(reference.key)} onChange={(event) => toggleReferenceOrder(reference.key, event.target.checked)} />
+            <span>{reference.code}<small>{reference.imported && 'Excel 匯入 · '}整筆訂單 {formatNumber(reference.orderWorkDays)} 個加工日</small></span>
+          </label>
+          {reference.imported && removeImportedOrder && <button type="button" className="button forecast-reference-remove"
+            aria-label={`移除 ${reference.code} 的 Excel 參考資料`} disabled={importingWorkbook} onClick={() => {
+              if (removeImportedOrder(reference)) {
+                toggleReferenceOrder(reference.key, false)
+                referenceList.current?.focus({ preventScroll: true })
+              }
+            }}>移除</button>}
+        </div>
         <dl className="forecast-reference-capacities">
           {reference.capacities.map(({ overtime, history }) => <div key={overtime}>
             <dt>{PRODUCTION_OVERTIME[overtime]}</dt>
