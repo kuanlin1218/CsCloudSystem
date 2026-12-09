@@ -46,11 +46,20 @@ const formatTaipeiRecordTime = (value: string, includeDate = false, includeSecon
 }
 
 type ForecastCapacityScope = 'all' | 'range'
-type ForecastOvertimeScope = 'all' | 'none' | 'overtime'
+const forecastOvertimeLabels = {
+  all: '不限',
+  none: '僅無加班',
+  overtime: '僅有加班',
+  '18:00': '加班到晚上 6 點',
+  '19:00': '加班到晚上 7 點',
+  '20:00': '加班到晚上 8 點',
+} satisfies Record<'all' | 'overtime' | ProductionOvertime, string>
+type ForecastOvertimeScope = keyof typeof forecastOvertimeLabels
+
+const isForecastOvertimeScope = (value: unknown): value is ForecastOvertimeScope =>
+  typeof value === 'string' && Object.hasOwn(forecastOvertimeLabels, value)
 
 type ForecastDraft = {
-  orderQuantity: number
-  dueDate: string
   capacityScope: ForecastCapacityScope
   overtimeScope: ForecastOvertimeScope
   historyFrom: string
@@ -79,12 +88,10 @@ const readForecastDraft = (productCode: string): ForecastDraft | null => {
     if (!raw) return null
     const value = JSON.parse(raw) as Partial<ForecastDraft>
     const legacy = value as Partial<ForecastDraft> & { scheduleMode?: string; dailyHours?: number }
-    if (!Number.isFinite(value.orderQuantity) || !Number.isFinite(value.machineCount)) return null
+    if (!Number.isFinite(value.machineCount)) return null
     return {
-      orderQuantity: Math.max(0, Number(value.orderQuantity)),
-      dueDate: typeof value.dueDate === 'string' ? value.dueDate : '',
       capacityScope: isForecastCapacityScope(value.capacityScope) ? value.capacityScope : legacy.scheduleMode === 'history-range' ? 'range' : 'all',
-      overtimeScope: value.overtimeScope === 'none' || value.overtimeScope === 'overtime' ? value.overtimeScope : 'all',
+      overtimeScope: isForecastOvertimeScope(value.overtimeScope) ? value.overtimeScope : 'all',
       historyFrom: typeof value.historyFrom === 'string' ? value.historyFrom : '',
       historyTo: typeof value.historyTo === 'string' ? value.historyTo : '',
       machineCount: Math.max(0, Number(value.machineCount)),
@@ -2911,6 +2918,44 @@ function ForecastDateField({ label, value, min, max, onChange }: { label: string
   </label>
 }
 
+/* 產能採用星期一至星期六的紀錄，並排除國定假日與補假。 */
+function forecastWorkRecords(records: ProductionRecord[], from: string, to: string) {
+  return records.filter(({ work_date }) => {
+    if ((from && work_date < from) || (to && work_date > to) || isTaiwanPublicHoliday(work_date)) return false
+    const weekday = parseLocalDate(work_date).getDay()
+    return weekday >= 1 && weekday <= 6
+  })
+}
+
+function summarizeForecastCapacity(records: ProductionRecord[]) {
+  const dailyMap = new Map<string, { quantity: number; machines: Set<string> }>()
+  let capacitySampleQuantity = 0
+  for (const record of records) {
+    const day = dailyMap.get(record.work_date) ?? { quantity: 0, machines: new Set<string>() }
+    day.quantity += record.quantity
+    day.machines.add(record.machine)
+    dailyMap.set(record.work_date, day)
+    capacitySampleQuantity += record.quantity
+  }
+  const dailySamples = [...dailyMap.values()].map(({ quantity, machines }) => ({ quantity, machineCount: machines.size }))
+  const totalMachineDays = dailySamples.reduce((sum, sample) => sum + sample.machineCount, 0)
+  return {
+    historyDays: dailySamples.length,
+    capacitySampleQuantity,
+    dailySamples,
+    averageQuantityPerMachineDay: totalMachineDays ? capacitySampleQuantity / totalMachineDays : 0,
+    saturdayDays: [...dailyMap.keys()].filter((value) => parseLocalDate(value).getDay() === 6).length,
+  }
+}
+
+function forecastDailyCapacity(history: ReturnType<typeof summarizeForecastCapacity>, machineCount: number) {
+  const matchingDays = history.dailySamples.filter((sample) => sample.machineCount === machineCount)
+  const dailyQuantity = matchingDays.length
+    ? matchingDays.reduce((sum, sample) => sum + sample.quantity, 0) / matchingDays.length
+    : history.averageQuantityPerMachineDay * Math.max(machineCount, 0)
+  return { dailyQuantity, matchingDays: matchingDays.length }
+}
+
 function OrderForecastPanel({ productCode, stage, records, referenceOrders, order }: { productCode: string; stage: ProductionStage; records: ProductionRecord[]; referenceOrders: ForecastReferenceOrder[]; order?: ProductionOption }) {
   const totalCompletedQuantity = useMemo(() => records.reduce((sum, record) => sum + record.quantity, 0), [records])
   const draftCode = stage === 'single' ? productCode : productionStageKey(productCode, stage)
@@ -2918,8 +2963,8 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   const [referenceOrderKeys, setReferenceOrderKeys] = useState(storedDraft?.referenceOrderKeys ?? [])
   const selectedReferences = useMemo(() => referenceOrders.filter((reference) => referenceOrderKeys.includes(reference.key)), [referenceOrders, referenceOrderKeys])
   const historyRecords = useMemo(() => [...records, ...selectedReferences.flatMap((reference) => reference.records)], [records, selectedReferences])
-  const [orderQuantity, setOrderQuantity] = useState(order?.order_quantity ?? storedDraft?.orderQuantity ?? 0)
-  const [dueDate, setDueDate] = useState(order?.due_date ?? storedDraft?.dueDate ?? '')
+  const orderQuantity = order?.order_quantity ?? 0
+  const dueDate = order?.due_date ?? ''
   const [capacityScope, setCapacityScope] = useState<ForecastCapacityScope>(storedDraft?.capacityScope ?? 'all')
   const [overtimeScope, setOvertimeScope] = useState<ForecastOvertimeScope>(storedDraft?.overtimeScope ?? 'all')
   const [historyFrom, setHistoryFrom] = useState(storedDraft?.historyFrom ?? '')
@@ -2939,42 +2984,30 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   }
   const useHistoryRange = capacityScope === 'range'
   const historyRangeInvalid = useHistoryRange && Boolean(historyFrom && historyTo && historyFrom > historyTo)
-  const scopedRecords = useMemo(() => useHistoryRange
-    ? historyRecords.filter((record) => (!historyFrom || record.work_date >= historyFrom) && (!historyTo || record.work_date <= historyTo) && !historyRangeInvalid)
-    : historyRecords, [historyRecords, useHistoryRange, historyFrom, historyTo, historyRangeInvalid])
-  /* 產能只採用未來排程也會使用的日期：星期一至星期六，並排除國定假日與補假。 */
-  const capacityRecords = useMemo(() => scopedRecords.filter((record) => {
-    const weekday = parseLocalDate(record.work_date).getDay()
-    const overtime = record.overtime ?? 'none'
-    const matchesOvertime = overtimeScope === 'all' || (overtimeScope === 'none' ? overtime === 'none' : overtime !== 'none')
-    return matchesOvertime && !isTaiwanPublicHoliday(record.work_date) && weekday >= 1 && weekday <= 6
-  }), [scopedRecords, overtimeScope])
+  const from = useHistoryRange ? historyFrom : ''
+  const to = useHistoryRange ? historyTo : ''
+  const workRecords = useMemo(() => forecastWorkRecords(historyRecords, from, to), [historyRecords, from, to])
   const capacityHistory = useMemo(() => {
-    const dailyMap = new Map<string, { quantity: number; machines: Set<string> }>()
-    capacityRecords.forEach((record) => {
-      const current = dailyMap.get(record.work_date) || { quantity: 0, machines: new Set<string>() }
-      current.quantity += record.quantity
-      current.machines.add(record.machine)
-      dailyMap.set(record.work_date, current)
+    const capacityRecords = workRecords.filter((record) => {
+      const overtime = record.overtime ?? 'none'
+      return overtimeScope === 'all' || overtime === overtimeScope || (overtimeScope === 'overtime' && overtime !== 'none')
     })
-    const dailySamples = [...dailyMap.entries()].map(([date, value]) => ({ date, quantity: value.quantity, machineCount: value.machines.size }))
-    const workDates = dailySamples.map((sample) => sample.date)
-    const capacitySampleQuantity = capacityRecords.reduce((sum, record) => sum + record.quantity, 0)
-    const totalMachineDays = dailySamples.reduce((sum, sample) => sum + sample.machineCount, 0)
-    const historyDays = workDates.length
+    const history = summarizeForecastCapacity(capacityRecords)
     const machineCountFrequency = new Map<number, number>()
-    dailySamples.forEach((sample) => machineCountFrequency.set(sample.machineCount, (machineCountFrequency.get(sample.machineCount) || 0) + 1))
+    history.dailySamples.forEach((sample) => machineCountFrequency.set(sample.machineCount, (machineCountFrequency.get(sample.machineCount) || 0) + 1))
     const defaultMachineCount = [...machineCountFrequency.entries()].sort((left, right) => right[1] - left[1] || left[0] - right[0])[0]?.[0] || 1
+    return { ...history, includesSaturday: history.saturdayDays > 0, defaultMachineCount }
+  }, [workRecords, overtimeScope])
+  const referenceCapacities = useMemo(() => referenceOrders.map((reference) => {
+    const work = forecastWorkRecords(reference.records, from, to)
     return {
-      historyDays,
-      capacitySampleQuantity,
-      dailySamples,
-      averageQuantityPerMachineDay: totalMachineDays ? capacitySampleQuantity / totalMachineDays : 0,
-      saturdayDays: workDates.filter((value) => parseLocalDate(value).getDay() === 6).length,
-      includesSaturday: workDates.some((value) => parseLocalDate(value).getDay() === 6),
-      defaultMachineCount,
+      ...reference,
+      capacities: productionOvertimeChoices.map((overtime) => ({
+        overtime,
+        history: summarizeForecastCapacity(work.filter((record) => (record.overtime ?? 'none') === overtime)),
+      })),
     }
-  }, [capacityRecords])
+  }), [referenceOrders, from, to])
   const [machineCount, setMachineCount] = useState(storedDraft?.machineCount || capacityHistory.defaultMachineCount)
   const historyBasis = JSON.stringify([capacityScope, historyFrom, historyTo, ...selectedReferences.map((reference) => reference.key)])
   const previousCapacityBasis = useRef(historyBasis)
@@ -2984,14 +3017,11 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     setMachineCount(capacityHistory.defaultMachineCount)
   }, [historyBasis, capacityHistory.defaultMachineCount])
   useEffect(() => {
-    saveForecastDraft(draftCode, { orderQuantity, dueDate, capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
-  }, [draftCode, orderQuantity, dueDate, capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
+    saveForecastDraft(draftCode, { capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
+  }, [draftCode, capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
 
   const remainingQuantity = Math.max(orderQuantity - totalCompletedQuantity, 0)
-  const matchingMachineSamples = capacityHistory.dailySamples.filter((sample) => sample.machineCount === machineCount)
-  const estimatedDailyQuantity = matchingMachineSamples.length
-    ? matchingMachineSamples.reduce((sum, sample) => sum + sample.quantity, 0) / matchingMachineSamples.length
-    : capacityHistory.averageQuantityPerMachineDay * Math.max(machineCount, 0)
+  const { dailyQuantity: estimatedDailyQuantity, matchingDays } = forecastDailyCapacity(capacityHistory, machineCount)
   const forecastResult = useMemo(() => {
     if (estimatedDailyQuantity <= 0) return { requiredWorkDays: 0, estimatedDate: '', availableWorkDays: 0, availableQuantity: 0, canMeetDeadline: null as boolean | null, quantityDifference: null as number | null }
     const isScheduledDate = (date: Date) => {
@@ -3025,34 +3055,54 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     return { requiredWorkDays, estimatedDate, availableWorkDays, availableQuantity, canMeetDeadline, quantityDifference }
   }, [remainingQuantity, estimatedDailyQuantity, capacityHistory.includesSaturday, dueDate])
   const historyRangeText = useHistoryRange ? `採用區間 ${formatDate(historyFrom)} ～ ${formatDate(historyTo)}` : '採用全部歷史紀錄'
+  const overtimeScopeText = forecastOvertimeLabels[overtimeScope]
   const holidayCalendarIncomplete = [dueDate, forecastResult.estimatedDate].some((value) => value && !hasTaiwanHolidayCalendar(value))
   const holidayCalendarYears = `${TAIWAN_HOLIDAY_CALENDAR_YEARS[0]}～${TAIWAN_HOLIDAY_CALENDAR_YEARS[TAIWAN_HOLIDAY_CALENDAR_YEARS.length - 1]}`
   return <div className="order-forecast production-forecast-panel">
     <div className="forecast-modal-product"><span>產品訂單</span><strong>{productCode}</strong></div>
-    <div className="forecast-head modal-forecast-head"><div><Calculator /><span><strong>依歷史產能預估完工日期</strong><small>依選定歷史資料的實際產量與機台數進行預估</small></span></div><label><span>訂單總數量</span><input className="order-quantity-input" type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={orderQuantity || ''} onChange={(event) => setOrderQuantity(Math.max(0, Number(event.target.value)))} placeholder="輸入訂單數量" /></label></div>
+    <div className="forecast-head modal-forecast-head">
+      <div><Calculator /><span><strong>依歷史產能預估完工日期</strong><small>依選定歷史資料的實際產量與機台數進行預估</small></span></div>
+      <dl className="forecast-order-details">
+        <div><dt>訂單總數量</dt><dd>{orderQuantity > 0 ? formatNumber(orderQuantity) : '未設定'}</dd></div>
+        <div><dt>交期</dt><dd>{dueDate ? <time dateTime={dueDate}>{formatDate(dueDate)}</time> : '未設定'}</dd></div>
+      </dl>
+    </div>
     <div className="forecast-capacity-controls">
       <label className="forecast-setting"><span>歷史產能依據</span><select value={capacityScope} onChange={(event) => changeCapacityScope(event.target.value as ForecastCapacityScope)}><option value="all">全部歷史資料</option><option value="range">指定歷史日期區間</option></select></label>
       <label className="forecast-setting"><span>加班條件</span><select value={overtimeScope} onChange={(event) => setOvertimeScope(event.target.value as ForecastOvertimeScope)}>
-        <option value="all">不限</option><option value="none">僅無加班</option><option value="overtime">僅有加班</option>
+        {Object.entries(forecastOvertimeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
     </div>
     {referenceOrders.length > 0 && <fieldset className="forecast-reference-orders" aria-describedby="forecast-reference-orders-help">
       <legend>同產品歷史訂單</legend>
-      <small id="forecast-reference-orders-help">勾選要納入產能估算的訂單。所選日期區間也會套用到這些紀錄。</small>
-      {referenceOrders.map((reference) => <label key={reference.key}><input type="checkbox" checked={referenceOrderKeys.includes(reference.key)} onChange={(event) => toggleReferenceOrder(reference.key, event.target.checked)} /><span>{reference.code}</span></label>)}
+      <small id="forecast-reference-orders-help">各時段依目前的歷史日期區間與預計機台數估算。勾選後，符合上方加班條件的紀錄會納入本訂單預估。</small>
+      {referenceCapacities.map((reference) => <div className="forecast-reference-order" key={reference.key}>
+        <label><input type="checkbox" checked={referenceOrderKeys.includes(reference.key)} onChange={(event) => toggleReferenceOrder(reference.key, event.target.checked)} /><span>{reference.code}</span></label>
+        <dl className="forecast-reference-capacities">
+          {reference.capacities.map(({ overtime, history }) => {
+            const { dailyQuantity } = forecastDailyCapacity(history, machineCount)
+            return <div key={overtime}>
+              <dt>{PRODUCTION_OVERTIME[overtime]}</dt>
+              <dd>
+                {history.historyDays === 0 ? '無資料' : machineCount <= 0 ? '請設定機台數' : <strong>{formatNumber(Math.round(dailyQuantity))} 只／日</strong>}
+                {history.historyDays > 0 && <small>{history.historyDays} 個加工日</small>}
+              </dd>
+            </div>
+          })}
+        </dl>
+      </div>)}
     </fieldset>}
     {useHistoryRange && <div className="forecast-history-range">
       <ForecastDateField label="歷史開始日期" max={historyTo || undefined} value={historyFrom} onChange={setHistoryFrom} />
       <ForecastDateField label="歷史結束日期" min={historyFrom || undefined} value={historyTo} onChange={setHistoryTo} />
     </div>}
-    <div className="forecast-history-basis"><span>產能依據</span><strong>{capacityHistory.historyDays} 個加工日</strong><strong>總產量 {formatNumber(capacityHistory.capacitySampleQuantity)} 只</strong><strong>平均產量 {formatNumber(Math.round(estimatedDailyQuantity))} 只／日</strong><small>{historyRangeText}；{matchingMachineSamples.length ? `採用歷史中實際使用 ${machineCount} 台的 ${matchingMachineSamples.length} 個加工日` : `歷史沒有使用 ${machineCount} 台的加工日，暫依每台平均產量換算`}；{capacityHistory.includesSaturday ? `資料包含星期六（共 ${capacityHistory.saturdayDays} 天），未來排程會計入星期六` : '資料沒有星期六，未來排程只計算星期一至星期五'}</small></div>
+    <div className="forecast-history-basis"><span>產能依據</span><strong>{capacityHistory.historyDays} 個加工日</strong><strong>總產量 {formatNumber(capacityHistory.capacitySampleQuantity)} 只</strong><strong>平均產量 {capacityHistory.historyDays ? `${formatNumber(Math.round(estimatedDailyQuantity))} 只／日` : '—'}</strong><small>{historyRangeText}；{overtimeScopeText}{capacityHistory.historyDays > 0 && <>；{matchingDays ? `採用歷史中實際使用 ${machineCount} 台的 ${matchingDays} 個加工日` : `歷史沒有使用 ${machineCount} 台的加工日，暫依每台平均產量換算`}；{capacityHistory.includesSaturday ? `資料包含星期六（共 ${capacityHistory.saturdayDays} 天），未來排程會計入星期六` : '資料沒有星期六，未來排程只計算星期一至星期五'}</>}</small></div>
     <div className="forecast-future-config">
-      <ForecastDateField label="訂單交期" min={today()} value={dueDate} onChange={setDueDate} />
       <label className="forecast-setting"><span>預計使用機台數</span><input type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={machineCount || ''} onChange={(event) => setMachineCount(Math.max(0, Math.trunc(Number(event.target.value))))} /></label>
     </div>
-    {historyRangeInvalid ? <p className="forecast-placeholder warning">歷史開始日期不能晚於歷史結束日期</p> : orderQuantity <= 0 ? <p className="forecast-placeholder">輸入訂單總數量後顯示預估結果</p> : !capacityHistory.historyDays || !capacityHistory.averageQuantityPerMachineDay ? <p className="forecast-placeholder warning">所選歷史產能依據沒有有效的加工數量與機台資料，暫時無法評估</p> : !machineCount ? <p className="forecast-placeholder warning">預計使用機台數必須大於 0</p> : <>
+    {historyRangeInvalid ? <p className="forecast-placeholder warning">歷史開始日期不能晚於歷史結束日期</p> : orderQuantity <= 0 ? <p className="forecast-placeholder">請先在訂單管理設定訂單總數量</p> : !capacityHistory.historyDays || !capacityHistory.averageQuantityPerMachineDay ? <p className="forecast-placeholder warning">所選日期與加班條件沒有可用的加工紀錄，暫時無法估算產能。</p> : !machineCount ? <p className="forecast-placeholder warning">預計使用機台數必須大於 0</p> : <>
       <div className="forecast-grid forecast-result-grid"><div className="accent"><span>剩餘數量</span><strong>{formatNumber(remainingQuantity)}</strong><small>訂單總數量扣除系統累計完成量</small></div><div><span>預估日產量</span><strong>{formatNumber(Math.round(estimatedDailyQuantity))}</strong><small>{formatNumber(machineCount)} 台機台</small></div><div><span>所需加工日</span><strong>{formatNumber(forecastResult.requiredWorkDays)}</strong><small>不含星期日與國定假日</small></div><div><span>預計完工日期</span><strong>{formatDate(forecastResult.estimatedDate)}</strong><small>{capacityHistory.includesSaturday ? '排程包含星期六' : '排程不包含星期六'}</small></div></div>
-      {dueDate ? <div className={`forecast-deadline-assessment ${forecastResult.canMeetDeadline ? 'can-meet' : 'will-be-late'}`}>{forecastResult.canMeetDeadline ? <ShieldCheck /> : <Triangle />}<div><strong>{forecastResult.canMeetDeadline ? '可以在交期內完成' : '無法在交期內完成'}</strong><span>交期前可加工 {formatNumber(forecastResult.availableWorkDays)} 日；{forecastResult.canMeetDeadline ? `預計可多完成 ${formatNumber(Math.max(forecastResult.quantityDifference || 0, 0))} 只` : `預估尚缺 ${formatNumber(Math.abs(Math.min(forecastResult.quantityDifference || 0, 0)))} 只`}</span></div></div> : <p className="forecast-placeholder">輸入訂單交期後，系統會評估是否能在交期內完成</p>}
+      {dueDate ? <div className={`forecast-deadline-assessment ${forecastResult.canMeetDeadline ? 'can-meet' : 'will-be-late'}`}>{forecastResult.canMeetDeadline ? <ShieldCheck /> : <Triangle />}<div><strong>{forecastResult.canMeetDeadline ? '可以在交期內完成' : '無法在交期內完成'}</strong><span>交期前可加工 {formatNumber(forecastResult.availableWorkDays)} 日；{forecastResult.canMeetDeadline ? `預計可多完成 ${formatNumber(Math.max(forecastResult.quantityDifference || 0, 0))} 只` : `預估尚缺 ${formatNumber(Math.abs(Math.min(forecastResult.quantityDifference || 0, 0)))} 只`}</span></div></div> : <p className="forecast-placeholder">在訂單管理設定交期後，即可看到達交評估</p>}
       {holidayCalendarIncomplete && <p className="forecast-placeholder warning">訂單交期或預估完工日超出目前載入的 {holidayCalendarYears} 官方行事曆，尚未公布年度的國定假日可能無法完整排除。</p>}
     </>}
     <p className="forecast-note">計算順序：預計使用機台數只接受整數。系統優先採用歷史中實際使用相同機台數的加工日平均產量；沒有相同機台數的歷史日期時，才依每台平均產量換算。若歷史產能依據中有星期六紀錄，未來排程會自動包含星期六；星期日、國定假日與補假不排產。訂單交期用來評估交期前可加工日數、可完成數量與尚缺數量；官方行事曆使用 {holidayCalendarYears} 年資料。</p>
