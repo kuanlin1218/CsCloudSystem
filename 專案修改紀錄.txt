@@ -3200,6 +3200,22 @@ SQL：不需要執行。
 主畫面 PWA：待以同一版本獨立確認對齊、選取、隔日帶入及直向日期框。
 GitHub Summary：加班時間可直接選取，按鈕列隨輸入欄寬度伸縮。
 
+2026-12-09
+修改內容：加工登記及查詢編輯的加班選項隨紀錄儲存，舊紀錄與舊 Excel 空白預設無加班。新增查詢、匯出與完整備份／還原的加班欄，完工預估可依加班狀態篩選產能樣本。查詢編輯視窗沿用加工登記版型與工時計算。
+修改檔案：src/App.tsx、src/styles.css、src/types.ts、src/lib/repository.ts、src/lib/adminData.ts、src/lib/adminDataWorkbook.ts、src/lib/exportProductionXlsx.ts、supabase/enable-production-overtime.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：先備份並確認加工類型與最新版完工編輯 SQL 已套用，再執行 supabase/enable-production-overtime.sql。
+手機瀏覽器：加工登記、查詢編輯、完工預估、Excel 匯出與直向日期框待實機確認。
+主畫面 PWA：待以同一版本獨立確認上述項目。
+GitHub Summary：加工紀錄保存加班資料並支援匯出與完工預估分析。
+
+2026-12-09
+修改內容：讓加工數量查詢的編輯視窗取得共用青綠配色，修正「儲存修改」文字和底色混在深色背景的問題。
+修改檔案：src/styles.css、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。
+手機瀏覽器：儲存按鈕配色及直向日期框待實機確認。
+主畫面 PWA：待以同一版本獨立確認配色及直向日期框。
+GitHub Summary：修正加工數量查詢的儲存修改按鈕配色。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

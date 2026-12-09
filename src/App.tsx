@@ -19,7 +19,7 @@ import type { MachineProfile, MachineServiceInput, MachineServiceRecord } from '
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
-import { PRODUCT_CATEGORIES, PRODUCTION_STAGES, productionStageOf, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord, type ProductionStage } from './types'
+import { PRODUCT_CATEGORIES, PRODUCTION_OVERTIME, PRODUCTION_STAGES, productionStageOf, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionOvertime, type ProductionRecord, type ProductionStage } from './types'
 
 const blankProduct = (): ProductInput => ({
   barcode: '', specification: '', size: '', chipbreaker: '', material: '', brand: '', supplier: '',
@@ -46,11 +46,13 @@ const formatTaipeiRecordTime = (value: string, includeDate = false, includeSecon
 }
 
 type ForecastCapacityScope = 'all' | 'range'
+type ForecastOvertimeScope = 'all' | 'none' | 'overtime'
 
 type ForecastDraft = {
   orderQuantity: number
   dueDate: string
   capacityScope: ForecastCapacityScope
+  overtimeScope: ForecastOvertimeScope
   historyFrom: string
   historyTo: string
   machineCount: number
@@ -82,6 +84,7 @@ const readForecastDraft = (productCode: string): ForecastDraft | null => {
       orderQuantity: Math.max(0, Number(value.orderQuantity)),
       dueDate: typeof value.dueDate === 'string' ? value.dueDate : '',
       capacityScope: isForecastCapacityScope(value.capacityScope) ? value.capacityScope : legacy.scheduleMode === 'history-range' ? 'range' : 'all',
+      overtimeScope: value.overtimeScope === 'none' || value.overtimeScope === 'overtime' ? value.overtimeScope : 'all',
       historyFrom: typeof value.historyFrom === 'string' ? value.historyFrom : '',
       historyTo: typeof value.historyTo === 'string' ? value.historyTo : '',
       machineCount: Math.max(0, Number(value.machineCount)),
@@ -1078,11 +1081,11 @@ function ProductionStageOptions({ stages = productionStages }: { stages?: Produc
   return <>{stages.map((stage) => <option key={stage} value={stage}>{PRODUCTION_STAGES[stage]}</option>)}</>
 }
 
-function ProductionStageField({ stage, onChange }: { stage: ProductionStage; onChange: (stage: ProductionStage) => void }) {
+function ProductionStageField({ stage, onChange, disabled }: { stage: ProductionStage; onChange: (stage: ProductionStage) => void; disabled?: boolean }) {
   const choiceId = useId()
   return <div className="production-field-row">
     <span id={choiceId} className="production-stage-label">加工類型</span>
-    <fieldset className="production-stage-choices" aria-labelledby={choiceId}>
+    <fieldset className="production-stage-choices" aria-labelledby={choiceId} disabled={disabled}>
       {productionStages.map((value) => <label key={value}>
         <input type="radio" name={choiceId} value={value} checked={stage === value} onChange={() => onChange(value)} aria-label={PRODUCTION_STAGES[value]} />
         {PRODUCTION_STAGES[value]}
@@ -1494,23 +1497,31 @@ function ProductionMachineSetup({ machine, recent, assignment, original, records
 function machineReportDraft(record?: ProductionRecord) {
   return {
     original: record, hours: record?.hours ?? null, minutes: record?.minutes ?? null,
+    overtime: record ? record.overtime ?? 'none' : readProductionOvertimeSelection(),
     quantity: record ? String(record.quantity) : '', notes: record?.notes ?? '', ...emptyProductionCompletion,
   }
 }
 
-const productionOvertimeEndTimes = [
-  { value: '18:00', label: '6 點' },
-  { value: '19:00', label: '7 點' },
-  { value: '20:00', label: '8 點' },
-] as const
-type ProductionOvertimeSelection = 'none' | typeof productionOvertimeEndTimes[number]['value']
+const productionOvertimeChoices = Object.keys(PRODUCTION_OVERTIME) as ProductionOvertime[]
 const productionOvertimeStorageKey = 'cnc-production-report-overtime-v1'
 
-function readProductionOvertimeSelection(): ProductionOvertimeSelection {
+function readProductionOvertimeSelection(): ProductionOvertime {
   try {
     const saved = dataStorage.getItem(productionOvertimeStorageKey)
-    return productionOvertimeEndTimes.find(({ value }) => value === saved)?.value ?? 'none'
+    return productionOvertimeChoices.find((value) => value === saved) ?? 'none'
   } catch { return 'none' }
+}
+
+function ProductionOvertimeField({ value, disabled, onChange }: { value: ProductionOvertime; disabled: boolean; onChange: (value: ProductionOvertime) => void }) {
+  const labelId = useId()
+  return <div className="production-field-row">
+    <span id={labelId} className="production-stage-label">加班</span>
+    <div className="production-overtime-choices" role="group" aria-labelledby={labelId}>
+      {productionOvertimeChoices.map((choice) => <button key={choice} type="button" className="button production-overtime-choice"
+        data-overtime={choice} aria-label={choice === 'none' ? undefined : `加班到晚上 ${PRODUCTION_OVERTIME[choice]}`}
+        aria-pressed={value === choice} disabled={disabled} onClick={() => onChange(choice)}>{PRODUCTION_OVERTIME[choice]}</button>)}
+    </div>
+  </div>
 }
 
 function ProductionMachineReport({ machine, order, stage, configuredRecord, ordersByCode, records, occupiedDates, initialDate, available, close, onChoose, onSaved, onUpdateRecord, onDeleteRecord }: {
@@ -1532,13 +1543,11 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
   const [draft, setDraft] = useState(() => machineReportDraft(
     targetRecord ? records.find((record) => record.id === targetRecord.id) ?? targetRecord : recordOnDate(initialDate),
   ))
-  const [overtime, setOvertime] = useState(readProductionOvertimeSelection)
-  const overtimeLabelId = useId()
   const [calculator, setCalculator] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState<'save' | 'delete' | null>(null)
   const busy = useRef(false)
-  const { original, hours, minutes, quantity, notes, completed, reopenCompletedOn } = draft
+  const { original, hours, minutes, quantity, notes, overtime, completed, reopenCompletedOn } = draft
   const dateOccupied = !original && occupiedDates.has(date)
   const productCode = original?.product_code ?? order?.value
   const currentOrder = productCode ? ordersByCode.get(productionOrderKey(productCode)) : undefined
@@ -1550,8 +1559,9 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
   const selectedStage = original ? configuredStage ?? productionStageOf(original.process_stage) : stage
   const totalMinutes = (hours ?? 0) * 60 + (minutes ?? 0)
 
-  const selectOvertime = (selection: ProductionOvertimeSelection) => {
-    setOvertime(selection)
+  const selectOvertime = (selection: ProductionOvertime) => {
+    setDraft((current) => ({ ...current, overtime: selection }))
+    if (original) return
     try { dataStorage.setItem(productionOvertimeStorageKey, selection) }
     catch { /* 瀏覽器禁止本機儲存時，仍可操作目前表單的加班選擇。 */ }
   }
@@ -1578,7 +1588,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
 
     const input: ProductionInput = {
       work_date: date, machine: productionOrderKey(machine.value), product_code: productionOrderKey(productCode),
-      process_stage: selectedStage, hours: hours ?? 0, minutes: minutes ?? 0, quantity: amount, notes,
+      process_stage: selectedStage, hours: hours ?? 0, minutes: minutes ?? 0, quantity: amount, overtime, notes,
     }
     busy.current = true
     setPending('save')
@@ -1651,19 +1661,10 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
           }} />}
           totalMinutes={totalMinutes}
         />
-        <Field label="數量"><input id="machine-report-quantity" type="number" inputMode="numeric" enterKeyHint="done" min="1" step="1" required disabled={Boolean(pending)} value={quantity} onChange={(event) => {
+        <Field label="數量"><input id="machine-report-quantity" className="production-report-quantity" type="number" inputMode="numeric" enterKeyHint="done" min="1" step="1" required disabled={Boolean(pending)} value={quantity} onChange={(event) => {
           setDraft((current) => ({ ...current, quantity: event.target.value }))
         }} /></Field>
-        <div className="production-field-row">
-          <span id={overtimeLabelId} className="production-stage-label">加班</span>
-          <div className="production-overtime-choices" role="group" aria-labelledby={overtimeLabelId}>
-            <button type="button" className="button production-overtime-choice" data-overtime="none" aria-pressed={overtime === 'none'}
-              disabled={Boolean(pending)} onClick={() => selectOvertime('none')}>無加班</button>
-            {productionOvertimeEndTimes.map(({ value, label }) => <button key={value} type="button" className="button production-overtime-choice"
-              aria-label={`加班到晚上 ${label}`} aria-pressed={overtime === value} disabled={Boolean(pending)}
-              onClick={() => selectOvertime(value)}>{label}</button>)}
-          </div>
-        </div>
+        <ProductionOvertimeField value={overtime} disabled={Boolean(pending)} onChange={selectOvertime} />
         <Field label="備註"><textarea rows={2} value={notes} disabled={Boolean(pending)} onChange={(event) => {
           setDraft((current) => ({ ...current, notes: event.target.value }))
         }} /></Field>
@@ -1849,7 +1850,7 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
 
     {loading ? <PageSkeleton /> : mode && resultGroups.map(({ code, stage: resultStage, results }) => <div key={productionStageKey(code, resultStage)} className="production-results">
       <div className="result-title"><span>產品編號</span><strong>{code}・{PRODUCTION_STAGES[resultStage]}</strong><small>{mode === 'range' ? `${formatDate(from)} ～ ${formatDate(to)}` : mode === 'latest' ? `最後日期 ${formatDate(results[0]?.work_date || '')}・全部機台` : '全部紀錄'}</small></div>
-        <div className="production-table-wrap"><table className={`production-table ${readOnly ? 'guest-read-only-table' : ''}`}><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th>備註</th>{!readOnly && <th className="record-action-column" aria-label="操作" />}</tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td>{record.notes || '—'}</td>{!readOnly && <td><div className="production-row-actions"><button className="production-row-edit" onClick={() => setEditingRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`編輯 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Pencil />編輯</button><button className="production-row-delete" onClick={() => void deleteOneRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`刪除 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Trash2 />{deletingRecordId === record.id ? '刪除中' : '刪除'}</button></div></td>}</tr>)}</tbody></table></div>
+        <div className="production-table-wrap"><table className={`production-table ${readOnly ? 'guest-read-only-table' : ''}`}><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th className="production-overtime-column">加班</th><th className="production-notes-column">備註</th>{!readOnly && <th className="record-action-column" aria-label="操作" />}</tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td className="production-overtime-column">{PRODUCTION_OVERTIME[record.overtime ?? 'none']}</td><td className="production-notes-column">{record.notes || '—'}</td>{!readOnly && <td className="record-action-column"><div className="production-row-actions"><button className="production-row-edit" onClick={() => setEditingRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`編輯 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Pencil />編輯</button><button className="production-row-delete" onClick={() => void deleteOneRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`刪除 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Trash2 />{deletingRecordId === record.id ? '刪除中' : '刪除'}</button></div></td>}</tr>)}</tbody></table></div>
         <ProductionTotals totals={calculateProductionTotals(results)} latestProductCode={mode === 'latest' ? code : undefined} />
         {mode === 'all' && <ProductionMachineTotals records={results} />}
     </div>)}
@@ -2786,7 +2787,7 @@ function ProductionDataManagementPage({ records, productCodes, orders, loading, 
       <div className="result-title"><span>產品編號</span><strong>{productCode.trim().toUpperCase()}</strong><small>全部加工紀錄・共 {formatNumber(recordCount)} 筆</small></div>
       {selectedRecords.length === 0 ? <div className="production-empty"><ClipboardList />此產品目前沒有加工紀錄，仍可永久刪除產品編號</div> : stageGroups.map(({ stage, results }) => <section key={stage} aria-label={PRODUCTION_STAGES[stage]}>
         <div className="result-title"><strong>{PRODUCTION_STAGES[stage]}</strong></div>
-        <div className="production-table-wrap"><table className="production-table production-export-preview-table"><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th>備註</th></tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td>{record.notes || '—'}</td></tr>)}</tbody></table></div>
+        <div className="production-table-wrap"><table className="production-table production-export-preview-table"><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th className="production-overtime-column">加班</th><th className="production-notes-column">備註</th></tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td className="production-overtime-column">{PRODUCTION_OVERTIME[record.overtime ?? 'none']}</td><td className="production-notes-column">{record.notes || '—'}</td></tr>)}</tbody></table></div>
         <ProductionTotals totals={calculateProductionTotals(results)} />
       </section>)}
     </div> : <div className="production-card production-tool-placeholder production-data-placeholder"><FileSpreadsheet />請先選擇產品編號，即可預覽全部資料</div>}
@@ -2802,9 +2803,11 @@ function ProductionRecordEditModal({ record, productCodes, orders, machines, clo
     hours: record.hours,
     minutes: record.minutes,
     quantity: record.quantity,
+    overtime: record.overtime ?? 'none',
     notes: record.notes,
   })
   const [completion, setCompletion] = useState(emptyProductionCompletion)
+  const [calculator, setCalculator] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
   const productCode = productionOrderKey(form.product_code)
@@ -2826,24 +2829,43 @@ function ProductionRecordEditModal({ record, productCodes, orders, machines, clo
     catch (error) { setFormError(messageFor(error)); setBusy(false) }
   }
 
-  return <Modal title="編輯加工紀錄" close={() => { if (!busy) close() }} size="production-edit-modal">
-    <form className="production-record-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
-      <div className="production-field-row"><label htmlFor="production-edit-date">日期</label><input id="production-edit-date" required type="date" value={form.work_date} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></div>
-      <div className="production-field-row"><label htmlFor="production-edit-product">產品編號</label><select id="production-edit-product" required value={form.product_code} onChange={(event) => { setForm({ ...form, product_code: event.target.value }); setCompletion(emptyProductionCompletion) }}>{availableProductCodes.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
-      <ProductionStageField stage={form.process_stage} onChange={(stage) => setForm({ ...form, process_stage: stage })} />
-      <div className="production-field-row"><label htmlFor="production-edit-machine">機台</label><select id="production-edit-machine" required value={form.machine} onChange={(event) => setForm({ ...form, machine: event.target.value })}>{availableMachines.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
-      <ProductionDurationFields
-        hoursInput={<input aria-label="加工時數" required type="number" inputMode="numeric" pattern="[0-9]*" min="0" step="1" value={form.hours} onChange={(event) => setForm({ ...form, hours: Math.max(0, Number(event.target.value)) })} />}
-        minutesInput={<input aria-label="加工分鐘" required type="number" inputMode="numeric" pattern="[0-9]*" min="0" max="59" step="1" value={form.minutes} onChange={(event) => setForm({ ...form, minutes: Math.max(0, Number(event.target.value)) })} />}
-        totalMinutes={form.hours * 60 + form.minutes}
-      />
-      <div className="production-field-row"><label htmlFor="production-edit-quantity">數量</label><input id="production-edit-quantity" required type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={form.quantity} onChange={(event) => setForm({ ...form, quantity: Math.max(0, Number(event.target.value)) })} /></div>
-      <div className="production-field-row note-row"><label htmlFor="production-edit-notes">備註</label><textarea id="production-edit-notes" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></div>
-      <ProductionCompletionToggle selected={completion.completed} recorded={Boolean(completionDate)}
-        reopening={Boolean(completion.reopenCompletedOn)} disabled={busy}
-        onToggle={() => setCompletion((current) => toggleProductionCompletion(current, completionDate))} />
-      {formError && <p className="form-error">{formError}</p>}
-      <button className="button modal-submit primary" disabled={busy}>{busy ? '儲存中…' : '儲存修改'}</button>
+  if (calculator) return <ProductionTimeCalculatorModal initialHours={form.hours} initialMinutes={form.minutes}
+    close={() => setCalculator(false)} apply={(hours, minutes) => {
+      setForm((current) => ({ ...current, hours, minutes }))
+      setCalculator(false)
+    }} />
+
+  return <Modal title="編輯加工紀錄" close={() => { if (!busy) close() }} size="production-machine-dialog">
+    <form className="production-machine-modal-form production-record-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
+      <div className="production-machine-dialog-body">
+        <Field label="加工日期"><input required type="date" value={form.work_date} disabled={busy} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></Field>
+        <Field label="產品編號"><select required value={form.product_code} disabled={busy} onChange={(event) => {
+          setForm({ ...form, product_code: event.target.value }); setCompletion(emptyProductionCompletion)
+        }}>{availableProductCodes.map((value) => <option key={value} value={value}>{value}</option>)}</select></Field>
+        <ProductionStageField stage={form.process_stage} disabled={busy} onChange={(stage) => setForm({ ...form, process_stage: stage })} />
+        <Field label="機台"><select required value={form.machine} disabled={busy} onChange={(event) => setForm({ ...form, machine: event.target.value })}>
+          {availableMachines.map((value) => <option key={value} value={value}>{value}</option>)}
+        </select></Field>
+        <ProductionDurationFields
+          hoursInput={<input aria-label="加工時數" required type="number" inputMode="numeric" min="0" step="1" value={form.hours} disabled={busy} onChange={(event) => setForm({ ...form, hours: Math.max(0, Number(event.target.value)) })} />}
+          minutesInput={<input aria-label="加工分鐘" required type="number" inputMode="numeric" min="0" max="59" step="1" value={form.minutes} disabled={busy} onChange={(event) => setForm({ ...form, minutes: Math.max(0, Number(event.target.value)) })} />}
+          totalMinutes={form.hours * 60 + form.minutes}
+        />
+        <Field label="數量"><input className="production-report-quantity" required type="number" inputMode="numeric" min="1" step="1" value={form.quantity} disabled={busy} onChange={(event) => setForm({ ...form, quantity: Math.max(0, Number(event.target.value)) })} /></Field>
+        <ProductionOvertimeField value={form.overtime} disabled={busy} onChange={(overtime) => setForm({ ...form, overtime })} />
+        <Field label="備註"><textarea rows={2} value={form.notes} disabled={busy} onChange={(event) => setForm({ ...form, notes: event.target.value })} /></Field>
+        <div className="production-entry-report-tools">
+          <ProductionCompletionToggle selected={completion.completed} recorded={Boolean(completionDate)}
+            reopening={Boolean(completion.reopenCompletedOn)} disabled={busy}
+            onToggle={() => setCompletion((current) => toggleProductionCompletion(current, completionDate))} />
+          <button className="button secondary" type="button" disabled={busy} onClick={() => setCalculator(true)}>工時計算</button>
+        </div>
+        {formError && <p className="form-error" role="alert">{formError}</p>}
+      </div>
+      <div className="production-machine-dialog-footer">
+        <button className="button primary" type="submit" disabled={busy}>{busy ? '儲存中…' : '儲存修改'}</button>
+        <button className="button production-machine-cancel" type="button" disabled={busy} onClick={close}>取消</button>
+      </div>
     </form>
   </Modal>
 }
@@ -2899,6 +2921,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   const [orderQuantity, setOrderQuantity] = useState(order?.order_quantity ?? storedDraft?.orderQuantity ?? 0)
   const [dueDate, setDueDate] = useState(order?.due_date ?? storedDraft?.dueDate ?? '')
   const [capacityScope, setCapacityScope] = useState<ForecastCapacityScope>(storedDraft?.capacityScope ?? 'all')
+  const [overtimeScope, setOvertimeScope] = useState<ForecastOvertimeScope>(storedDraft?.overtimeScope ?? 'all')
   const [historyFrom, setHistoryFrom] = useState(storedDraft?.historyFrom ?? '')
   const [historyTo, setHistoryTo] = useState(storedDraft?.historyTo ?? '')
   const changeCapacityScope = (scope: ForecastCapacityScope) => {
@@ -2922,8 +2945,10 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   /* 產能只採用未來排程也會使用的日期：星期一至星期六，並排除國定假日與補假。 */
   const capacityRecords = useMemo(() => scopedRecords.filter((record) => {
     const weekday = parseLocalDate(record.work_date).getDay()
-    return !isTaiwanPublicHoliday(record.work_date) && weekday >= 1 && weekday <= 6
-  }), [scopedRecords])
+    const overtime = record.overtime ?? 'none'
+    const matchesOvertime = overtimeScope === 'all' || (overtimeScope === 'none' ? overtime === 'none' : overtime !== 'none')
+    return matchesOvertime && !isTaiwanPublicHoliday(record.work_date) && weekday >= 1 && weekday <= 6
+  }), [scopedRecords, overtimeScope])
   const capacityHistory = useMemo(() => {
     const dailyMap = new Map<string, { quantity: number; machines: Set<string> }>()
     capacityRecords.forEach((record) => {
@@ -2959,8 +2984,8 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     setMachineCount(capacityHistory.defaultMachineCount)
   }, [historyBasis, capacityHistory.defaultMachineCount])
   useEffect(() => {
-    saveForecastDraft(draftCode, { orderQuantity, dueDate, capacityScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
-  }, [draftCode, orderQuantity, dueDate, capacityScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
+    saveForecastDraft(draftCode, { orderQuantity, dueDate, capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
+  }, [draftCode, orderQuantity, dueDate, capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
 
   const remainingQuantity = Math.max(orderQuantity - totalCompletedQuantity, 0)
   const matchingMachineSamples = capacityHistory.dailySamples.filter((sample) => sample.machineCount === machineCount)
@@ -3005,8 +3030,11 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   return <div className="order-forecast production-forecast-panel">
     <div className="forecast-modal-product"><span>產品訂單</span><strong>{productCode}</strong></div>
     <div className="forecast-head modal-forecast-head"><div><Calculator /><span><strong>依歷史產能預估完工日期</strong><small>依選定歷史資料的實際產量與機台數進行預估</small></span></div><label><span>訂單總數量</span><input className="order-quantity-input" type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={orderQuantity || ''} onChange={(event) => setOrderQuantity(Math.max(0, Number(event.target.value)))} placeholder="輸入訂單數量" /></label></div>
-    <div className="forecast-capacity-controls forecast-single-control">
+    <div className="forecast-capacity-controls">
       <label className="forecast-setting"><span>歷史產能依據</span><select value={capacityScope} onChange={(event) => changeCapacityScope(event.target.value as ForecastCapacityScope)}><option value="all">全部歷史資料</option><option value="range">指定歷史日期區間</option></select></label>
+      <label className="forecast-setting"><span>加班條件</span><select value={overtimeScope} onChange={(event) => setOvertimeScope(event.target.value as ForecastOvertimeScope)}>
+        <option value="all">不限</option><option value="none">僅無加班</option><option value="overtime">僅有加班</option>
+      </select></label>
     </div>
     {referenceOrders.length > 0 && <fieldset className="forecast-reference-orders" aria-describedby="forecast-reference-orders-help">
       <legend>同產品歷史訂單</legend>

@@ -93,6 +93,9 @@ export function productionStageOf(stage?: StoredProductionStage | null): Product
   return stage === 'A' ? 'A' : 'single'
 }
 
+export const PRODUCTION_OVERTIME = { none: '無加班', '18:00': '6 點', '19:00': '7 點', '20:00': '8 點' } as const
+export type ProductionOvertime = keyof typeof PRODUCTION_OVERTIME
+
 export interface ProductionRecord {
   id: string
   work_date: string
@@ -103,6 +106,7 @@ export interface ProductionRecord {
   minutes: number
   total_minutes: number
   quantity: number
+  overtime?: ProductionOvertime
   notes: string
   created_at: string
 }
@@ -115,6 +119,7 @@ export interface ProductionInput {
   hours: number
   minutes: number
   quantity: number
+  overtime: ProductionOvertime
   notes: string
 }
 

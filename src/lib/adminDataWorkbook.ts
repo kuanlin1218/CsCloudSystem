@@ -1,7 +1,7 @@
 import type ExcelJS from 'exceljs'
 import type { AdminDataPayload, AdminMachineProfileRow, AdminMachineServiceRow, AdminMovementRow, AdminOptionRow, AdminProductRow, AdminProductionRow } from './adminData'
 import { createQrCodeDataUrl } from './barcode'
-import { PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, productionStageOf, type StoredProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
+import { PRODUCTION_OVERTIME, PRODUCTION_STAGES, TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, productionStageOf, type ProductionOvertime, type StoredProductionStage, type ToolChangeRow, type ToolPosition } from '../types'
 import { cleanToolChange, cleanToolPosition, toolChangeRegistrationMillis } from './toolChanges'
 
 const SHEETS = {
@@ -241,10 +241,12 @@ export async function downloadAdminWorkbook(payload: AdminDataPayload, exportedA
   addDataSheet(workbook, SHEETS.production, payload.production_records.map((r) => ({
     date: r.work_date, productCode: r.product_code, machine: r.machine, hours: r.hours,
     minutes: r.minutes, quantity: r.quantity, notes: r.notes, stage: PRODUCTION_STAGES[productionStageOf(r.process_stage)], run: r.production_run_id ?? '',
+    overtime: PRODUCTION_OVERTIME[r.overtime ?? 'none'],
   })), [
     { header: '日期', key: 'date', width: 14 }, { header: '產品編號', key: 'productCode', width: 24 },
     { header: '機台', key: 'machine', width: 12 }, { header: '時', key: 'hours', width: 9 },
     { header: '分', key: 'minutes', width: 9 }, { header: '數量', key: 'quantity', width: 12 },
+    { header: '加班', key: 'overtime', width: 12 },
     { header: '備註', key: 'notes', width: 34 }, { header: '加工類型', key: 'stage', width: 12 }, { header: '加工輪次 ID', key: 'run', width: 39 },
   ])
 
@@ -395,8 +397,12 @@ export async function parseAdminWorkbook(file: File): Promise<WorkbookPreview> {
       const stage = stageLabel ? parseProductionStage(stageLabel) : 'single'
       if (!stage) throw new Error(`加工數量第 ${row} 列的加工類型須為成品或半成品`)
       const run = parseProductionRunId(r['加工輪次 ID'], '加工數量', row)
+      const overtimeLabel = text(r['加班'])
+      const overtime = (Object.keys(PRODUCTION_OVERTIME) as ProductionOvertime[])
+        .find((value) => PRODUCTION_OVERTIME[value] === overtimeLabel)
+      if (overtimeLabel && !overtime) throw new Error(`加工數量第 ${row} 列的加班須為無加班、6 點、7 點、8 點或空白`)
       return { work_date: localDate(r['日期'], '加工數量「日期」', row)!, product_code: productCode, process_stage: stage, machine, hours, minutes, quantity, notes: text(r['備註']),
-        ...(run ? { production_run_id: run } : {}) }
+        ...(overtime ? { overtime } : {}), ...(run ? { production_run_id: run } : {}) }
     })
   } catch (error) { errors.push(error instanceof Error ? error.message : '加工數量格式錯誤') }
 

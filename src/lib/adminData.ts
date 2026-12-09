@@ -1,5 +1,5 @@
 import { isDemoMode, supabase } from './supabase'
-import type { MachineProfile, MachineServiceInput, ProductionStage, StoredProductionStage, ToolChangeRow, ToolPosition } from '../types'
+import type { MachineProfile, MachineServiceInput, ProductionOvertime, ProductionStage, StoredProductionStage, ToolChangeRow, ToolPosition } from '../types'
 
 export interface AdminProductRow {
   code: string
@@ -39,6 +39,7 @@ export interface AdminProductionRow {
   hours: number
   minutes: number
   quantity: number
+  overtime?: ProductionOvertime
   notes: string
 }
 
@@ -155,6 +156,11 @@ export async function importAllAdminData(payload: AdminDataPayload): Promise<Adm
   if (payload.production_records.some((record) => record.process_stage && record.process_stage !== 'single')) {
     const { error } = await client.from('production_records').select('process_stage').limit(0)
     if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-stages.sql，再還原含半成品或舊工程代碼的備份。')
+    if (error) throw error
+  }
+  if (payload.production_records.some((record) => record.overtime != null)) {
+    const { error } = await client.from('production_records').select('overtime').limit(0)
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先執行 enable-production-overtime.sql，再還原含加班資料的備份。')
     if (error) throw error
   }
   if (payload.production_records.some((record) => record.production_run_id) || payload.production_options.some((option) => option.active_production_run_id)) {

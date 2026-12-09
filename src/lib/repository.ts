@@ -66,12 +66,12 @@ const productionSeed = (idValue: string, daysAgo: number, machine: string, hours
   created_at: new Date(Date.now() - daysAgo * 86_400_000 + (machine === 'MT03' ? 1000 : 0)).toISOString(),
 })
 const seedProductionRecords: ProductionRecord[] = [
-  productionSeed('demo-r1', 0, 'MT03', 11, 37, 532),
-  productionSeed('demo-r2', 0, 'MT02', 11, 43, 544),
-  productionSeed('demo-r3', 1, 'MT03', 8, 19, 381),
-  productionSeed('demo-r4', 1, 'MT02', 8, 12, 381),
-  productionSeed('demo-r5', 2, 'MT03', 11, 1, 507),
-  productionSeed('demo-r6', 2, 'MT02', 11, 25, 530),
+  { ...productionSeed('demo-r1', 0, 'MT03', 11, 37, 532), overtime: '20:00' },
+  { ...productionSeed('demo-r2', 0, 'MT02', 11, 43, 544), overtime: '20:00' },
+  { ...productionSeed('demo-r3', 1, 'MT03', 8, 19, 381), overtime: 'none' },
+  { ...productionSeed('demo-r4', 1, 'MT02', 8, 12, 381), overtime: 'none' },
+  { ...productionSeed('demo-r5', 2, 'MT03', 11, 1, 507), overtime: '19:00' },
+  { ...productionSeed('demo-r6', 2, 'MT02', 11, 25, 530), overtime: '19:00' },
   { ...productionSeed('demo-r7', 3, 'MT01', 7, 35, 420), product_code: 'AX-100<AL6061>' },
 ]
 const seedProductionOptions: ProductionOption[] = [
@@ -600,10 +600,16 @@ export async function saveCompletedProductionRecord(input: ProductionInput | Pic
     }
     return
   }
+  if (record && expected?.overtime === undefined) {
+    const { error } = await supabase!.from('production_records').select('overtime').limit(0)
+    if (error?.code === '42703' || error?.code === 'PGRST204') throw new Error('請先套用 enable-production-overtime.sql，再儲存含加班欄位的加工紀錄。')
+    if (error) throw error
+  }
+  const expectedRow = expected ? { ...expected, overtime: expected.overtime ?? 'none' } : null
   const { error } = completedOn === null
-    ? await supabase!.rpc('reopen_completed_production_record', { p_input: input, p_expected: expected ?? null, p_expected_completed_on: expectedCompletedOn })
+    ? await supabase!.rpc('reopen_completed_production_record', { p_input: input, p_expected: expectedRow, p_expected_completed_on: expectedCompletedOn })
     : await supabase!.rpc(expected ? 'edit_completed_production_record' : 'save_completed_production_record', {
-        p_input: input, p_completed_on: completedOn, p_expected: expected ?? null,
+        p_input: input, p_completed_on: completedOn, p_expected: expectedRow,
       })
   if ((expected || completedOn === null) && error?.code === 'PGRST202') throw new Error('請先套用最新版 enable-production-edit-completion.sql，再變更訂單完工狀態。')
   if (error) throw error
@@ -662,7 +668,7 @@ export async function updateProductionRecord(recordId: string, input: Production
   if (isLocalDataMode) {
     const records = readLocal(PRODUCTION_KEY, seedProductionRecords)
     const current = records.find((record) => record.id === recordId)
-    if (expectedFields && (!current || Object.entries(expectedFields).some(([key, value]) =>
+    if (expectedFields && (!current || (current.overtime ?? 'none') !== (expected?.overtime ?? 'none') || Object.entries(expectedFields).some(([key, value]) =>
       (key === 'process_stage' ? current.process_stage ?? 'single' : current[key as keyof ProductionInput]) !== value))) {
       throw new Error(conflictMessage)
     }
@@ -677,7 +683,10 @@ export async function updateProductionRecord(recordId: string, input: Production
     .update(values)
     .eq('id', recordId)
     .eq('user_id', userId)
-  if (expectedFields) query.match(expectedFields)
+  if (expectedFields) {
+    query.match(expectedFields)
+    query.eq('overtime', expected?.overtime ?? 'none')
+  }
   const { data, error } = await query.select('id').maybeSingle()
   if (error) throw error
   if (!data) throw new Error(expectedFields ? conflictMessage : '找不到這筆加工紀錄或沒有修改權限')
