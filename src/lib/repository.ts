@@ -571,7 +571,8 @@ export async function updateProductionOrder(currentValue: string, nextValue: str
   if (error) throw error
 }
 
-export async function saveCompletedProductionRecord(input: ProductionInput, completedOn: string | null, expected?: ProductionRecord, expectedCompletedOn?: string): Promise<void> {
+export async function saveCompletedProductionRecord(input: ProductionInput | Pick<ProductionInput, 'product_code'>, completedOn: string | null, expected?: ProductionRecord, expectedCompletedOn?: string): Promise<void> {
+  const record = 'work_date' in input ? input : undefined
   if (completedOn !== null) {
     const date = new Date(`${completedOn}T00:00:00Z`)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(completedOn) || Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== completedOn || completedOn > todayInTaipei()) {
@@ -579,20 +580,20 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
     }
   }
   const productCode = input.product_code.trim().toUpperCase()
-  if (completedOn === null && (!expectedCompletedOn || expected?.product_code.trim().toUpperCase() !== productCode)) {
-    throw new Error('請重新開啟加工設定再取消完工')
+  if (!productCode || (completedOn === null && !expectedCompletedOn) || (!record && (expected || completedOn !== null))) {
+    throw new Error('請重新開啟登記視窗再變更完工狀態')
   }
   if (isLocalDataMode) {
     const options = readLocal(PRODUCTION_OPTION_KEY, seedProductionOptions)
     const order = options.find((option) => option.option_type === 'product' && option.value.trim().toUpperCase() === productCode)
-    if (!order) throw new Error('找不到要登記完工的訂單')
-    if (completedOn === null && (order.order_locked || order.completed_on !== expectedCompletedOn)) {
-      throw new Error('訂單完工狀態已變更或訂單已鎖定，請重新開啟加工設定')
+    if (!order) throw new Error('找不到要變更完工狀態的訂單')
+    if (completedOn === null && order.completed_on !== expectedCompletedOn) {
+      throw new Error('訂單完工狀態已變更，請重新開啟登記視窗')
     }
     writeLocal(PRODUCTION_OPTION_KEY, options.map((option) => option.id === order.id ? { ...option, completed_on: completedOn } : option))
     try {
-      if (expected) await updateProductionRecord(expected.id, input, expected)
-      else await createProductionRecord(input)
+      if (record && expected) await updateProductionRecord(expected.id, record, expected)
+      else if (record) await createProductionRecord(record)
     } catch (error) {
       writeLocal(PRODUCTION_OPTION_KEY, options)
       throw error
@@ -600,11 +601,11 @@ export async function saveCompletedProductionRecord(input: ProductionInput, comp
     return
   }
   const { error } = completedOn === null
-    ? await supabase!.rpc('reopen_completed_production_record', { p_input: input, p_expected: expected, p_expected_completed_on: expectedCompletedOn })
+    ? await supabase!.rpc('reopen_completed_production_record', { p_input: input, p_expected: expected ?? null, p_expected_completed_on: expectedCompletedOn })
     : await supabase!.rpc(expected ? 'edit_completed_production_record' : 'save_completed_production_record', {
         p_input: input, p_completed_on: completedOn, p_expected: expected ?? null,
       })
-  if (expected && error?.code === 'PGRST202') throw new Error('請先套用最新版 enable-production-edit-completion.sql，再從編輯視窗變更訂單完工狀態。')
+  if ((expected || completedOn === null) && error?.code === 'PGRST202') throw new Error('請先套用最新版 enable-production-edit-completion.sql，再變更訂單完工狀態。')
   if (error) throw error
 }
 

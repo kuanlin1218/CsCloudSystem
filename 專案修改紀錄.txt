@@ -3131,6 +3131,12 @@ GitHub Summary：繼續編輯時切換派工並開啟一般加工登記。
 SQL：需套用最新版 supabase/enable-production-edit-completion.sql。手機瀏覽器與主畫面 PWA 待實機確認。
 GitHub Summary：加工設定的繼續編輯支援取消訂單完工。
 
+2026-12-09
+修改內容：加工登記與加工數量查詢的編輯視窗均可取消訂單完工。空白登記可只儲存訂單狀態，有加工輸入時在同一交易儲存。
+修改檔案：src/App.tsx、src/lib/repository.ts、supabase/enable-production-edit-completion.sql、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：需套用最新版 supabase/enable-production-edit-completion.sql。手機瀏覽器與主畫面 PWA 待實機確認。
+GitHub Summary：所有加工登記與編輯入口支援取消完工。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
