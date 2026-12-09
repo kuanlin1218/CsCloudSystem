@@ -1498,6 +1498,21 @@ function machineReportDraft(record?: ProductionRecord) {
   }
 }
 
+const productionOvertimeEndTimes = [
+  { value: '18:00', label: '6 點' },
+  { value: '19:00', label: '7 點' },
+  { value: '20:00', label: '8 點' },
+] as const
+type ProductionOvertimeSelection = 'none' | typeof productionOvertimeEndTimes[number]['value']
+const productionOvertimeStorageKey = 'cnc-production-report-overtime-v1'
+
+function readProductionOvertimeSelection(): ProductionOvertimeSelection {
+  try {
+    const saved = dataStorage.getItem(productionOvertimeStorageKey)
+    return productionOvertimeEndTimes.find(({ value }) => value === saved)?.value ?? 'none'
+  } catch { return 'none' }
+}
+
 function ProductionMachineReport({ machine, order, stage, configuredRecord, ordersByCode, records, occupiedDates, initialDate, available, close, onChoose, onSaved, onUpdateRecord, onDeleteRecord }: {
   machine: ProductionOption; order?: ProductionOption; stage: ProductionStage; records: ProductionRecord[]
   ordersByCode: ReadonlyMap<string, ProductionOption>
@@ -1517,6 +1532,8 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
   const [draft, setDraft] = useState(() => machineReportDraft(
     targetRecord ? records.find((record) => record.id === targetRecord.id) ?? targetRecord : recordOnDate(initialDate),
   ))
+  const [overtime, setOvertime] = useState(readProductionOvertimeSelection)
+  const overtimeLabelId = useId()
   const [calculator, setCalculator] = useState(false)
   const [error, setError] = useState('')
   const [pending, setPending] = useState<'save' | 'delete' | null>(null)
@@ -1532,6 +1549,12 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
   const configuredStage = configuredRecord && targetRecord?.id === original?.id ? configuredRecord.stage : undefined
   const selectedStage = original ? configuredStage ?? productionStageOf(original.process_stage) : stage
   const totalMinutes = (hours ?? 0) * 60 + (minutes ?? 0)
+
+  const selectOvertime = (selection: ProductionOvertimeSelection) => {
+    setOvertime(selection)
+    try { dataStorage.setItem(productionOvertimeStorageKey, selection) }
+    catch { /* 瀏覽器禁止本機儲存時，仍可操作目前表單的加班選擇。 */ }
+  }
 
   const loadDraft = (record?: ProductionRecord) => {
     setDraft(machineReportDraft(record))
@@ -1631,6 +1654,16 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
         <Field label="數量"><input id="machine-report-quantity" type="number" inputMode="numeric" enterKeyHint="done" min="1" step="1" required disabled={Boolean(pending)} value={quantity} onChange={(event) => {
           setDraft((current) => ({ ...current, quantity: event.target.value }))
         }} /></Field>
+        <div className="production-field-row">
+          <span id={overtimeLabelId} className="production-stage-label">加班</span>
+          <div className="production-overtime-choices" role="group" aria-labelledby={overtimeLabelId}>
+            <button type="button" className="button production-overtime-choice" data-overtime="none" aria-pressed={overtime === 'none'}
+              disabled={Boolean(pending)} onClick={() => selectOvertime('none')}>無加班</button>
+            {productionOvertimeEndTimes.map(({ value, label }) => <button key={value} type="button" className="button production-overtime-choice"
+              aria-label={`加班到晚上 ${label}`} aria-pressed={overtime === value} disabled={Boolean(pending)}
+              onClick={() => selectOvertime(value)}>{label}</button>)}
+          </div>
+        </div>
         <Field label="備註"><textarea rows={2} value={notes} disabled={Boolean(pending)} onChange={(event) => {
           setDraft((current) => ({ ...current, notes: event.target.value }))
         }} /></Field>

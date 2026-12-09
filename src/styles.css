@@ -3578,6 +3578,43 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   outline-offset: 2px; /* 焦點外框與原按鈕邊線分開 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 加工總覽 → 加工登記 →「加班」同列的狀態與時間按鈕 */
+.production-overtime-choices {
+  display: flex; /* 無加班與三個時間選項由左到右同列排列 */
+  gap: 4px; /* 四顆按鈕之間的間距 */
+}
+
+.production-overtime-choice[data-overtime="none"] {
+  --overtime-border: #648eb8; /* 「無加班」的藍框 */
+  --overtime-background: #192d44; /* 「無加班」未選取時的深藍底 */
+  --overtime-text: #dceeff; /* 「無加班」未選取時的淺藍文字 */
+  --overtime-hover: #254463; /* 滑入或按下未選取的「無加班」底色 */
+  --overtime-selected: #9cc9fa; /* 「無加班」選取後的淺藍實底 */
+  --overtime-selected-text: #102841; /* 「無加班」選取後的深藍文字 */
+}
+
+.production-machine-dialog .button.production-overtime-choice {
+  flex: 1 1 auto; /* 四顆按鈕隨輸入欄寬度伸縮，整列對齊數量與備註 */
+  min-height: 36px; /* 加班狀態與結束時間按鈕的高度 */
+  min-width: 0; /* 依按鈕文字長度分配欄寬 */
+  padding: 4px; /* 手機窄欄保留四個選項的文字空間 */
+  font-size: 13px; /* 加班選項文字隨按鈕略縮小 */
+  border-color: var(--overtime-border, #947bbd); /* 未選取選項的描邊，時間預設紫色 */
+  background: var(--overtime-background, #282039); /* 未選取選項的深底色 */
+  color: var(--overtime-text, #e9daff); /* 未選取選項的淺色文字 */
+}
+
+.production-machine-dialog .button.production-overtime-choice[aria-pressed="false"]:not(:disabled):is(:hover, :active) {
+  border-color: var(--overtime-selected, #bb9de5); /* 滑入或按下未選取加班選項時加亮邊框 */
+  background: var(--overtime-hover, #403154); /* 滑入或按下未選取加班選項時加亮底色 */
+}
+
+.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"] {
+  border-color: var(--overtime-text, #e9d6ff); /* 已選取選項的淺色描邊 */
+  background: var(--overtime-selected, #c2a2ec); /* 已選取選項的淺色實底 */
+  color: var(--overtime-selected-text, #251435); /* 已選取選項的深色文字 */
+}
+
 .production-machine-report-context {
   display: grid; /* 機台名稱在上，產品與類型或選擇提示在下 */
   gap: 4px; /* 機台與產品資訊間距 */
