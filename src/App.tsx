@@ -1363,7 +1363,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           </header>
           {latestDay.groups.length ? <ul>
             {latestDay.groups.map(({ code, stage, results }) => <li key={productionStageKey(code, stage)}>
-              <span>{code}<small>{PRODUCTION_STAGES[stage]}</small></span>
+              <span className="production-entry-latest-product">
+                <span className="production-entry-latest-code" title={code}>{code}</span>
+                <small>{PRODUCTION_STAGES[stage]}</small>
+              </span>
               <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)} 顆</strong>
             </li>)}
           </ul> : <p>尚無加工紀錄</p>}

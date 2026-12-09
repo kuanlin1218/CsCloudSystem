@@ -6604,6 +6604,26 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     gap: 10px; /* 手機圖塊之間的距離 */
   }
 
+  /* 手機版｜加工管理系統 → 加工總覽 → 最近加工數量 */
+  .production-entry-latest li {
+    white-space: nowrap; /* 產品編號、加工類型與顆數維持同一行 */
+  }
+
+  .production-entry-latest-product {
+    display: flex; /* 產品編號與加工類型並排 */
+    align-items: baseline; /* 對齊產品編號與類型文字的底線 */
+    min-width: 0; /* 將左欄限制在數量欄之前 */
+  }
+
+  .production-entry-latest-code {
+    overflow: hidden; /* 超長產品編號不擠出加工類型與顆數 */
+    text-overflow: ellipsis; /* 寬度不足時在編號末尾顯示省略號 */
+  }
+
+  .production-entry-latest-product > small {
+    flex-shrink: 0; /* 保留「成品」或「半成品」的完整文字 */
+  }
+
   .production-machine-report {
     min-height: 140px; /* 手機保持整張圖塊可點按 */
     padding: 9px 12px; /* 縮短手機圖塊上下留白 */
