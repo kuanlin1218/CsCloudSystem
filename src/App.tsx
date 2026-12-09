@@ -1442,7 +1442,8 @@ function ProductionMachineSetup({ machine, recent, assignment, original, records
   const [stage, setStage] = useState<ProductionStage>(() => productionStageOf(record?.process_stage ?? assignment?.stage ?? recent?.process_stage))
   const selected = orders.find((order) => !order.order_locked && productionOrderKey(order.value) === productionOrderKey(productCode))
   const optionCodes = productCode && !selected ? [...productCodes, productCode] : productCodes
-  const newOrder = selected && !selected.completed_on && productionOrderKey(selected.value) !== productionOrderKey(currentProduct) ? selected : undefined
+  const newOrder = selected && !record && !selected.completed_on
+    && productionOrderKey(selected.value) !== productionOrderKey(currentProduct) ? selected : undefined
   const edit = mode === 'edit' || Boolean(record)
   const canSubmit = Boolean(selected) && (!edit || Boolean(record))
   const [pending, setPending] = useState(false)
