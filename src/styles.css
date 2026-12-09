@@ -4402,14 +4402,14 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   align-content: center; /* 與旁邊的達交卡高度對齊 */
   gap: 4px; /* 完工日期卡的行距 */
   padding: 14px 16px; /* 預計完工日期卡內距 */
-  border: 1px solid #54746e; /* 主要結果的青綠邊框 */
+  border: 1px solid #5e83c7; /* 預計完工日期卡的藍色邊框 */
   border-radius: 8px; /* 預計完工日期卡的圓角 */
-  background: #14231f; /* 預計完工日期卡底色 */
-  color: #b5cdc5; /* 完工日期的欄名及排程說明文字色 */
+  background: #172849; /* 預計完工日期卡的深藍底色 */
+  color: #c8daf4; /* 完工日期欄名及排程說明使用淺藍色 */
 }
 
 .forecast-result-date > strong {
-  color: #a0ead9; /* 預計完工日期的重點色 */
+  color: #a9caff; /* 預計完工日期數字的淺藍重點色 */
   font-size: 24px; /* 完工日期大字顯示 */
 }
 

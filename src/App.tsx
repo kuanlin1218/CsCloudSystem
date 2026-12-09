@@ -2918,12 +2918,16 @@ function ForecastDateField({ label, value, min, max, onChange }: { label: string
   </label>
 }
 
-/* 產能採用星期一至星期六的紀錄，並排除國定假日與補假。 */
+/* 產能樣本、預計完工日及交期評估共用星期一至星期五的工作日規則。 */
+function isForecastWorkDay(date: Date) {
+  const weekday = date.getDay()
+  return weekday >= 1 && weekday <= 5 && !isTaiwanPublicHoliday(localDateValue(date))
+}
+
 function forecastWorkRecords(records: ProductionRecord[], from: string, to: string) {
   return records.filter(({ work_date }) => {
-    if ((from && work_date < from) || (to && work_date > to) || isTaiwanPublicHoliday(work_date)) return false
-    const weekday = parseLocalDate(work_date).getDay()
-    return weekday >= 1 && weekday <= 6
+    if ((from && work_date < from) || (to && work_date > to)) return false
+    return isForecastWorkDay(parseLocalDate(work_date))
   })
 }
 
@@ -2947,7 +2951,6 @@ function summarizeForecastCapacity(records: ProductionRecord[]) {
     dailySamples,
     machineCount: machinesUsed.size,
     averageQuantityPerMachineDay: totalMachineDays ? capacitySampleQuantity / totalMachineDays : 0,
-    saturdayDays: [...dailyMap.keys()].filter((value) => parseLocalDate(value).getDay() === 6).length,
   }
 }
 
@@ -3000,7 +3003,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     const machineCountFrequency = new Map<number, number>()
     history.dailySamples.forEach((sample) => machineCountFrequency.set(sample.machineCount, (machineCountFrequency.get(sample.machineCount) || 0) + 1))
     const defaultMachineCount = [...machineCountFrequency.entries()].sort((left, right) => right[1] - left[1] || left[0] - right[0])[0]?.[0] || 1
-    return { ...history, includesSaturday: history.saturdayDays > 0, defaultMachineCount }
+    return { ...history, defaultMachineCount }
   }, [workRecords, overtimeScope])
   const referenceCapacities = useMemo(() => referenceOrders.map((reference) => ({
     ...reference,
@@ -3026,18 +3029,13 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   const { dailyQuantity: estimatedDailyQuantity, matchingDays } = forecastDailyCapacity(capacityHistory, machineCount)
   const forecastResult = useMemo(() => {
     if (estimatedDailyQuantity <= 0) return { requiredWorkDays: 0, estimatedDate: '', availableWorkDays: 0, availableQuantity: 0, canMeetDeadline: null as boolean | null, quantityDifference: null as number | null }
-    const isScheduledDate = (date: Date) => {
-      const dateValue = localDateValue(date)
-      const weekday = date.getDay()
-      return !isTaiwanPublicHoliday(dateValue) && (weekday >= 1 && weekday <= 5 || capacityHistory.includesSaturday && weekday === 6)
-    }
     let pending = remainingQuantity
     let requiredWorkDays = 0
     let estimatedDate = remainingQuantity <= 0 ? today() : ''
     const cursor = parseLocalDate(today())
     for (let guard = 0; pending > 0 && guard < 3660; guard += 1) {
       cursor.setDate(cursor.getDate() + 1)
-      if (!isScheduledDate(cursor)) continue
+      if (!isForecastWorkDay(cursor)) continue
       pending -= estimatedDailyQuantity
       requiredWorkDays += 1
       if (pending <= 0) estimatedDate = localDateValue(cursor)
@@ -3048,14 +3046,14 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
       const due = parseLocalDate(dueDate)
       while (dueCursor < due) {
         dueCursor.setDate(dueCursor.getDate() + 1)
-        if (isScheduledDate(dueCursor)) availableWorkDays += 1
+        if (isForecastWorkDay(dueCursor)) availableWorkDays += 1
       }
     }
     const availableQuantity = availableWorkDays * estimatedDailyQuantity
     const canMeetDeadline = dueDate ? remainingQuantity <= availableQuantity : null
     const quantityDifference = dueDate ? Math.round(availableQuantity - remainingQuantity) : null
     return { requiredWorkDays, estimatedDate, availableWorkDays, availableQuantity, canMeetDeadline, quantityDifference }
-  }, [remainingQuantity, estimatedDailyQuantity, capacityHistory.includesSaturday, dueDate])
+  }, [remainingQuantity, estimatedDailyQuantity, dueDate])
   const historyRangeText = useHistoryRange ? `${formatDate(historyFrom)} ～ ${formatDate(historyTo)}` : '全部歷史日期'
   const overtimeScopeText = forecastOvertimeLabels[overtimeScope]
   const capacityBasisText = matchingDays
@@ -3067,7 +3065,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     : orderQuantity <= 0 ? '請先在訂單管理設定訂單總數量'
     : !machineCount ? '預計使用機台數必須大於 0'
     : !capacityHistory.historyDays || !capacityHistory.averageQuantityPerMachineDay
-      ? `${historyRangeText} · 加班條件「${overtimeScopeText}」沒有可用的加工紀錄，暫時無法估算產能。`
+      ? `${historyRangeText} · 加班條件「${overtimeScopeText}」沒有可用的工作日加工紀錄，暫時無法估算產能。`
       : ''
   return <div className="order-forecast production-forecast-panel">
     <dl className="forecast-order-details">
@@ -3101,7 +3099,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
           <div className="forecast-result-date">
             <span>預計完工日期</span>
             <strong>{formatDate(forecastResult.estimatedDate)}</strong>
-            <small>{capacityHistory.includesSaturday ? '排程包含星期六' : '排程為星期一至星期五'}，排除國定假日與補假</small>
+            <small>排程為星期一至星期五，排除國定假日與補假</small>
           </div>
           {dueDate ? <div className={`forecast-deadline-assessment ${forecastResult.canMeetDeadline ? 'can-meet' : 'will-be-late'}`}>
             {forecastResult.canMeetDeadline ? <ShieldCheck aria-hidden="true" /> : <Triangle aria-hidden="true" />}
@@ -3117,7 +3115,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
         </div>
         <div className="forecast-history-basis">
           <span>產能樣本</span><strong>{capacityHistory.historyDays} 個加工日</strong><strong>總產量 {formatNumber(capacityHistory.capacitySampleQuantity)} 只</strong>
-          <small>{historyRangeText} · 加班條件「{overtimeScopeText}」{capacityHistory.includesSaturday && ` · 含 ${capacityHistory.saturdayDays} 個星期六`}</small>
+          <small>{historyRangeText} · 加班條件「{overtimeScopeText}」 · 採用星期一至星期五的工作日</small>
         </div>
         {holidayCalendarIncomplete && <p className="forecast-placeholder warning">訂單交期或預估完工日超出目前載入的 {holidayCalendarYears} 官方行事曆，尚未公布年度的國定假日可能無法完整排除。</p>}
       </>}
