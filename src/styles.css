@@ -5828,12 +5828,18 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   line-height: 1.4;
 }
 
+.tool-batch-quick-buttons { /* 快速輸入 → 單筆輸入與批次填入按鈕 */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .tool-batch-quick .form-error { /* 依輸入行號逐行顯示錯誤 */
   white-space: pre-line;
 }
 
 .tool-batch-actions { /* 換刀紀錄底部的加入下一筆與儲存 */
-  justify-content: space-between;
   margin-top: 5px;
 }
 
@@ -5886,6 +5892,10 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 @media (max-width: 620px) { /* 手機版｜換刀紀錄 → 選取紀錄的移除按鈕 */
+  .tool-batch-quick-actions { /* 快速輸入 → 格式說明在上，兩顆操作按鈕在下 */
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .tool-batch-row .button.tool-batch-remove { /* 移除按鈕與整組輸入欄同寬 */
     width: 100%;
   }

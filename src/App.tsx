@@ -2076,7 +2076,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   onSaving: (saving: boolean) => void; onSaved: (records: ToolChangeRecord[]) => void
 }) {
   const [rows, setRows] = useState<ToolChangeEntryRow[]>(() => [{ key: 1, draft: newToolChangeDraft() }])
-  const [selectedKey, setSelectedKey] = useState<number | null>(1)
+  const [selectedKey, setSelectedKey] = useState<number | null>(null)
   const [quickText, setQuickText] = useState('')
   const [quickFeedback, setQuickFeedback] = useState<{ text: string; invalid: boolean } | null>(null)
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
@@ -2084,14 +2084,30 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   const [savedCount, setSavedCount] = useState(0)
   const [message, setMessage] = useState('')
   const nextRow = useRef(2)
+  const editorId = useId()
   const editorTool = useRef<HTMLSelectElement>(null)
   const quickInput = useRef<HTMLTextAreaElement>(null)
   const pending = useRef(new Map<number, { payload: string; id: string }>())
-  const filledRows = rows.filter(hasToolChangeDraft)
+  const validationErrors = new Map<number, string>()
+  const readyRows = rows.flatMap(({ key, draft }) => {
+    if (!draft.tool || !draft.date.trim() || !draft.time.trim() || !draft.pieces.trim() || !draft.reason || !draft.action) return []
+    try {
+      const position = positions.find((item) => item.tool_number === draft.tool)
+      if (!position) throw new Error('請選擇刀號')
+      const input = cleanToolChange(toolChangeInput({ ...draft, notes: draft.reason === 'D' ? draft.notes : '' }))
+      return [{ key, draft, position, input }]
+    } catch (failure) {
+      validationErrors.set(key, messageFor(failure))
+      return []
+    }
+  })
+  const readyKeys = new Set(readyRows.map(({ key }) => key))
   const hasQuickText = Boolean(quickText.trim())
   const locked = saving || disabled
   const selected = rows.find((row) => row.key === selectedKey)
   const selectedPosition = positions.find((position) => position.tool_number === selected?.draft.tool)
+  const selectedIsReady = selectedKey !== null && readyKeys.has(selectedKey)
+  const selectedError = selected && (validationErrors.get(selected.key) || rowErrors[selected.key])
 
   const fitQuickInput = useCallback(() => {
     const input = quickInput.current
@@ -2132,9 +2148,10 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   }
 
   const addRow = () => {
-    const blank = rows.find((row) => !hasToolChangeDraft(row))
-    const key = blank?.key ?? nextRow.current++
-    if (!blank) setRows((current) => [...current, { key, draft: newToolChangeDraft() }])
+    const draftRow = rows.find((row) => !readyKeys.has(row.key) && hasToolChangeDraft(row))
+      ?? rows.find((row) => !hasToolChangeDraft(row))
+    const key = draftRow?.key ?? nextRow.current++
+    if (!draftRow) setRows((current) => [...current, { key, draft: newToolChangeDraft() }])
     selectRow(key)
   }
 
@@ -2149,7 +2166,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
     } else {
       const newKey = nextRow.current++
       setRows([{ key: newKey, draft: newToolChangeDraft() }])
-      selectRow(newKey)
+      setSelectedKey(null)
     }
   }
 
@@ -2163,6 +2180,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         const draft = parseToolChangeQuickLine(line, today.slice(0, 4))
         if (!tools.has(draft.tool)) throw new Error(`這張換刀卡沒有刀號 ${draft.tool}`)
         if (draft.date > today) throw new Error('日期不得晚於今天')
+        cleanToolChange(toolChangeInput(draft))
         return [draft]
       } catch (failure) {
         problems.push(`第 ${index + 1} 行：${messageFor(failure)}`)
@@ -2179,8 +2197,8 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
     const imported = drafts.map((draft, index) => ({
       key: index === 0 && blank ? blank.key : nextRow.current++, draft,
     }))
-    setRows([...filledRows, ...imported])
-    setSelectedKey(imported[0].key)
+    setRows([...rows.filter(hasToolChangeDraft), ...imported])
+    if (!selected || selectedIsReady || !hasToolChangeDraft(selected)) setSelectedKey(null)
     setQuickText('')
     setQuickFeedback({ text: `已帶入 ${formatNumber(drafts.length)} 筆，請核對後儲存。`, invalid: false })
   }
@@ -2192,32 +2210,15 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (locked || hasQuickText || !filledRows.length) return
-    const errors: Record<number, string> = {}
-    const ready = filledRows.flatMap(({ key, draft }) => {
-      try {
-        const position = positions.find((item) => item.tool_number === draft.tool)
-        if (!position) throw new Error('請選擇刀號')
-        const input = cleanToolChange(toolChangeInput({ ...draft, notes: draft.reason === 'D' ? draft.notes : '' }))
-        return [{ key, position, input }]
-      } catch (failure) {
-        errors[key] = messageFor(failure)
-        return []
-      }
-    })
-    setRowErrors(errors)
-    if (ready.length !== filledRows.length) {
-      const first = filledRows.find(({ key }) => errors[key])
-      if (first) selectRow(first.key)
-      return
-    }
+    if (locked || hasQuickText || !readyRows.length) return
+    setRowErrors({})
 
     setSaving(true); onSaving(true); setMessage('')
     const saved: ToolChangeRecord[] = []
     const savedKeys = new Set<number>()
     let failedKey: number | undefined
     // 沿用單筆登記的請求編號，重試時能取回已寫入但當時未收到回應的紀錄。
-    for (const { key, position, input } of ready) {
+    for (const { key, position, input } of readyRows) {
       try {
         const payload = JSON.stringify([position, input])
         const prior = pending.current.get(key)
@@ -2238,22 +2239,22 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
     if (failedKey !== undefined) {
       setSavedCount(total)
       setRows((current) => current.filter(({ key }) => !savedKeys.has(key)))
-      selectRow(failedKey)
+      if (selectedIsReady) selectRow(failedKey)
     } else {
       const tool = saved.at(-1)?.tool_number ?? ''
-      const key = nextRow.current++
-      setRows([{ key, draft: newToolChangeDraft(tool), suggestedTool: tool }])
+      const drafts = rows.filter((row) => !savedKeys.has(row.key) && hasToolChangeDraft(row))
+      setRows(drafts.length ? drafts : [{ key: nextRow.current++, draft: newToolChangeDraft(tool), suggestedTool: tool }])
       setSavedCount(0)
       setQuickFeedback(null)
       setMessage(total === 1 ? `${tool} 的換刀紀錄已登記` : `已登記 ${formatNumber(total)} 筆換刀紀錄`)
-      selectRow(key)
+      if (!drafts.some((row) => row.key === selectedKey)) setSelectedKey(null)
     }
   }
 
   return <section className="production-card tool-change-card tool-change-entry" aria-labelledby="tool-change-entry-heading"
-    onClick={(event) => { if (!locked && selected && hasToolChangeDraft(selected) && isBlankClick(event.target)) setSelectedKey(null) }}>
+    onClick={(event) => { if (!locked && selected && isBlankClick(event.target)) setSelectedKey(null) }}>
     <h3 id="tool-change-entry-heading">換刀紀錄</h3>
-    <form noValidate onSubmit={(event) => void submit(event)} onKeyDown={(event) => handleToolChangeEnter(event, filledRows.length > 1 ? addRow : undefined)} aria-busy={saving}>
+    <form noValidate onSubmit={(event) => void submit(event)} onKeyDown={(event) => handleToolChangeEnter(event, selectedIsReady && readyRows.length > 1 ? addRow : undefined)} aria-busy={saving}>
       <div className="tool-batch-quick">
         <Field label="快速輸入">
           <textarea ref={quickInput} className="tool-batch-quick-input" rows={3} disabled={locked || !positions.length} value={quickText} spellCheck={false}
@@ -2262,20 +2263,24 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         </Field>
         <div className="tool-batch-quick-actions">
           <p>每行一筆，以空格或 + 分隔刀號、日期、時間、壽命、原因、處置。原因用 A～D 或說明，處置 1 換一角、2 換一片。</p>
-          <button type="button" className="button tool-change-action" disabled={locked || !hasQuickText || !positions.length} onClick={importQuickRows}>批次填入</button>
+          <div className="tool-batch-quick-buttons">
+            <button type="button" className="button tool-change-action" disabled={locked || !positions.length}
+              aria-expanded={Boolean(selected)} aria-controls={selected ? editorId : undefined} onClick={addRow}>單筆輸入</button>
+            <button type="button" className="button tool-change-action" disabled={locked || !hasQuickText || !positions.length} onClick={importQuickRows}>批次填入</button>
+          </div>
         </div>
         {quickFeedback && <p className={quickFeedback.invalid ? 'form-error' : 'form-message'} role={quickFeedback.invalid ? 'alert' : 'status'}>{quickFeedback.text}</p>}
       </div>
-      {selected && <fieldset className="tool-batch-row" disabled={locked || !positions.length} aria-label="換刀紀錄輸入欄">
+      {selected && <fieldset id={editorId} className="tool-batch-row" disabled={locked || !positions.length} aria-label="換刀紀錄輸入欄">
         <ToolChangeFields draft={selectedPosition ? selected.draft : { ...selected.draft, tool: '' }}
           change={(draft) => updateRow(selected.key, draft)} positions={positions}
           disabled={locked || !positions.length} toolSelectRef={editorTool} />
         {hasToolChangeDraft(selected) && <button type="button" className="button tool-change-icon tool-batch-remove" aria-label={`移除第 ${selected.key} 筆`} title="移除此筆"
           onClick={() => removeRow(selected.key)}><Trash2 aria-hidden="true" /></button>}
-        {rowErrors[selected.key] && <p className="form-error" role="alert">{rowErrors[selected.key]}</p>}
+        {selectedError && <p className="form-error" role="alert">{selectedError}</p>}
       </fieldset>}
-      {filledRows.length > 0 && <ul className="tool-batch-list" aria-label="待儲存換刀紀錄">
-        {filledRows.map(({ key, draft }) => <li key={key}>
+      {readyRows.length > 0 && <ul className="tool-batch-list" aria-label="待儲存換刀紀錄">
+        {readyRows.map(({ key, draft }) => <li key={key}>
           <button type="button" className="tool-batch-list-item" aria-pressed={selectedKey === key} disabled={locked} onClick={() => selectRow(key)}>
             <strong className="tool-batch-list-tool"><span>{key}.</span>{' '}<span>{draft.tool || '—'}</span></strong>
             <span>{draft.date || '—'} · {draft.time || '—'}</span>
@@ -2287,10 +2292,10 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         </li>)}
       </ul>}
       {savedCount > 0 && <p className="form-message" role="status">已登記 {formatNumber(savedCount)} 筆，可修正後再儲存剩餘紀錄。</p>}
-      <div className="tool-change-actions tool-batch-actions">
-        <button type="button" className="button tool-change-action" disabled={locked || !positions.length} onClick={addRow}><Plus aria-hidden="true" />下一筆</button>
-        <button type="submit" className="button tool-entry-submit" disabled={locked || hasQuickText || !filledRows.length}><Save aria-hidden="true" />{saving ? '儲存中…' : filledRows.length > 1 ? `儲存 ${formatNumber(filledRows.length)} 筆` : '儲存'}</button>
-      </div>
+      {(selected || readyRows.length > 0) && <div className="tool-change-actions tool-batch-actions">
+        {selected && <button type="button" className="button tool-change-action" disabled={locked || !selectedIsReady} onClick={addRow}><Plus aria-hidden="true" />下一筆</button>}
+        {readyRows.length > 0 && <button type="submit" className="button tool-entry-submit" disabled={locked || hasQuickText}><Save aria-hidden="true" />{saving ? '儲存中…' : readyRows.length > 1 ? `儲存 ${formatNumber(readyRows.length)} 筆` : '儲存'}</button>}
+      </div>}
     </form>
     {message && <p role="status" className="form-message">{message}</p>}
   </section>
