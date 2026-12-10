@@ -5459,6 +5459,25 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   font-size: 19px;
 }
 
+.tool-position-heading { /* 刀具配置 → 標題與刀位操作結果 */
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap; /* 手機空間不足時，提示換到標題下方 */
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.tool-position-heading h3 { /* 刀具配置 → 和操作結果並排的小標題 */
+  margin: 0;
+}
+
+.tool-position-message { /* 刀具配置 → 儲存、刪除及套用結果 */
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 8px;
+  overflow-wrap: anywhere;
+}
+
 .tool-change-positions .tool-position-columns { /* 刀具配置 → 新增與編輯的刀號、壽命及兩個規格 */
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
@@ -5788,10 +5807,11 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   margin: 0 0 4px;
 }
 
-.tool-batch-quick .tool-batch-quick-input { /* 可展開的多行快速輸入框 */
+.tool-batch-quick .tool-batch-quick-input { /* 快速輸入框依內容增高，頁面承接捲動 */
   min-height: 4.5rem;
   padding: 5px 7px;
-  resize: vertical;
+  overflow: hidden; /* 快速輸入框內不顯示捲軸 */
+  resize: none; /* 高度由輸入或貼上的內容自動調整 */
 }
 
 .tool-batch-quick-actions { /* 快速輸入格式提示與帶入按鈕並排 */
@@ -5846,6 +5866,18 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 .tool-batch-list-item[aria-pressed="true"] { /* 清單中帶入上方欄位的紀錄 */
   border-color: #b76d40;
   background: #342319;
+}
+
+.tool-batch-list-tool { /* 待儲存清單 → 序號與刀號在同一欄內分開對齊 */
+  display: grid;
+  grid-template-columns: minmax(4ch, max-content) minmax(0, 1fr);
+  column-gap: 8px; /* 序號欄與刀號文字的距離 */
+  min-width: 0;
+}
+
+.tool-batch-list-tool > span:first-child { /* 待儲存清單 → 序號數字及句點 */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tool-batch-list-item:focus-visible { /* 鍵盤在待儲存清單中選取紀錄 */

@@ -2084,12 +2084,37 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   const [message, setMessage] = useState('')
   const nextRow = useRef(2)
   const editorTool = useRef<HTMLSelectElement>(null)
+  const quickInput = useRef<HTMLTextAreaElement>(null)
   const pending = useRef(new Map<number, { payload: string; id: string }>())
   const filledRows = rows.filter(hasToolChangeDraft)
   const hasQuickText = Boolean(quickText.trim())
   const locked = saving || disabled
   const selected = rows.find((row) => row.key === selectedKey)
   const selectedPosition = positions.find((position) => position.tool_number === selected?.draft.tool)
+
+  const fitQuickInput = useCallback(() => {
+    const input = quickInput.current
+    if (!input) return
+    // 先還原初始高度，刪除或清空文字時也能縮回；再依內容高度加上邊框。
+    input.style.height = 'auto'
+    input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`
+  }, [])
+
+  useLayoutEffect(fitQuickInput, [fitQuickInput, quickText])
+
+  useEffect(() => {
+    const input = quickInput.current
+    if (!input) return
+    let previousWidth = input.getBoundingClientRect().width
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.target.getBoundingClientRect().width
+      if (width === previousWidth) return
+      previousWidth = width
+      fitQuickInput()
+    })
+    observer.observe(input)
+    return () => observer.disconnect()
+  }, [fitQuickInput])
 
   useEffect(() => {
     if (!suggestedTool) return
@@ -2230,7 +2255,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
     <form noValidate onSubmit={(event) => void submit(event)} onKeyDown={(event) => handleToolChangeEnter(event, filledRows.length > 1 ? addRow : undefined)} aria-busy={saving}>
       <div className="tool-batch-quick">
         <Field label="快速輸入">
-          <textarea className="tool-batch-quick-input" rows={3} disabled={locked || !positions.length} value={quickText} spellCheck={false}
+          <textarea ref={quickInput} className="tool-batch-quick-input" rows={3} disabled={locked || !positions.length} value={quickText} spellCheck={false}
             placeholder={'ex: T1+1130+0830+1000+A+1'}
             onChange={(event) => { setQuickText(event.target.value); setQuickFeedback(null) }} />
         </Field>
@@ -2251,7 +2276,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
       {filledRows.length > 0 && <ul className="tool-batch-list" aria-label="待儲存換刀紀錄">
         {filledRows.map(({ key, draft }) => <li key={key}>
           <button type="button" className="tool-batch-list-item" aria-pressed={selectedKey === key} disabled={locked} onClick={() => selectRow(key)}>
-            <strong>{key}. {draft.tool || '—'}</strong>
+            <strong className="tool-batch-list-tool"><span>{key}.</span>{' '}<span>{draft.tool || '—'}</span></strong>
             <span>{draft.date || '—'} · {draft.time || '—'}</span>
             <span>{draft.pieces === '' ? '—' : `${formatNumber(Number(draft.pieces))} 顆`}</span>
             <span>{draft.reason ? `${draft.reason} ${TOOL_CHANGE_REASONS[draft.reason]}` : '—'}{draft.reason === 'D' && draft.notes.trim() && ` · ${draft.notes}`}</span>
@@ -2409,7 +2434,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
 }) {
   const [data, setData] = useState<ToolChangeData | null>(null)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState<{ text: string; location: 'positions' | 'page' } | null>(null)
   const [busy, setBusy] = useState(false)
   const [reload, setReload] = useState(0)
   const [product, setProduct] = useState('')
@@ -2457,7 +2482,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   }, [selectedTool, positionActionsDisabled, editingRecord])
 
   const resetCardSelection = () => {
-    setSuggestedTool(null); setHistoryTool(''); setPositionDraft(null); setSelectedTool(''); setEditingRecord(null); setCopyOpen(false); setError(''); setMessage('')
+    setSuggestedTool(null); setHistoryTool(''); setPositionDraft(null); setSelectedTool(''); setEditingRecord(null); setCopyOpen(false); setError(''); setMessage(null)
   }
 
   const savePosition = async (event: FormEvent) => {
@@ -2467,7 +2492,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
       setError('這個刀號已設定，請在清單選取刀號，再按編輯圖示')
       return
     }
-    setBusy(true); setError(''); setMessage('')
+    setBusy(true); setError(''); setMessage(null)
     try {
       const saved = await saveToolPosition({ ...positionDraft, product_code: productCode, machine,
         default_life: positionDraft.life === '' ? null : Number(positionDraft.life),
@@ -2476,7 +2501,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
       setSuggestedTool({ tool: saved.tool_number })
       setSelectedTool(saved.tool_number)
       setPositionDraft(null)
-      setMessage(`${saved.tool_number} 的刀位規格已儲存`)
+      setMessage({ text: `${saved.tool_number} 的刀位規格已儲存`, location: 'positions' })
     } catch (failure) { setError(messageFor(failure)) }
     finally { setBusy(false) }
   }
@@ -2484,30 +2509,30 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   const removePosition = async () => {
     if (!selectedPosition || positionActionsDisabled) return
     const { product_code, machine, tool_number } = selectedPosition
-    setBusy(true); setError(''); setMessage('')
+    setBusy(true); setError(''); setMessage(null)
     try {
       const deleted = await confirmDelete('刪除刀位', `${product_code}・${machine}・${tool_number} 的配置會移除，既有換刀紀錄仍可查詢。`, () => deleteToolPosition(selectedPosition))
       if (!deleted) return
       setData((current) => current && { ...current, positions: current.positions.filter((item) => !matchesCard(item) || item.tool_number !== tool_number) })
       setSelectedTool('')
-      setMessage(`${tool_number} 的刀位已刪除`)
+      setMessage({ text: `${tool_number} 的刀位已刪除`, location: 'positions' })
     } finally { setBusy(false) }
   }
 
   const removeHistory = async (record: ToolChangeRecord) => {
     if (busy) return
-    setBusy(true); setError(''); setMessage('')
+    setBusy(true); setError(''); setMessage(null)
     try {
       const deleted = await confirmDelete('刪除換刀紀錄', `${record.product_code}・${record.machine}・${record.tool_number}・${formatDate(record.changed_on)} ${record.changed_time.slice(0, 5)}，刪除後無法復原。`, () => deleteToolChange(record.id))
       if (!deleted) return
       setData((current) => current && { ...current, records: current.records.filter((item) => item.id !== record.id) })
       if (historyTool === record.tool_number && !cardRecords.some((item) => item.id !== record.id && item.tool_number === historyTool)) setHistoryTool('')
-      setMessage('換刀紀錄已刪除')
+      setMessage({ text: '換刀紀錄已刪除', location: 'page' })
     } finally { setBusy(false) }
   }
 
   const exportHistory = async () => {
-    setBusy(true); setError(''); setMessage('')
+    setBusy(true); setError(''); setMessage(null)
     try {
       const { downloadToolChangeWorkbook } = await import('./lib/adminDataWorkbook')
       await downloadToolChangeWorkbook(history, productCode, machine)
@@ -2518,8 +2543,8 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
   return <section className="page-content production-system-page tool-changes-page">
     <PageTitle eyebrow="TOOL CHANGE LOG" title="換刀紀錄" />
     {error && <p role="alert" className="form-error">{error}</p>}
-    {message && <p role="status" className="form-message">{message}</p>}
-    {!busy && error && <button type="button" className="button tool-change-action" onClick={() => { setError(''); setMessage(''); setData(null); setReload((current) => current + 1) }}><RefreshCw />重新載入</button>}
+    {message?.location === 'page' && <p role="status" className="form-message">{message.text}</p>}
+    {!busy && error && <button type="button" className="button tool-change-action" onClick={() => { setError(''); setMessage(null); setData(null); setReload((current) => current + 1) }}><RefreshCw />重新載入</button>}
     {!data ? !error && <PageSkeleton /> : <>
       <section className="production-card tool-change-card" aria-label="換刀卡範圍">
         <div className="tool-change-fields">
@@ -2531,7 +2556,10 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
       {hasContext && <>
         <section className="production-card tool-change-card tool-change-positions" aria-labelledby="tool-positions-heading">
           <div className="tool-change-card-head">
-            <h3 id="tool-positions-heading">刀具配置</h3>
+            <div className="tool-position-heading">
+              <h3 id="tool-positions-heading">刀具配置</h3>
+              {message?.location === 'positions' && <p role="status" className="form-message tool-position-message">{message.text}</p>}
+            </div>
             <div className="tool-position-actions">
               <button type="button" className="button tool-change-icon tool-position-add" aria-label="新增刀位" title="新增刀位"
                 disabled={positionActionsDisabled || !canConfigureMachine} onClick={() => setPositionDraft(emptyToolPosition)}><Plus aria-hidden="true" /></button>
@@ -2543,7 +2571,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
                 onClick={() => void removePosition()}><Trash2 aria-hidden="true" /></button>
               <button type="button" className="button tool-change-icon tool-position-copy" aria-label="套用機台配置" title="套用機台配置"
                 disabled={positionActionsDisabled || !canConfigureMachine || !copySources.length}
-                onClick={() => { setError(''); setMessage(''); setCopyOpen(true) }}><Copy aria-hidden="true" /></button>
+                onClick={() => { setError(''); setMessage(null); setCopyOpen(true) }}><Copy aria-hidden="true" /></button>
             </div>
           </div>
           {positionDraft ? <form onSubmit={(event) => void savePosition(event)} onKeyDown={preventInputEnterSubmit}>
@@ -2574,14 +2602,14 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
             const result = await copyToolPositions(productCode, source, machine, overwrite)
             setData((current) => current && { ...current, positions: [...current.positions.filter((item) => !matchesCard(item)), ...result.positions] })
             setCopyOpen(false)
-            setMessage(result.changed ? `已由 ${source} 套用 ${formatNumber(result.changed)} 個刀位` : '本次沒有可套用的變更')
+            setMessage({ text: result.changed ? `已由 ${source} 套用 ${formatNumber(result.changed)} 個刀位` : '本次沒有可套用的變更', location: 'positions' })
           }} />}
         <ToolChangeEntry key={JSON.stringify([productCode, machine])} positions={positions} disabled={busy || copyOpen || Boolean(editingRecord)} suggestedTool={suggestedTool}
           onSaving={(saving) => {
             setBusy(saving)
             if (saving) {
               setError('')
-              setMessage('')
+              setMessage(null)
             }
           }}
           onSaved={(records) => {
@@ -2621,7 +2649,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
                   </td>
                   <td className="tool-history-controls" role="cell">
                     <div className="row-actions tool-change-history-actions">
-                      <button type="button" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(''); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
+                      <button type="button" aria-label={`編輯 ${record.tool_number} 的換刀紀錄`} title="編輯換刀紀錄" disabled={busy} onClick={() => { setError(''); setMessage(null); setEditingRecord(record) }}><Pencil aria-hidden="true" /></button>
                       <button type="button" className="danger-icon" aria-label={`刪除 ${record.tool_number} 的換刀紀錄`} title="刪除換刀紀錄" disabled={busy} onClick={() => void removeHistory(record)}><Trash2 aria-hidden="true" /></button>
                     </div>
                   </td>
@@ -2635,7 +2663,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
           if (historyTool === editingRecord.tool_number && historyTool !== saved.tool_number
             && !cardRecords.some((record) => record.id !== saved.id && record.tool_number === historyTool)) setHistoryTool('')
           setEditingRecord(null)
-          setMessage(`${saved.tool_number} 的換刀紀錄已更新`)
+          setMessage({ text: `${saved.tool_number} 的換刀紀錄已更新`, location: 'page' })
         }} />}
       </>}
       {productCode && <ToolLifeAnalysis data={data} productCode={productCode} machine={machine} />}
