@@ -3112,6 +3112,118 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   grid-column: 1 / -1; /* 尚無機台時，提示占整列，最近加工數量另起一列 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 看板模式 → 暫時收起導覽列並使用全寬 */
+.app-shell:has(> .main-panel > .production-entry-page[data-board]:not([hidden])) > :is(.sidebar, .nav-scrim),
+.main-panel:has(> .production-entry-page[data-board]:not([hidden])) > .mobile-header {
+  display: none; /* 手機進入獨立加工登記表單時，導覽列會隨看板收起而恢復 */
+}
+
+.main-panel:has(> .production-entry-page[data-board]:not([hidden])) {
+  display: flex;
+  flex-direction: column; /* 保留上方的模式和讀取錯誤提示，剩餘空間交給看板 */
+  height: 100%;
+  margin-left: 0; /* 把原本側欄占用的寬度留給機台圖塊 */
+  padding-left: var(--safe-left); /* 避開手機橫向使用時的左側切口 */
+  padding-top: var(--safe-top); /* 看板收起手機頂部導覽列後補回安全距離 */
+}
+
+.app-shell:has(> .main-panel > .production-entry-page[data-board]:not([hidden])) {
+  height: 100dvh; /* 看板跟隨手機網址列或 PWA 的可用視窗高度 */
+  overflow: clip; /* 看板只在標題下方捲動機台圖塊 */
+  overscroll-behavior: none;
+}
+
+.production-entry-page[data-board]:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr); /* 機台圖塊使用標題下方的全部高度 */
+  flex: 1;
+  width: 100%;
+  min-height: 0; /* 機台數量增加時保留標題下方的捲動空間 */
+  max-width: 1680px; /* 大螢幕可同時查看多張放大的機台圖塊 */
+  padding-block: clamp(6px, 1.4dvh, 20px);
+  padding-inline: clamp(12px, 3vw, 44px); /* 看板左右保留與視窗成比例的留白 */
+}
+
+.production-entry-page[data-board] .page-title {
+  min-height: 0;
+  margin-bottom: clamp(4px, 1dvh, 12px); /* 看板標題與機台圖塊保持緊湊 */
+}
+
+.production-board-title {
+  all: unset; /* 移除按鈕預設外觀，讓「加工總覽」沿用原有標題格式 */
+}
+
+.production-board-title:focus-visible {
+  outline: 2px solid var(--entry-accent); /* 鍵盤可看出標題是切換控制 */
+  outline-offset: 3px;
+}
+
+.production-entry-page[data-board] .production-entry-workspace {
+  min-height: 0;
+  overflow: auto; /* 圖塊放不下時垂直捲動，保留每張圖塊的完整欄位 */
+}
+
+.production-entry-page[data-board] .production-machine-tiles {
+  grid-template-columns: repeat(var(--production-board-columns, 1), minmax(0, 1fr)); /* 依可用寬高計算最合適的欄數 */
+  grid-auto-rows: minmax(min-content, 1fr); /* 能同屏時各列均分空間，較矮時仍保留欄位所需高度 */
+  gap: 8px;
+  min-height: 0;
+}
+
+.production-entry-page[data-board] .production-machine-tile > .production-machine-report {
+  --machine-photo-offset-y: 0px; /* 車床展示框與看板右欄頂端對齊 */
+  min-height: 0;
+  gap: clamp(5px, 1dvh, 12px); /* 較矮視窗縮短看板圖塊內的間距 */
+  padding-block: clamp(6px, 1.3dvh, 16px);
+}
+
+.production-entry-page[data-board] .production-machine-tile-photo {
+  max-width: clamp(60px, 28cqi, 155px); /* 看板車床框依圖塊寬度縮放，保留進度與訂單資訊的空間 */
+}
+
+.production-entry-page[data-board] .production-machine-tile-name {
+  font-size: clamp(14px, 7cqi, 36px); /* 機台編號配合看板的車床框寬度縮放 */
+}
+
+.production-entry-page[data-board] .production-machine-tile-product {
+  font-size: clamp(13px, calc(170cqi / var(--machine-product-length, 1)), 30px); /* 放大看板的完整品號與訂單編號 */
+}
+
+.production-entry-page[data-board] :is(.production-machine-tile-stage, .production-machine-tile-caption, .production-machine-tile-status) {
+  font-size: clamp(11px, 8cqi, 14px); /* 看板加工類型、本機累計標籤與派工狀態依右欄縮放 */
+}
+
+.production-entry-page[data-board] .production-machine-tile-progress {
+  flex-basis: 64px; /* 看板只有進度條，留給「訂單完成」標記並排的空間 */
+  min-height: 9px;
+}
+
+/* 手機與電腦共用｜加工管理系統 → 看板模式 → 圖塊的交期、剩餘量與完工日期 */
+.production-board-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 交期與剩餘量或完工日期並排 */
+  gap: 4px 8px;
+  padding: 5px 7px;
+  border: 1px solid var(--entry-line); /* 區隔上方進度與下方訂單資訊 */
+  border-radius: 8px;
+  background: #101d26;
+  color: #a5c8db; /* 訂單資訊欄名的色彩 */
+  font-size: 13px;
+}
+
+.production-board-detail {
+  display: grid; /* 欄名在上、對應值在下 */
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.production-board-detail > strong {
+  overflow-wrap: anywhere; /* 日期與剩餘量可在窄圖塊內折行 */
+  color: #eef5fa;
+  font-size: clamp(14px, 1.3vw, 18px);
+}
+
 .production-machine-tile {
   --machine-order-completed-color: #d3b8ff; /* 加工總覽機台圖塊的完工標記、數量與進度條共用淡紫色 */
   min-width: 0; /* 長產品編號保留在圖塊內 */

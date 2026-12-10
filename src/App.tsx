@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import type { Session, User } from '@supabase/supabase-js'
 import {
   ArrowDownToLine, ArrowLeft, ArrowLeftRight, ArrowUpFromLine, Boxes, CalendarDays, ChevronDown, ChevronUp,
-  Calculator, Camera, Check, Clock3, ClipboardCheck, ClipboardList, Copy, Database, Download, History, Home, LayoutGrid,
+  Calculator, Camera, Check, Clock3, ClipboardCheck, ClipboardList, Copy, Database, Download, History, Home,
   FileSpreadsheet, FileUp, FlaskConical, ListPlus, LockKeyhole, LogOut, Menu, Pencil, Plus, QrCode, RefreshCw, Save, Search, ShieldCheck, Square, Trash2, Triangle, UserRound, WandSparkles, Wrench, X,
   Barcode,ScanBarcode,ScanLine,Factory,LayoutDashboard,Layers,DatabaseBackup,Combine,ChartColumnBig,CalendarClock,LaptopMinimal,LockKeyholeOpen,GripVertical
 } from 'lucide-react'
@@ -1245,6 +1246,42 @@ function productionMachinePhoto(machineCode: string) {
 type ProductionMachineSetupMode = 'assign' | 'register' | 'edit'
 type ProductionReportResult = 'saved' | 'completed' | 'reopened' | 'reopened-only'
 
+function productionBoardColumns(width: number, height: number, machineCount: number) {
+  const gap = 8
+  const columnLimit = Math.max(1, Math.min(machineCount, Math.floor((width + gap) / 220)))
+  let columns = 1
+  let bestFit = -1
+  for (let candidate = 1; candidate <= columnLimit; candidate += 1) {
+    const rows = Math.max(1, Math.ceil(machineCount / candidate))
+    const tileWidth = (width + gap) / candidate - gap
+    const tileHeight = (height + gap) / rows - gap
+    const fit = Math.min(tileWidth / 300, tileHeight / 180)
+    if (fit > bestFit) {
+      bestFit = fit
+      columns = candidate
+    }
+  }
+  return columns
+}
+
+function ProductionBoardOrderDetails({ order, remaining }: { order?: ProductionOption; remaining: number | null }) {
+  return <span className="production-board-details">
+    <span className="production-board-detail">
+      <span>交期</span>
+      <strong>{order?.due_date ? <time dateTime={order.due_date}>{formatDate(order.due_date)}</time> : '未設定'}</strong>
+    </span>
+    <span className="production-board-detail">
+      {order?.completed_on ? <>
+        <span>完工日期</span>
+        <strong><time dateTime={order.completed_on}>{formatDate(order.completed_on)}</time></strong>
+      </> : <>
+        <span>本類型剩餘</span>
+        <strong>{remaining === null ? '未設定' : `${formatNumber(remaining)} 顆`}</strong>
+      </>}
+    </span>
+  </span>
+}
+
 function ProductionEntryPage({ records, productCodes, orders, machines, allMachines, loading, readOnly, assignments, standaloneEditor, onAssign, onReported, onUpdateRecord, onDeleteRecord }: {
   records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean; readOnly: boolean
   allMachines: ProductionOption[]
@@ -1256,6 +1293,9 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
   onDeleteRecord: (record: ProductionRecord) => Promise<boolean>
 }) {
   const [workDate, setWorkDate] = useState(previousTaipeiDate)
+  const [boardMode, setBoardMode] = useState(false)
+  const [boardSize, setBoardSize] = useState({ width: 0, height: 0 })
+  const boardWorkspace = useRef<HTMLDivElement>(null)
   const [setupEntry, setSetup] = useState<{ machine: ProductionOption; mode: ProductionMachineSetupMode; original?: ProductionRecord } | null>(null)
   const [report, setReport] = useState<{
     machine: ProductionOption; order?: ProductionOption; stage: ProductionStage
@@ -1299,15 +1339,32 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
       .map((record) => record.work_date))
   }, [records, report])
 
-  const MachineTile = readOnly ? 'div' : 'button'
+  const canOpenMachine = !boardMode && !readOnly
+  const MachineTile = canOpenMachine ? 'button' : 'div'
+  useLayoutEffect(() => {
+    if (!boardMode || !boardWorkspace.current) return
+    const observer = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+      if (width > 0 && height > 0) setBoardSize({ width, height })
+    })
+    observer.observe(boardWorkspace.current)
+    return () => observer.disconnect()
+  }, [boardMode])
+  const boardColumns = productionBoardColumns(boardSize.width, boardSize.height, machines.length)
   // 機台名單先取得時，在加工總覽等待其他資料的同時載入需要的照片。
   const pendingPhotos = loading ? new Set(machines.map((machine) => productionMachinePhoto(productionOrderKey(machine.value)).file)) : null
+  const boardAction = boardMode ? '返回加工總覽' : '切換到看板模式'
   return <>
-  <section className="page-content production-system-page production-entry-page" hidden={standaloneEditor && !readOnly && Boolean(report)}>
+  <section className="page-content production-system-page production-entry-page" data-board={boardMode || undefined}
+    hidden={standaloneEditor && !readOnly && Boolean(report)}>
     {pendingPhotos && [...pendingPhotos].map((file) => <link key={file} rel="preload" as="image" href={`${import.meta.env.BASE_URL}${file}`} />)}
-    <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
-    <div className="production-entry-workspace">
-      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label="使用中的機台與最近加工數量">
+    <PageTitle eyebrow="PRODUCTION OVERVIEW"
+      title={<button className="production-board-title" type="button" aria-label={`加工總覽，${boardAction}`} onClick={() => {
+        setBoardMode((current) => !current)
+        window.scrollTo(0, 0)
+      }}>加工總覽</button>} />
+    <div className="production-entry-workspace" ref={boardWorkspace}
+      style={boardMode ? { '--production-board-columns': boardColumns } as CSSProperties : undefined}>
+      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label={boardMode ? '使用中的機台' : '使用中的機台與最近加工數量'}>
         {!machines.length && <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
@@ -1327,14 +1384,15 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           const progressPercent = stageCount !== null && orderQuantity > 0
             ? Math.max(0, Math.min(100, stageCount / orderQuantity * 100))
             : null
+          const remaining = stageCount !== null && orderQuantity > 0 ? Math.max(0, orderQuantity - stageCount) : null
           return <article className="production-machine-tile" key={machine.id} data-order-completed={orderCompleted || undefined}>
             <MachineTile className="production-machine-report" data-unassigned={!productCode || undefined}
               data-open-dispatch={hasOpenDispatch || undefined} aria-description={hasOpenDispatch ? '已派工' : undefined}
-              type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
+              type={canOpenMachine ? 'button' : undefined} onClick={canOpenMachine ? () => {
               setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
               if (!productCode) { setSetup({ machine, mode: 'assign' }); return }
               setReport({ machine, order, stage })
-            }}>
+            } : undefined}>
               {hasOpenDispatch && (
                 <svg className="production-machine-dispatch-border" aria-hidden="true" focusable="false">
                   <rect className="production-machine-dispatch-outline" x="1" y="1" rx="11" />
@@ -1352,11 +1410,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                 </span>
                 <span className="production-machine-tile-info">
                   <span className="production-machine-tile-product-details">
-                    {productCode
-                      ? codeLines.map((line, index) => <span key={index} className="production-machine-tile-product" title={productCode}
-                        style={{ '--machine-product-length': line.length } as CSSProperties}>{line}</span>)
-                      : <span className="production-machine-tile-status">目前無派工</span>}
-                    {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{order && order.order_locked ? '・已鎖定' : ''}</span>}
+                    {codeLines.map((line, index) => <span key={index} className="production-machine-tile-product" title={productCode}
+                      style={{ '--machine-product-length': line.length } as CSSProperties}>{line}</span>)}
+                    {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{!boardMode && order?.order_locked ? '・已鎖定' : ''}</span>}
+                    {(boardMode || !productCode) && <span className="production-machine-tile-status">{hasOpenDispatch ? '已派工' : '目前無派工'}</span>}
                   </span>
                   {count !== null && <span className="production-machine-tile-total">
                     <span className="production-machine-tile-caption">本機累計</span>
@@ -1366,23 +1423,27 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                   </span>}
                 </span>
               </span>
-              {stageCount !== null && <span className="production-machine-tile-order">
+              {(orderCompleted || progressPercent !== null || (!boardMode && stageCount !== null)) && <span className="production-machine-tile-order">
                 {orderCompleted && <small className="production-machine-tile-completion">
                   訂單完成<Check size={12} aria-hidden="true" />
                 </small>}
-                <span className="production-machine-tile-progress"
+                {(!boardMode || progressPercent !== null) && <span className="production-machine-tile-progress"
+                  role={boardMode ? 'progressbar' : undefined}
+                  aria-label={boardMode ? '訂單進度' : undefined}
+                  aria-valuenow={boardMode && progressPercent !== null ? Math.round(progressPercent) : undefined}
                   data-progress={progressPercent === null ? undefined : progressPercent >= 100 ? 'complete' : progressPercent >= 50 ? 'halfway' : 'early'}>
                   {progressPercent !== null && <span className="production-machine-tile-progress-fill" style={{ width: `${progressPercent}%` }} aria-hidden="true" />}
-                  <span className="production-machine-tile-order-summary">
+                  {!boardMode && stageCount !== null && <span className="production-machine-tile-order-summary">
                     目前{'\u00a0'}{formatNumber(stageCount)}{' / '}訂單{'\u00a0'}
                     {progressPercent === null ? '未設定' : formatNumber(orderQuantity)}
-                  </span>
-                </span>
+                  </span>}
+                </span>}
               </span>}
+              {boardMode && productCode && <ProductionBoardOrderDetails order={order} remaining={remaining} />}
             </MachineTile>
           </article>
         })}
-        <section className="production-machine-report production-entry-latest" aria-labelledby="production-entry-latest-title">
+        {!boardMode && <section className="production-machine-report production-entry-latest" aria-labelledby="production-entry-latest-title">
           <header>
             <h2 id="production-entry-latest-title">最近加工數量</h2>
             {latestDay.date && <time dateTime={latestDay.date}>{formatDate(latestDay.date)}</time>}
@@ -1396,7 +1457,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
               <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)}</strong>
             </li>)}
           </ul> : <p>尚無加工紀錄</p>}
-        </section>
+        </section>}
       </div>}
     </div>
     {!readOnly && setupEntry && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
@@ -3903,7 +3964,7 @@ function FunctionCard({ icon, title, description, tone, onClick, disabled = fals
   return <button type="button" className={`function-card ${tone} ${disabled && disabledLabel ? 'is-future' : ''}`} onClick={onClick} disabled={disabled}><span className="function-icon">{icon}</span><span className="function-copy"><strong>{title}</strong><small>{description}</small></span>{disabled ? (disabledLabel && <em>{disabledLabel}</em>) : <ChevronDown className="function-arrow"/>}</button>
 }
 
-function PageTitle({ eyebrow, title, titleId, actions }: { eyebrow: string; title: string; titleId?: string; actions?: ReactNode }) {
+function PageTitle({ eyebrow, title, titleId, actions }: { eyebrow: string; title: ReactNode; titleId?: string; actions?: ReactNode }) {
   return <div className="page-title"><div><span>{eyebrow}</span><h1 id={titleId}>{title}</h1></div>{actions && <div className="title-actions">{actions}</div>}</div>
 }
 
