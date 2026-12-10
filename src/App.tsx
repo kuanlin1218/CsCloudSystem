@@ -1377,7 +1377,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                 <span className="production-entry-latest-code" title={code}>{code}</span>
                 <small>{PRODUCTION_STAGES[stage]}</small>
               </span>
-              <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)} 顆</strong>
+              <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)}</strong>
             </li>)}
           </ul> : <p>尚無加工紀錄</p>}
         </section>

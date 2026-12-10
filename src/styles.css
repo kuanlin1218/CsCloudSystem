@@ -6648,22 +6648,29 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
   /* 手機版｜加工管理系統 → 加工總覽 → 最近加工數量 */
   .production-entry-latest li {
+    display: flex; /* 先保留右側顆數的完整寬度，再分配左側產品資訊 */
     white-space: nowrap; /* 產品編號、加工類型與顆數維持同一行 */
   }
 
   .production-entry-latest-product {
     display: flex; /* 產品編號與加工類型並排 */
+    flex: 1 1 0; /* 產品資訊只使用顆數與欄間距以外的寬度 */
     align-items: baseline; /* 對齊產品編號與類型文字的底線 */
     min-width: 0; /* 將左欄限制在數量欄之前 */
   }
 
   .production-entry-latest-code {
+    min-width: 0; /* 空間不足時允許產品編號縮到省略號 */
     overflow: hidden; /* 超長產品編號不擠出加工類型與顆數 */
     text-overflow: ellipsis; /* 寬度不足時在編號末尾顯示省略號 */
   }
 
   .production-entry-latest-product > small {
     flex-shrink: 0; /* 保留「成品」或「半成品」的完整文字 */
+  }
+
+  .production-entry-latest li > strong {
+    flex: 0 0 auto; /* 完整保留千分位數字與「顆」，靠齊卡片內側右緣 */
   }
 
   .production-machine-report {
