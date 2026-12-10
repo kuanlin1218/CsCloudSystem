@@ -645,7 +645,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
     if (window.history.state?.returnFromScanner) window.history.back()
     else nav('dashboard')
   }
-  const showTableScrollControls = activePage === 'production-query' || activePage === 'production-delete' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products'
+  const showTableScrollControls = activePage === 'production-delete' || activePage === 'movements' || activePage === 'stocktake' || activePage === 'products'
   const productionOrders = useMemo(() => productionOptions.filter((option) => option.option_type === 'product'), [productionOptions])
   const lockedProductionOrderCodes = useMemo(() => new Set(productionOrders.filter((order) => order.order_locked).map((order) => productionOrderKey(order.value))), [productionOrders])
   const productionOrderListCodes = useMemo(() => [...productionOrders]
@@ -1876,6 +1876,7 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
       <div className="production-empty"><ClipboardList />沒有符合條件的加工紀錄</div>
     </div>}
   </section>
+    {(readOnly || !editingRecord) && <TableScrollControls />}
     {!readOnly && editingRecord && <ProductionRecordEditor record={editingRecord} productCodes={productCodes} orders={orders} machines={machines} standalone={standaloneEditor} close={() => setEditingRecord(null)} save={async (input, completed, reopenCompletedOn) => { await onUpdateRecord(editingRecord, input, completed, reopenCompletedOn); setEditingRecord(null) }} />}
   </>
 }
