@@ -2,10 +2,34 @@ import { dataStorage, isLocalDataMode, supabase } from './supabase'
 import { composeProductName, today, todayInTaipei } from './format'
 import { PRODUCT_CATEGORIES, type Movement, type MovementInput, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionRecord, type StocktakeInput } from '../types'
 import { requireAuthenticatedUserId } from './auth'
-import type { MachineProfile, MachineServiceInput, MachineServiceRecord, OperationLogEntry, ToolChangeData, ToolChangeInput, ToolChangeRecord, ToolPosition } from '../types'
+import type { ForecastCapacityRecord, MachineProfile, MachineServiceInput, MachineServiceRecord, OperationLogEntry, ToolChangeData, ToolChangeInput, ToolChangeRecord, ToolPosition } from '../types'
 import { cleanToolChange, cleanToolPosition, sameToolPositionConfig, toolChangeCode } from './toolChanges'
 
 type StoredOperationLogEntry = Omit<OperationLogEntry, 'id'> & { id: number }
+
+export async function loadForecastExcelRecords(): Promise<ForecastCapacityRecord[]> {
+  const records: ForecastCapacityRecord[] = []
+  const pageSize = 100
+  let after = ''
+  for (;;) {
+    const { data, error } = await supabase!.from('forecast_excel_orders')
+      .select('order_key, records').not('records', 'is', null).gt('order_key', after).order('order_key').limit(pageSize)
+    if (error) throw error
+    for (const order of data) records.push(...(order.records as ForecastCapacityRecord[]))
+    if (data.length < pageSize) return records
+    after = data[data.length - 1].order_key
+  }
+}
+
+export async function saveForecastExcelOrders(orders: Map<string, ForecastCapacityRecord[] | null>, keepExisting = false) {
+  if (!orders.size) return
+  const userId = await requireAuthenticatedUserId()
+  const { error } = await supabase!.from('forecast_excel_orders').upsert(
+    [...orders].map(([order_key, records]) => ({ user_id: userId, order_key, records })),
+    { onConflict: 'user_id,order_key', ignoreDuplicates: keepExisting },
+  )
+  if (error) throw error
+}
 
 export async function loadOperationLog(cursor?: Pick<OperationLogEntry, 'id' | 'occurred_at'>) {
   if (!supabase) throw new Error('請連線至 Supabase 後查看操作紀錄')

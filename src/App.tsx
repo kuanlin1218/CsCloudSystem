@@ -16,7 +16,7 @@ import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
 import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMachineDailyOrderRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { ForecastCapacityRecord, MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
-import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadToolChanges, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
+import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadForecastExcelRecords, loadToolChanges, saveForecastExcelOrders, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, PRODUCTION_OVERTIME, PRODUCTION_STAGES, productionStageOf, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionOvertime, type ProductionRecord, type ProductionStage } from './types'
@@ -2702,6 +2702,18 @@ function readForecastWorkbookRecords(): ForecastCapacityRecord[] {
   } catch { return [] }
 }
 
+function groupForecastWorkbookOrders(records: ForecastCapacityRecord[]) {
+  const orders = new Map<string, ForecastCapacityRecord[]>()
+  for (const record of records) {
+    const key = productionOrderKey(record.product_code)
+    if (!key) continue
+    const entries = orders.get(key)
+    if (entries) entries.push(record)
+    else orders.set(key, [record])
+  }
+  return orders
+}
+
 // 預估以完整編號區分訂單，舊資料只有產品編號時也可當作獨立的歷史來源。
 const forecastProductKey = (code: string) => productionOrderKey(code.match(/^([^<＜〈]+)[<＜〈][^>＞〉]+[>＞〉]/)?.[1] ?? code)
 
@@ -2728,11 +2740,40 @@ function groupForecastHistory(productCode: string, records: ForecastCapacityReco
 function ProductionForecastPage({ records, productCodes, orders, loading, canImport }: { records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; loading: boolean; canImport: boolean }) {
   const [productCode, setProductCode] = useState(readForecastProductSelection)
   const [stage, setStage] = useState<ProductionStage | null>(null)
-  const [importedRecords, setImportedRecords] = useState(() => canImport ? readForecastWorkbookRecords() : [])
+  const [importedRecords, setImportedRecords] = useState(() => canImport && isLocalDataMode ? readForecastWorkbookRecords() : [])
+  const [workbookReady, setWorkbookReady] = useState(isLocalDataMode)
+  const [workbookSyncError, setWorkbookSyncError] = useState('')
   const [importingWorkbook, setImportingWorkbook] = useState(false)
   const [workbookStatus, setWorkbookStatus] = useState<{ text: string; error?: boolean } | null>(null)
   const workbookInput = useRef<HTMLInputElement>(null)
   const workbookBusy = useRef(false)
+  useEffect(() => {
+    if (!canImport || isLocalDataMode) return
+    let active = true
+    const loadWorkbook = async () => {
+      try {
+        const legacy = groupForecastWorkbookOrders(readForecastWorkbookRecords())
+        // 只補上雲端尚未處理的訂單，保留其他裝置已更新或移除的結果。
+        await saveForecastExcelOrders(legacy, true)
+        const records = await loadForecastExcelRecords()
+        if (!active) return
+        if (legacy.size) {
+          try { dataStorage.removeItem(forecastWorkbookStorageKey) }
+          catch { /* 保留舊資料也可安全重試，雲端已有的訂單不會被覆蓋。 */ }
+        }
+        setImportedRecords(records)
+        setWorkbookReady(true)
+      } catch (error) {
+        if (!active) return
+        const code = (error as { code?: string })?.code
+        setWorkbookSyncError(code === 'PGRST205' || code === '42P01'
+          ? 'Excel 歷史訂單尚未啟用雲端同步。'
+          : `無法同步 Excel 歷史訂單，請重新開啟預估頁再試。${messageFor(error)}`)
+      }
+    }
+    void loadWorkbook()
+    return () => { active = false }
+  }, [canImport])
   const officialOrderKeys = useMemo(() => new Set(productCodes.map(productionOrderKey)), [productCodes])
   const history = useMemo(() => {
     const official = groupForecastHistory(productCode, records)
@@ -2771,14 +2812,19 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
     setProductCode(productCodes.find((code) => code.toLowerCase() === productCode.toLowerCase()) ?? '')
   }, [loading, productCode, productCodes])
 
-  const saveForecastWorkbookRecords = (next: ForecastCapacityRecord[]) => {
-    try { dataStorage.setItem(forecastWorkbookStorageKey, JSON.stringify(next)) }
-    catch { throw new Error('無法更新此瀏覽器的 Excel 參考資料，請確認瀏覽器允許儲存。') }
+  const saveForecastWorkbookRecords = async (changes: Map<string, ForecastCapacityRecord[] | null>) => {
+    const current = isLocalDataMode ? readForecastWorkbookRecords() : importedRecords
+    const next = current.filter((record) => !changes.has(productionOrderKey(record.product_code)))
+    for (const records of changes.values()) if (records) next.push(...records)
+    if (isLocalDataMode) {
+      try { dataStorage.setItem(forecastWorkbookStorageKey, JSON.stringify(next)) }
+      catch { throw new Error('無法更新此瀏覽器的 Excel 參考資料，請確認瀏覽器允許儲存。') }
+    } else await saveForecastExcelOrders(changes)
     setImportedRecords(next)
   }
 
   const importForecastWorkbook = async (file?: File) => {
-    if (!file || !canImport || !productCode || workbookBusy.current) return
+    if (!file || !canImport || !productCode || !workbookReady || workbookBusy.current) return
     workbookBusy.current = true
     setImportingWorkbook(true)
     setWorkbookStatus(null)
@@ -2789,13 +2835,11 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
       if (!matching.length) throw new Error('Excel 裡沒有與目前產品相同的歷史訂單。')
       const accepted = matching.filter((record) => !officialOrderKeys.has(productionOrderKey(record.product_code)))
       if (!accepted.length) throw new Error('Excel 內符合的訂單已存在於系統，請直接勾選歷史訂單。')
-      const importedKeys = new Set(accepted.map((record) => productionOrderKey(record.product_code)))
+      const importedOrders = groupForecastWorkbookOrders(accepted)
       const skipped = new Set(matching.filter((record) => officialOrderKeys.has(productionOrderKey(record.product_code)))
         .map((record) => productionOrderKey(record.product_code)))
-      const merged = readForecastWorkbookRecords().filter((record) => !importedKeys.has(productionOrderKey(record.product_code)))
-      merged.push(...accepted)
-      saveForecastWorkbookRecords(merged)
-      setWorkbookStatus({ text: `已匯入 ${formatNumber(importedKeys.size)} 筆歷史訂單、${formatNumber(accepted.length)} 筆加工紀錄。${skipped.size ? ` 已略過 ${formatNumber(skipped.size)} 筆系統內已有的訂單。` : ''}` })
+      await saveForecastWorkbookRecords(importedOrders)
+      setWorkbookStatus({ text: `已匯入 ${formatNumber(importedOrders.size)} 筆歷史訂單、${formatNumber(accepted.length)} 筆加工紀錄。${skipped.size ? ` 已略過 ${formatNumber(skipped.size)} 筆系統內已有的訂單。` : ''}` })
     } catch (error) {
       setWorkbookStatus({ text: messageFor(error), error: true })
     } finally {
@@ -2803,15 +2847,20 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
       setImportingWorkbook(false)
     }
   }
-  const removeForecastWorkbookOrder = (reference: ForecastReferenceOrder) => {
-    if (!canImport || !reference.imported || workbookBusy.current) return false
+  const removeForecastWorkbookOrder = async (reference: ForecastReferenceOrder) => {
+    if (!canImport || !reference.imported || !workbookReady || workbookBusy.current) return false
+    workbookBusy.current = true
+    setImportingWorkbook(true)
     try {
-      saveForecastWorkbookRecords(readForecastWorkbookRecords().filter((record) => productionOrderKey(record.product_code) !== reference.key))
+      await saveForecastWorkbookRecords(new Map([[reference.key, null]]))
       setWorkbookStatus({ text: `已移除「${reference.code}」的 Excel 參考資料。` })
       return true
     } catch (error) {
       setWorkbookStatus({ text: messageFor(error), error: true })
       return false
+    } finally {
+      workbookBusy.current = false
+      setImportingWorkbook(false)
     }
   }
   const importControls = canImport ? <div className="forecast-reference-import">
@@ -2820,10 +2869,10 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
       event.currentTarget.value = ''
       void importForecastWorkbook(file)
     }} />
-    <button type="button" className="button forecast-reference-import-button" disabled={importingWorkbook} onClick={() => workbookInput.current?.click()}>
-      <FileUp aria-hidden="true" />{importingWorkbook ? '正在讀取 Excel…' : '匯入 Excel'}
+    <button type="button" className="button forecast-reference-import-button" disabled={!workbookReady || importingWorkbook} onClick={() => workbookInput.current?.click()}>
+      <FileUp aria-hidden="true" />匯入 Excel
     </button>
-    <small>請選擇含「加工數量」工作表的 Excel。匯入資料只供此瀏覽器預估，清單依加工類型顯示。</small>
+    <small>請選擇含「加工數量」工作表的 Excel。{isLocalDataMode ? '資料儲存在此瀏覽器。' : '同一帳號可跨裝置查看。'}匯入資料僅供完工預估。</small>
     {workbookStatus && <p className={workbookStatus.error ? 'form-error' : undefined} role={workbookStatus.error ? 'alert' : 'status'}>{workbookStatus.text}</p>}
   </div> : null
 
@@ -2831,7 +2880,10 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
     <PageTitle eyebrow="ORDER FORECAST" title="訂單完工預估" />
     <div className="production-card production-tool-page-card">
       <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null); setWorkbookStatus(null) }} disabled={loading || importingWorkbook}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
-      {!loading && availableStages.length > 0 && <div className="production-field-row"><label htmlFor="forecast-stage">加工類型</label><select id="forecast-stage" value={selectedStage} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions stages={availableStages} /></select></div>}
+      {!loading && availableStages.length > 0 && <div className="production-field-row"><label htmlFor="forecast-stage">加工類型</label><select id="forecast-stage" value={selectedStage} disabled={importingWorkbook} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions stages={availableStages} /></select></div>}
+      {canImport && !workbookReady && (workbookSyncError
+        ? <p className="form-error" role="alert">{workbookSyncError}</p>
+        : <p className="form-message" role="status">正在同步 Excel 歷史訂單…</p>)}
       {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productionStageKey(productCode, selectedStage)}
         productCode={productCode} stage={selectedStage} records={selectedRecords} referenceOrders={referenceOrders}
         importControls={importControls} removeImportedOrder={canImport ? removeForecastWorkbookOrder : undefined}
@@ -3053,7 +3105,7 @@ function forecastDailyCapacity(history: ReturnType<typeof summarizeForecastCapac
 function OrderForecastPanel({ productCode, stage, records, referenceOrders, order, importControls, importingWorkbook, removeImportedOrder }: {
   productCode: string; stage: ProductionStage; records: ForecastCapacityRecord[]; referenceOrders: ForecastReferenceOrder[]
   order?: ProductionOption; importControls: ReactNode; importingWorkbook: boolean
-  removeImportedOrder?: (reference: ForecastReferenceOrder) => boolean
+  removeImportedOrder?: (reference: ForecastReferenceOrder) => Promise<boolean>
 }) {
   const totalCompletedQuantity = useMemo(() => records.reduce((sum, record) => sum + record.quantity, 0), [records])
   const draftCode = stage === 'single' ? productCode : productionStageKey(productCode, stage)
@@ -3224,8 +3276,8 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
             <span>{reference.code}<small>{reference.imported && 'Excel 匯入 · '}整筆訂單 {formatNumber(reference.orderWorkDays)} 個加工日</small></span>
           </label>
           {reference.imported && removeImportedOrder && <button type="button" className="button forecast-reference-remove"
-            aria-label={`移除 ${reference.code} 的 Excel 參考資料`} disabled={importingWorkbook} onClick={() => {
-              if (removeImportedOrder(reference)) {
+            aria-label={`移除 ${reference.code} 的 Excel 參考資料`} disabled={importingWorkbook} onClick={async () => {
+              if (await removeImportedOrder(reference)) {
                 toggleReferenceOrder(reference.key, false)
                 referenceList.current?.focus({ preventScroll: true })
               }
