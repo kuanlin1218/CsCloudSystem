@@ -3042,6 +3042,9 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 .production-machine-dialog {
   --entry-line: #303d4b; /* 機台圖塊、報工視窗與紀錄的分隔色 */
   --entry-accent: #7cdcc7; /* 圖塊數字、報工主要按鈕與選取列的重點色 */
+  --machine-dialog-padding: 22px; /* 表單內容與按鈕列的左右留白 */
+  --machine-dialog-label-width: 104px; /* 加工表單的左側欄名寬度 */
+  --machine-report-input-height: 50px; /* 數量與備註輸入框共用初始高度 */
 }
 
 .production-entry-workspace {
@@ -3398,11 +3401,8 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   background: linear-gradient(90deg, #8f60d0, #ead8ff); /* 已完工進度以紫色漸層顯示實際比例 */
 }
 
-/* 手機與電腦共用｜加工管理系統 → 機台加工設定／報工視窗 */
+/* 手機與電腦共用｜加工管理系統 → 加工表單的彈窗外框 */
 .modal.production-machine-dialog {
-  --machine-dialog-padding: 22px; /* 兩個視窗的標題、內容與按鈕列左右留白 */
-  --machine-dialog-label-width: 104px; /* 加工設定與登記表單的左側欄位標題寬度 */
-  --machine-report-input-height: 50px; /* 加工登記的數量與備註輸入框共用初始高度 */
   display: flex; /* 標題、可捲動內容與操作列由上至下配置 */
   flex-direction: column; /* 內容過高時保留上下兩個操作區 */
   width: min(530px, 100%); /* 加工設定與登記採相同視窗寬度 */
@@ -3438,9 +3438,12 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   display: grid; /* 機台資訊、產品設定及登記欄位依序顯示 */
   align-content: start; /* 短表單保持適度高度 */
   gap: 11px; /* 視窗內欄位間距 */
-  overflow-y: auto; /* 短螢幕及鍵盤開啟時只捲動內容 */
-  overscroll-behavior: contain; /* 到達邊界時維持視窗內捲動 */
   padding: 15px var(--machine-dialog-padding); /* 表單區四周留白 */
+}
+
+.modal.production-machine-dialog .production-machine-dialog-body {
+  overflow-y: auto; /* 短螢幕只捲動彈窗內容 */
+  overscroll-behavior: contain; /* 到達彈窗邊界時保持頁面原位 */
 }
 
 .production-machine-modal-form .production-machine-dialog-body > :is(.field, .time-entry-panel, .production-field-row, .form-error) {
@@ -6677,19 +6680,30 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     --machine-photo-offset-y: 0px; /* 手機車床框與右欄頂端對齊，避開下方進度條 */
   }
 
-  .modal.production-machine-dialog {
-    --machine-dialog-padding: 13px; /* 手機加工設定與報工視窗保留欄位寬度 */
+  .production-machine-dialog {
+    --machine-dialog-padding: 13px; /* 手機加工設定與登記表單保留欄位寬度 */
     --machine-dialog-label-width: 82px; /* 手機左側欄名靠左並留出右側輸入空間 */
   }
 
-  /* 手機版｜加工管理系統 → 加工登記／查詢編輯 → 鍵盤開啟時的視窗與儲存列 */
-  .modal-backdrop[data-keyboard-open] {
-    --modal-bottom: max(28px, var(--safe-bottom)); /* 為 iPhone 鍵盤上方的欄位切換工具列留空 */
-    padding-top: calc(var(--modal-top) + var(--modal-viewport-top)); /* 跟隨鍵盤開啟後可視畫面的頂端 */
+  /* 手機版｜加工管理系統 → 加工登記／查詢編輯 → 獨立頁、標題與表單外框 */
+  .page-content.production-editor-page {
+    padding-bottom: calc(28px + var(--production-editor-keyboard-space, 0px)); /* 鍵盤覆蓋頁尾時保留把儲存列往上捲的空間 */
   }
 
-  .modal-backdrop[data-keyboard-open] > .production-machine-dialog {
-    max-height: max(0px, calc(var(--modal-viewport-height) - var(--modal-top) - var(--modal-bottom))); /* 縮短表單捲動區，儲存與取消維持在鍵盤上方 */
+  .production-editor-page > h1 {
+    margin: 0 0 14px; /* 讓頁面標題與表單保持間距 */
+    color: #edf6fa; /* 加工登記及編輯加工紀錄的頁面標題色 */
+    font-size: 21px; /* 加工表單的手機頁面標題字級 */
+  }
+
+  .production-editor-card {
+    border: 1px solid var(--entry-line); /* 框出加工欄位及頁底操作區 */
+    border-radius: 12px; /* 加工表單外框的轉角 */
+    background: #141e27; /* 加工表單欄位區的底色 */
+  }
+
+  .production-editor-card .production-machine-dialog-footer {
+    border-radius: 0 0 11px 11px; /* 儲存與取消列貼齊表單外框的底部轉角 */
   }
 
   /* 手機版｜加工管理系統 → 機台加工登記／查詢編輯 → 加工日期欄 */

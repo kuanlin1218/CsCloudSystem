@@ -166,6 +166,18 @@ type BarcodeCameraConstraintSet = MediaTrackConstraintSet & {
 
 const messageFor = (error: unknown) => error instanceof Error ? error.message : (error as { message?: string })?.message || '發生未知錯誤'
 
+function useMediaQuery(media: string) {
+  const [matches, setMatches] = useState(() => window.matchMedia(media).matches)
+  useEffect(() => {
+    const query = window.matchMedia(media)
+    const update = () => setMatches(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [media])
+  return matches
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [guestMode, setGuestMode] = useState(() => window.sessionStorage.getItem(GUEST_SESSION_KEY) === '1')
@@ -173,16 +185,7 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState('')
   const [forcePasswordSetup, setForcePasswordSetup] = useState(false)
   const autoPasskeyAvailable = useRef(!guestMode)
-  const mobileQuery = '(max-width: 620px), (hover: none) and (pointer: coarse)'
-  const [phoneLayout, setPhoneLayout] = useState(() => window.matchMedia(mobileQuery).matches)
-
-  useEffect(() => {
-    const query = window.matchMedia(mobileQuery)
-    const update = () => setPhoneLayout(query.matches)
-    update()
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [mobileQuery])
+  const phoneLayout = useMediaQuery('(max-width: 620px), (hover: none) and (pointer: coarse)')
 
   useEffect(() => {
     const client = supabase
@@ -475,6 +478,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   session: Session | null; guestMode?: boolean; exitGuest?: () => void; canScanPhoneLogin?: boolean
 }) {
   const [page, setPage] = useState<Page>(pageFromLocation)
+  const mobileProductionForm = useMediaQuery('(max-width: 620px)')
   const [toast, setToast] = useState('')
   const [stockModal, setStockModal] = useState<StockModalState | null>(null)
   const [productModal, setProductModal] = useState<Product | { copyFrom: Product } | 'new' | null>(null)
@@ -757,7 +761,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
           showOperationLog={canReadOperationLog} exitButton={portalExitButton} />}
         {activePage === 'operation-log' && <OperationLogPage goHome={() => nav('home')} />}
         {activePage === 'production-entry' && <ProductionEntryPage records={productionRecords} productCodes={productionEntryProductCodes} orders={productionOrders} machines={activeProductionMachines} loading={loading} readOnly={guestMode}
-          assignments={machineAssignments} allMachines={machineOptions}
+          assignments={machineAssignments} allMachines={machineOptions} standaloneEditor={mobileProductionForm}
           onAssign={assignMachine}
           onReported={(result) => {
             if (result === 'reopened-only') return afterSave('訂單已取消完工', refreshProductionOptions)
@@ -765,7 +769,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
             return afterSave(result === 'completed' ? '已儲存加工數量及訂單完工日期' : '已儲存加工數量，訂單已取消完工',
               refreshProductionRecords, refreshProductionOptions)
           }} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
-        {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
+        {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} standaloneEditor={mobileProductionForm} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
         {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} canImport={!guestMode} />}
         {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage optionsLoaded={optionData.loaded} openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} confirmDelete={requestAdminDelete} />}
@@ -1240,10 +1244,11 @@ function productionMachinePhoto(machineCode: string) {
 type ProductionMachineSetupMode = 'assign' | 'register' | 'edit'
 type ProductionReportResult = 'saved' | 'completed' | 'reopened' | 'reopened-only'
 
-function ProductionEntryPage({ records, productCodes, orders, machines, allMachines, loading, readOnly, assignments, onAssign, onReported, onUpdateRecord, onDeleteRecord }: {
+function ProductionEntryPage({ records, productCodes, orders, machines, allMachines, loading, readOnly, assignments, standaloneEditor, onAssign, onReported, onUpdateRecord, onDeleteRecord }: {
   records: ProductionRecord[]; productCodes: string[]; orders: ProductionOption[]; machines: ProductionOption[]; loading: boolean; readOnly: boolean
   allMachines: ProductionOption[]
   assignments: MachineAssignments
+  standaloneEditor: boolean
   onAssign: (machine: ProductionOption, order: ProductionOption | null, stage?: ProductionStage) => Promise<void>
   onReported: (result: ProductionReportResult) => Promise<void>
   onUpdateRecord: EditProductionRecord
@@ -1296,7 +1301,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
   const MachineTile = readOnly ? 'div' : 'button'
   // 機台名單先取得時，在加工總覽等待其他資料的同時載入需要的照片。
   const pendingPhotos = loading ? new Set(machines.map((machine) => productionMachinePhoto(productionOrderKey(machine.value)).file)) : null
-  return <section className="page-content production-system-page production-entry-page">
+  return <>
+  <section className="page-content production-system-page production-entry-page" hidden={standaloneEditor && !readOnly && Boolean(report)}>
     {pendingPhotos && [...pendingPhotos].map((file) => <link key={file} rel="preload" as="image" href={`${import.meta.env.BASE_URL}${file}`} />)}
     <PageTitle eyebrow="PRODUCTION OVERVIEW" title="加工總覽" />
     <div className="production-entry-workspace">
@@ -1402,7 +1408,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
         }
         setSetup(null)
       }} />}
-    {!readOnly && report && <ProductionMachineReport key={report.configuredRecord?.record.id ?? report.machine.id} {...report}
+  </section>
+    {!readOnly && report && <ProductionMachineReport key={report.configuredRecord?.record.id ?? report.machine.id} {...report} standalone={standaloneEditor}
       ordersByCode={ordersByCode} records={reportRecords} occupiedDates={occupiedDates} initialDate={reportDate}
       available={machines.some((machine) => machine.id === report.machine.id && machine.value === report.machine.value)
         && orders.some((order) => order.id === report.order?.id && order.value === report.order?.value && !order.order_locked)
@@ -1427,7 +1434,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
         setReport(null)
       }}
       onDeleteRecord={onDeleteRecord} />}
-  </section>
+  </>
 }
 
 function ProductionMachineSetup({ machine, recent, assignment, original, records, date, orders, productCodes, mode, close, onClear, onNewDispatch, onSelect }: {
@@ -1531,10 +1538,11 @@ function ProductionOvertimeField({ value, disabled, onChange }: { value: Product
   </div>
 }
 
-function ProductionMachineReport({ machine, order, stage, configuredRecord, ordersByCode, records, occupiedDates, initialDate, available, close, onChoose, onSaved, onUpdateRecord, onDeleteRecord }: {
+function ProductionMachineReport({ machine, order, stage, configuredRecord, ordersByCode, records, occupiedDates, initialDate, available, standalone, close, onChoose, onSaved, onUpdateRecord, onDeleteRecord }: {
   machine: ProductionOption; order?: ProductionOption; stage: ProductionStage; records: ProductionRecord[]
   ordersByCode: ReadonlyMap<string, ProductionOption>
   occupiedDates: Set<string>
+  standalone: boolean
   configuredRecord?: { record: ProductionRecord; stage: ProductionStage }
   initialDate: string; available: boolean; close: () => void; onChoose: (date: string, original?: ProductionRecord) => void
   onSaved: (date: string, result: ProductionReportResult) => Promise<void>
@@ -1633,10 +1641,11 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
     finally { busy.current = false; setPending(null) }
   }
 
-  if (calculator) return <ProductionTimeCalculatorModal initialHours={hours ?? 0} initialMinutes={minutes ?? 0} close={() => setCalculator(false)}
+  const calculatorDialog = calculator && <ProductionTimeCalculatorModal initialHours={hours ?? 0} initialMinutes={minutes ?? 0} close={() => setCalculator(false)}
     apply={(nextHours, nextMinutes) => { setDraft((current) => ({ ...current, hours: nextHours, minutes: nextMinutes })); setCalculator(false) }} />
+  if (calculator && !standalone) return calculatorDialog
 
-  return <Modal title={original ? '編輯加工登記' : '加工登記'} size="production-machine-dialog" fitKeyboard close={() => { if (!busy.current) close() }}>
+  return <ProductionEditor title={original ? '編輯加工登記' : '加工登記'} standalone={standalone} close={() => { if (!busy.current) close() }}>
     <form className="production-machine-modal-form production-record-form" onSubmit={submit} onKeyDown={(event) => {
       if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
         const next = event.target.dataset.reportNext
@@ -1698,7 +1707,8 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
         <button className="button production-machine-cancel" type="button" disabled={Boolean(pending)} onClick={close}>取消</button>
       </div>
     </form>
-  </Modal>
+    {calculatorDialog}
+  </ProductionEditor>
 }
 
 function ProductionDurationFields({ hoursInput, minutesInput, totalMinutes }: { hoursInput: ReactNode; minutesInput: ReactNode; totalMinutes: number }) {
@@ -1791,7 +1801,7 @@ function ProductionMachineTotals({ records }: { records: ProductionRecord[] }) {
   </section>
 }
 
-function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machines, loading, readOnly, onUpdateRecord, onDeleteRecord }: { records: ProductionRecord[]; productCodes: string[]; lockedCodes: ReadonlySet<string>; orders: ProductionOption[]; machines: string[]; loading: boolean; readOnly: boolean; onUpdateRecord: EditProductionRecord; onDeleteRecord: (record: ProductionRecord) => Promise<boolean> }) {
+function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machines, loading, readOnly, standaloneEditor, onUpdateRecord, onDeleteRecord }: { records: ProductionRecord[]; productCodes: string[]; lockedCodes: ReadonlySet<string>; orders: ProductionOption[]; machines: string[]; loading: boolean; readOnly: boolean; standaloneEditor: boolean; onUpdateRecord: EditProductionRecord; onDeleteRecord: (record: ProductionRecord) => Promise<boolean> }) {
   const [productCode, setProductCode] = useState('')
   const [stage, setStage] = useState<ProductionStage | ''>('')
   const [from, setFrom] = useState(`${today().slice(0, 8)}01`)
@@ -1838,7 +1848,8 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
     setDeletingRecordId('')
   }
 
-  return <section className="page-content production-system-page production-query-page">
+  return <>
+  <section className="page-content production-system-page production-query-page" hidden={standaloneEditor && !readOnly && Boolean(editingRecord)}>
     <PageTitle eyebrow="PRODUCTION LOOKUP" title="加工數量查詢" />
     <div className="production-card query-card">
       <div className="query-fields">
@@ -1864,8 +1875,9 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
     {!loading && mode && resultGroups.length === 0 && <div className="production-results">
       <div className="production-empty"><ClipboardList />沒有符合條件的加工紀錄</div>
     </div>}
-    {!readOnly && editingRecord && <ProductionRecordEditModal record={editingRecord} productCodes={productCodes} orders={orders} machines={machines} close={() => setEditingRecord(null)} save={async (input, completed, reopenCompletedOn) => { await onUpdateRecord(editingRecord, input, completed, reopenCompletedOn); setEditingRecord(null) }} />}
   </section>
+    {!readOnly && editingRecord && <ProductionRecordEditor record={editingRecord} productCodes={productCodes} orders={orders} machines={machines} standalone={standaloneEditor} close={() => setEditingRecord(null)} save={async (input, completed, reopenCompletedOn) => { await onUpdateRecord(editingRecord, input, completed, reopenCompletedOn); setEditingRecord(null) }} />}
+  </>
 }
 
 const emptyToolPosition = { tool_number: '', insert_spec: '', holder_spec: '', life: '', editing: false }
@@ -2941,7 +2953,56 @@ function ProductionDataManagementPage({ records, productCodes, orders, loading, 
   </section>
 }
 
-function ProductionRecordEditModal({ record, productCodes, orders, machines, close, save }: { record: ProductionRecord; productCodes: string[]; orders: ProductionOption[]; machines: string[]; close: () => void; save: (input: ProductionInput, completed: boolean, reopenCompletedOn?: string) => Promise<void> }) {
+function ProductionEditor({ title, standalone, close, children }: { title: string; standalone: boolean; close: () => void; children: ReactNode }) {
+  return standalone ? <ProductionEditorPage title={title}>{children}</ProductionEditorPage>
+    : <Modal title={title} size="production-machine-dialog" close={close}>{children}</Modal>
+}
+
+function ProductionEditorPage({ title, children }: { title: string; children: ReactNode }) {
+  const pageRef = useRef<HTMLElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const headingId = useId()
+  const [returnPosition] = useState(() => ({ top: window.scrollY, control: document.activeElement }))
+
+  useLayoutEffect(() => {
+    const page = pageRef.current
+    if (!page) return
+    const sourcePage = page.previousElementSibling
+    window.scrollTo(0, 0)
+    headingRef.current?.focus({ preventScroll: true })
+
+    const viewport = window.visualViewport
+    const updateKeyboardSpace = () => {
+      if (!viewport) return
+      const overlap = document.documentElement.clientHeight - viewport.height
+      // 鍵盤只縮小可視區時，讓頁尾按鈕仍能往上捲到鍵盤上方。
+      const space = viewport.scale === 1 && overlap >= 120 ? Math.ceil(overlap) : 0
+      page.style.setProperty('--production-editor-keyboard-space', `${space}px`)
+    }
+    updateKeyboardSpace()
+    viewport?.addEventListener('resize', updateKeyboardSpace)
+    window.addEventListener('resize', updateKeyboardSpace)
+    return () => {
+      viewport?.removeEventListener('resize', updateKeyboardSpace)
+      window.removeEventListener('resize', updateKeyboardSpace)
+      window.requestAnimationFrame(() => {
+        if (page.isConnected || !sourcePage?.getClientRects().length) return
+        const { top, control } = returnPosition
+        if (control instanceof HTMLElement && sourcePage.contains(control) && control.getClientRects().length) {
+          control.focus({ preventScroll: true })
+        }
+        window.scrollTo(0, top)
+      })
+    }
+  }, [returnPosition])
+
+  return <section ref={pageRef} className="page-content production-system-page production-editor-page" aria-labelledby={headingId}>
+    <h1 id={headingId} ref={headingRef} tabIndex={-1}>{title}</h1>
+    <div className="production-machine-dialog production-editor-card">{children}</div>
+  </section>
+}
+
+function ProductionRecordEditor({ record, productCodes, orders, machines, standalone, close, save }: { record: ProductionRecord; productCodes: string[]; orders: ProductionOption[]; machines: string[]; standalone: boolean; close: () => void; save: (input: ProductionInput, completed: boolean, reopenCompletedOn?: string) => Promise<void> }) {
   const [form, setForm] = useState<ProductionInput>({
     work_date: record.work_date,
     product_code: record.product_code,
@@ -2976,13 +3037,15 @@ function ProductionRecordEditModal({ record, productCodes, orders, machines, clo
     catch (error) { setFormError(messageFor(error)); setBusy(false) }
   }
 
-  if (calculator) return <ProductionTimeCalculatorModal initialHours={form.hours} initialMinutes={form.minutes}
+  const calculatorDialog = calculator && <ProductionTimeCalculatorModal initialHours={form.hours} initialMinutes={form.minutes}
     close={() => setCalculator(false)} apply={(hours, minutes) => {
       setForm((current) => ({ ...current, hours, minutes }))
       setCalculator(false)
     }} />
 
-  return <Modal title="編輯加工紀錄" close={() => { if (!busy) close() }} size="production-machine-dialog" fitKeyboard>
+  if (calculator && !standalone) return calculatorDialog
+
+  return <ProductionEditor title="編輯加工紀錄" standalone={standalone} close={() => { if (!busy) close() }}>
     <form className="production-machine-modal-form production-record-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
       <div className="production-machine-dialog-body">
         <Field label="加工日期"><input required type="date" value={form.work_date} disabled={busy} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></Field>
@@ -3014,7 +3077,8 @@ function ProductionRecordEditModal({ record, productCodes, orders, machines, clo
         <button className="button production-machine-cancel" type="button" disabled={busy} onClick={close}>取消</button>
       </div>
     </form>
-  </Modal>
+    {calculatorDialog}
+  </ProductionEditor>
 }
 
 function ProductionTimeCalculatorModal({ initialHours, initialMinutes, close, apply }: { initialHours: number; initialMinutes: number; close: () => void; apply: (hours: number, minutes: number) => void }) {
@@ -5153,10 +5217,9 @@ function dialogTabStops(dialog: HTMLElement) {
   }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity))
 }
 
-function Modal({ title, close, size = '', fitKeyboard = false, children }: {
-  title: string; close: () => void; size?: string; fitKeyboard?: boolean; children: ReactNode
+function Modal({ title, close, size = '', children }: {
+  title: string; close: () => void; size?: string; children: ReactNode
 }) {
-  const backdropRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLElement>(null)
   const [returnTo] = useState(() => document.activeElement)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -5183,46 +5246,6 @@ function Modal({ title, close, size = '', fitKeyboard = false, children }: {
     }
   }, [returnTo])
 
-  useLayoutEffect(() => {
-    const backdrop = backdropRef.current
-    const viewport = window.visualViewport
-    if (!fitKeyboard || !backdrop || !viewport) return
-
-    const mobile = window.matchMedia('(max-width: 620px)')
-    let frame = 0
-    const resetViewport = () => {
-      backdrop.removeAttribute('data-keyboard-open')
-      backdrop.style.removeProperty('--modal-viewport-height')
-      backdrop.style.removeProperty('--modal-viewport-top')
-    }
-    const syncViewport = () => {
-      frame = 0
-      const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight)
-      // 排除一般工具列變動與縮放。等鍵盤真的收合再恢復高度，避免點儲存時按鈕先移位。
-      if (!mobile.matches || viewport.scale !== 1 || layoutHeight - viewport.height < 120) {
-        resetViewport()
-        return
-      }
-      backdrop.setAttribute('data-keyboard-open', '')
-      backdrop.style.setProperty('--modal-viewport-height', `${Math.floor(viewport.height)}px`)
-      backdrop.style.setProperty('--modal-viewport-top', `${Math.max(0, viewport.offsetTop)}px`)
-    }
-    const scheduleSync = () => {
-      if (!frame) frame = window.requestAnimationFrame(syncViewport)
-    }
-    syncViewport()
-    viewport.addEventListener('resize', scheduleSync)
-    viewport.addEventListener('scroll', scheduleSync)
-    window.addEventListener('resize', scheduleSync)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      viewport.removeEventListener('resize', scheduleSync)
-      viewport.removeEventListener('scroll', scheduleSync)
-      window.removeEventListener('resize', scheduleSync)
-      resetViewport()
-    }
-  }, [fitKeyboard])
-
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const dialog = dialogRef.current
@@ -5247,7 +5270,7 @@ function Modal({ title, close, size = '', fitKeyboard = false, children }: {
     const target = event.target as HTMLElement
     if (!target.closest('input, select, textarea, button, a, label, [role="option"]')) dismissInput()
   }
-  return <div ref={backdropRef} className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && close()}>
     <section ref={dialogRef} tabIndex={-1} className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title} onPointerDown={dismissFromBlankArea}>
       <div className="modal-head"><h2>{title}</h2><button ref={closeButton} className="icon-button" type="button" onClick={close} aria-label="關閉"><X /></button></div>
       {/* 暫停顯示手機彈窗的鍵盤收合按鈕，待確認是否恢復。
