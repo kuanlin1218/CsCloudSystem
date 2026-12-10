@@ -509,7 +509,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   // 換刀紀錄需要刀片與刀柄選單；盤點及掃描只需要刀具清單。
   const needsProducts = (isInventory && (activePage !== 'scanner' || !guestMode)) || activePage === 'production-tool-changes'
   const needsMovements = activePage === 'dashboard' || activePage === 'movements' || activePage === 'products'
-  const needsProductionRecords = isProduction && activePage !== 'production-settings' && activePage !== 'production-tool-changes'
+  const needsProductionRecords = isProduction && activePage !== 'production-settings'
   const productData = usePageRows(needsProducts, loadProducts)
   const movementData = usePageRows(needsMovements, loadStockMovements)
   const productionData = usePageRows(needsProductionRecords, loadProductionRecords)
@@ -772,7 +772,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} standaloneEditor={mobileProductionForm} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
         {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} canImport={!guestMode} />}
         {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage optionsLoaded={optionData.loaded} openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
-        {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} confirmDelete={requestAdminDelete} />}
+        {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} productionRecords={productionRecords} confirmDelete={requestAdminDelete} />}
         {activePage === 'production-delete' && !guestMode && <ProductionDataManagementPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} onDeleteProductRecords={async (productCode, count) => {
           const deleted = await requestAdminDelete('永久刪除產品加工資料', `將刪除產品編號「${productCode}」、管理清單選項與全部 ${count} 筆加工紀錄。`, async () => {
             const cleared = isLocalDataMode ? assignmentsAfterOrderDeletion(productionRecords, machineOptions, readMachineAssignments(), productCode) : {}
@@ -1145,6 +1145,7 @@ function groupProductionRecords(records: ProductionRecord[]) {
 }
 
 const productionOrderKey = (code: string) => code.trim().toUpperCase()
+const productionPartKey = (code: string) => productionOrderKey(code.match(/^([^<＜〈]+)[<＜〈][^>＞〉]+[>＞〉]/)?.[1] ?? code)
 
 function getProductionOrderOptions(productCodes: string[], orders: ProductionOption[]) {
   const completedCodes = new Set(orders.filter((order) => order.completed_on).map((order) => productionOrderKey(order.value)))
@@ -2298,18 +2299,31 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
 const toolLifeDifference = new Intl.NumberFormat('zh-TW', { signDisplay: 'exceptZero' })
 const toolLifeOrder = new Intl.Collator('zh-TW', { numeric: true })
 
-type ToolLifeRow = ReturnType<typeof summarizeToolLife>[number] & { difference: number | null }
+type ToolLifeRow = ReturnType<typeof summarizeToolLife>[number] & {
+  difference: number | null
+  estimatedMinutes: number | null
+}
+
+function formatToolLifeEstimate(minutes: number | null) {
+  if (minutes == null) return '—'
+  const totalMinutes = Math.round(minutes)
+  const hours = Math.floor(totalMinutes / 60)
+  const remainingMinutes = totalMinutes % 60
+  return [hours && `${formatNumber(hours)} 小時`, remainingMinutes && `${remainingMinutes} 分鐘`]
+    .filter(Boolean).join(' ') || '0 分鐘'
+}
 
 function ToolLifeRows({ rows }: { rows: ToolLifeRow[] }) {
   return <ul className="tool-life-groups">
-    {rows.map(({ key, machine, tool, average, count, replacedInserts, defaultLife, difference }) => {
+    {rows.map(({ key, machine, tool, average, count, replacedInserts, defaultLife, difference, estimatedMinutes }) => {
       const progress = defaultLife != null && defaultLife > 0 ? Math.min(average / defaultLife, 1) * 100 : null
       const averageLabel = `${formatNumber(average)} 顆`
       const presetLabel = defaultLife == null ? '未設定' : `${formatNumber(defaultLife)} 顆`
 
       return <li key={key} className="tool-life-group">
         <p className="tool-life-group-meta">
-          <strong>{machine} · {tool}</strong> · {formatNumber(count)} 筆紀錄 · 換 {formatNumber(replacedInserts)} 片
+          <strong>{machine} · {tool}</strong> · 換刀 {formatNumber(count)} 次 · 換 {formatNumber(replacedInserts)} 片
+          <span className="tool-life-estimated-time">估計加工時間 {formatToolLifeEstimate(estimatedMinutes)}</span>
         </p>
         <div className="tool-life-chart" role="img" aria-label={`實際平均 ${averageLabel}，預設壽命 ${presetLabel}`}>
           <div className="tool-life-chart-label">
@@ -2340,11 +2354,35 @@ function ToolLifeRows({ rows }: { rows: ToolLifeRow[] }) {
   </ul>
 }
 
-function ToolLifeAnalysis({ data, productCode, machine }: { data: ToolChangeData; productCode: string; machine: string }) {
+function productionMinutesPerPieceByMachine(records: ProductionRecord[], productCode: string) {
+  const order = productionOrderKey(productCode)
+  const part = productionPartKey(productCode)
+  // 短品號納入各訂單後綴；換刀卡指定完整訂單編號時只用該訂單的加工紀錄。
+  const productKey = order === part ? productionPartKey : productionOrderKey
+  const totals = new Map<string, { minutes: number; quantity: number }>()
+  for (const record of records) {
+    if (productKey(record.product_code) !== order || !(record.total_minutes > 0 && record.quantity > 0)) continue
+    const machine = productionOrderKey(record.machine)
+    const total = totals.get(machine) ?? { minutes: 0, quantity: 0 }
+    total.minutes += record.total_minutes
+    total.quantity += record.quantity
+    totals.set(machine, total)
+  }
+  return new Map(Array.from(totals, ([machine, total]) => [machine, total.minutes / total.quantity]))
+}
+
+function ToolLifeAnalysis({ data, productCode, machine, productionRecords }: {
+  data: ToolChangeData; productCode: string; machine: string; productionRecords: ProductionRecord[]
+}) {
   const inserts = useMemo(() => {
+    const minutesPerPiece = productionMinutesPerPieceByMachine(productionRecords, productCode)
     const byInsert = new Map<string, ToolLifeRow[]>()
     for (const group of summarizeToolLife(data, productCode)) {
-      const row = { ...group, difference: group.defaultLife == null ? null : group.average - group.defaultLife }
+      const minutes = minutesPerPiece.get(productionOrderKey(group.machine))
+      const row = { ...group,
+        difference: group.defaultLife == null ? null : group.average - group.defaultLife,
+        estimatedMinutes: minutes === undefined ? null : minutes * group.average,
+      }
       const matching = byInsert.get(group.insert)
       if (matching) matching.push(row)
       else byInsert.set(group.insert, [row])
@@ -2355,7 +2393,7 @@ function ToolLifeAnalysis({ data, productCode, machine }: { data: ToolChangeData
         rows: rows.sort((a, b) => toolLifeOrder.compare(a.tool, b.tool) || toolLifeOrder.compare(a.machine, b.machine)),
         hue: (210 + index * 137.508) % 360,
       }))
-  }, [data, productCode])
+  }, [data, productCode, productionRecords])
   const comparisons = (machine ? inserts.flatMap((group) => {
     const rows = group.rows.filter((row) => row.machine === machine)
     return rows.length ? [{ ...group, rows }] : []
@@ -2432,8 +2470,8 @@ function ToolPositionCopyModal({ productCode, machine, positions, sources, close
   </Modal>
 }
 
-function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
-  machines: string[]; inventoryProducts: Product[]
+function ToolChangesPage({ machines, inventoryProducts, productionRecords, confirmDelete }: {
+  machines: string[]; inventoryProducts: Product[]; productionRecords: ProductionRecord[]
   confirmDelete: ConfirmToolChangeDelete
 }) {
   const [data, setData] = useState<ToolChangeData | null>(null)
@@ -2670,7 +2708,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
           setMessage({ text: `${saved.tool_number} 的換刀紀錄已更新`, location: 'page' })
         }} />}
       </>}
-      {productCode && <ToolLifeAnalysis data={data} productCode={productCode} machine={machine} />}
+      {productCode && <ToolLifeAnalysis data={data} productCode={productCode} machine={machine} productionRecords={productionRecords} />}
     </>}
   </section>
 }
@@ -2781,20 +2819,18 @@ function groupForecastWorkbookOrders(records: ForecastCapacityRecord[]) {
 }
 
 // 預估以完整編號區分訂單，舊資料只有產品編號時也可當作獨立的歷史來源。
-const forecastProductKey = (code: string) => productionOrderKey(code.match(/^([^<＜〈]+)[<＜〈][^>＞〉]+[>＞〉]/)?.[1] ?? code)
-
 function groupForecastHistory(productCode: string, records: ForecastCapacityRecord[]) {
   const selectedRecords: ForecastCapacityRecord[] = []
   const references = new Map<string, ForecastReferenceOrder>()
   const orderKey = productionOrderKey(productCode)
   if (!orderKey) return { selectedRecords, referenceOrders: [] }
-  const productKey = forecastProductKey(productCode)
+  const productKey = productionPartKey(productCode)
   for (const record of records) {
     const key = productionOrderKey(record.product_code)
     if (!key) continue
     if (key === orderKey) {
       selectedRecords.push(record)
-    } else if (forecastProductKey(record.product_code) === productKey) {
+    } else if (productionPartKey(record.product_code) === productKey) {
       const reference = references.get(key)
       if (reference) reference.records.push(record)
       else references.set(key, { key, code: record.product_code.trim(), records: [record] })
@@ -2897,7 +2933,7 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
     try {
       const { parseForecastHistoryWorkbook } = await import('./lib/adminDataWorkbook')
       const parsed = await parseForecastHistoryWorkbook(file)
-      const matching = parsed.filter((record) => forecastProductKey(record.product_code) === forecastProductKey(productCode))
+      const matching = parsed.filter((record) => productionPartKey(record.product_code) === productionPartKey(productCode))
       if (!matching.length) throw new Error('Excel 裡沒有與目前產品相同的歷史訂單。')
       const accepted = matching.filter((record) => !officialOrderKeys.has(productionOrderKey(record.product_code)))
       if (!accepted.length) throw new Error('Excel 內符合的訂單已存在於系統，請直接勾選歷史訂單。')

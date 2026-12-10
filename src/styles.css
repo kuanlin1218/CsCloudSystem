@@ -6364,6 +6364,11 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   font-size: 13px;
 }
 
+.tool-life-estimated-time { /* 換刀紀錄 → 壽命分析 → 機台及刀號下方的估計加工時間 */
+  display: block;
+  margin-top: 3px;
+}
+
 .tool-life-chart { /* 每組以左側 0 到右側預設壽命為刻度 */
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
