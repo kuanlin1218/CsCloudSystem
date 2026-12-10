@@ -2985,7 +2985,7 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
         const visibleHeight = viewport?.height ?? window.innerHeight
         const headerBottom = header?.getBoundingClientRect().bottom ?? 0
         // 數量欄比工時和備註更靠近可視區上緣，仍與導覽列保持間距。
-        const positionRatio = focusedField.classList.contains('production-report-quantity') ? 0.2 : 0.25
+        const positionRatio = focusedField.classList.contains('production-report-quantity') ? 0.3 : 0.25
         const targetTop = Math.max(visibleTop + visibleHeight * positionRatio, headerBottom + 12)
         const distance = focusedField.getBoundingClientRect().top - targetTop
         if (Math.abs(distance) > 8) window.scrollBy(0, distance)
