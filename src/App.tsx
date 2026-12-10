@@ -2984,9 +2984,9 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
         const visibleTop = viewport?.offsetTop ?? 0
         const visibleHeight = viewport?.height ?? window.innerHeight
         const headerBottom = header?.getBoundingClientRect().bottom ?? 0
-        // 數量欄以導覽列和可視區上緣為基準，鍵盤高度變動時維持固定間距。
-        const isQuantity = focusedField.classList.contains('production-report-quantity')
-        const targetTop = isQuantity
+        // 數量和備註以導覽列和可視區上緣為基準，鍵盤高度變動時維持固定間距。
+        const usesFixedTopGap = focusedField.matches('.production-report-quantity, textarea')
+        const targetTop = usesFixedTopGap
           ? Math.max(visibleTop, headerBottom) + 16
           : Math.max(visibleTop + visibleHeight * 0.25, headerBottom + 12)
         const distance = focusedField.getBoundingClientRect().top - targetTop
