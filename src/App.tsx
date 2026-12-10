@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { dataStorage, isDemoMode, isLocalDataMode, isTestMode, supabase, TEST_MODE_KEY } from './lib/supabase'
 import { isOwnerUser, OWNER_EMAIL, OWNER_USERNAME, registerOwnerPasskey, signInWithPasskey, supportsPasskeys, verifyOwnerPassword } from './lib/auth'
-import { composeProductName, formatDate, formatMoney, formatNumber, today, todayInTaipei } from './lib/format'
+import { composeProductName, formatDate, formatMoney, formatNumber, formatWeekday, today, todayInTaipei } from './lib/format'
 import { hasTaiwanHolidayCalendar, isTaiwanPublicHoliday, TAIWAN_HOLIDAY_CALENDAR_YEARS } from './lib/taiwanHolidays'
 import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
@@ -1866,12 +1866,33 @@ function ProductionQueryPage({ records, productCodes, lockedCodes, orders, machi
       {queryError && <div className="form-error production-error">{queryError}</div>}
     </div>
 
-    {loading ? <PageSkeleton /> : mode && resultGroups.map(({ code, stage: resultStage, results }) => <div key={productionStageKey(code, resultStage)} className="production-results">
-      <div className="result-title"><span>產品編號</span><strong>{code}・{PRODUCTION_STAGES[resultStage]}</strong><small>{mode === 'range' ? `${formatDate(from)} ～ ${formatDate(to)}` : mode === 'latest' ? `最後日期 ${formatDate(results[0]?.work_date || '')}・全部機台` : '全部紀錄'}</small></div>
-        <div className="production-table-wrap"><table className={`production-table ${readOnly ? 'guest-read-only-table' : ''}`}><thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th className="production-overtime-column">加班</th><th className="production-notes-column">備註</th>{!readOnly && <th className="record-action-column" aria-label="操作" />}</tr></thead><tbody>{results.map((record) => <tr key={record.id}><td>{formatDate(record.work_date)}</td><td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td><td className="production-overtime-column">{PRODUCTION_OVERTIME[record.overtime ?? 'none']}</td><td className="production-notes-column">{record.notes || '—'}</td>{!readOnly && <td className="record-action-column"><div className="production-row-actions"><button className="production-row-edit" onClick={() => setEditingRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`編輯 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Pencil />編輯</button><button className="production-row-delete" onClick={() => void deleteOneRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`刪除 ${formatDate(record.work_date)} ${record.machine} 加工紀錄`}><Trash2 />{deletingRecordId === record.id ? '刪除中' : '刪除'}</button></div></td>}</tr>)}</tbody></table></div>
+    {loading ? <PageSkeleton /> : mode && resultGroups.map(({ code, stage: resultStage, results }) => {
+      const dates = new Map(Array.from(new Set(results.map((record) => record.work_date)), (date, index) => [date, {
+        label: formatDate(date), weekday: formatWeekday(date), alternate: index % 2 === 1,
+      }]))
+      return <div key={productionStageKey(code, resultStage)} className="production-results">
+        <div className="result-title"><span>產品編號</span><strong>{code}・{PRODUCTION_STAGES[resultStage]}</strong><small>{mode === 'range' ? `${formatDate(from)} ～ ${formatDate(to)}` : mode === 'latest' ? `最後日期 ${formatDate(results[0]?.work_date || '')}・全部機台` : '全部紀錄'}</small></div>
+        <div className="production-table-wrap">
+          <table className={`production-table ${readOnly ? 'guest-read-only-table' : ''}`}>
+            <thead><tr><th>日期</th><th>機台</th><th>時</th><th>分</th><th>數量</th><th>總時間</th><th className="production-overtime-column">加班</th><th className="production-notes-column">備註</th>{!readOnly && <th className="record-action-column" aria-label="操作" />}</tr></thead>
+            <tbody>{results.map((record) => {
+              const date = dates.get(record.work_date)
+              return <tr key={record.id} data-date-band={date?.alternate || undefined}>
+                <td><time className="production-query-date" dateTime={record.work_date.replaceAll('.', '-')}>{date?.label}{date?.weekday && <><span className="production-query-date-separator">·</span>{date.weekday}</>}</time></td>
+                <td>{record.machine}</td><td>{record.hours}</td><td>{record.minutes}</td><td>{formatNumber(record.quantity)}</td><td>{formatNumber(record.total_minutes)}</td>
+                <td className="production-overtime-column">{PRODUCTION_OVERTIME[record.overtime ?? 'none']}</td><td className="production-notes-column">{record.notes || '—'}</td>
+                {!readOnly && <td className="record-action-column"><div className="production-row-actions">
+                  <button className="production-row-edit" onClick={() => setEditingRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`編輯 ${date?.label} ${record.machine} 加工紀錄`}><Pencil />編輯</button>
+                  <button className="production-row-delete" onClick={() => void deleteOneRecord(record)} disabled={Boolean(deletingRecordId)} aria-label={`刪除 ${date?.label} ${record.machine} 加工紀錄`}><Trash2 />{deletingRecordId === record.id ? '刪除中' : '刪除'}</button>
+                </div></td>}
+              </tr>
+            })}</tbody>
+          </table>
+        </div>
         <ProductionTotals totals={calculateProductionTotals(results)} latestProductCode={mode === 'latest' ? code : undefined} />
         {mode === 'all' && <ProductionMachineTotals records={results} />}
-    </div>)}
+      </div>
+    })}
     {!loading && mode && resultGroups.length === 0 && <div className="production-results">
       <div className="production-empty"><ClipboardList />沒有符合條件的加工紀錄</div>
     </div>}

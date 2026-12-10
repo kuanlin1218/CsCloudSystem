@@ -9,6 +9,12 @@ export const todayInTaipei = () => new Intl.DateTimeFormat('sv-SE', {
 }).format(new Date())
 
 export const formatDate = (value: string) => value ? value.replaceAll('-', '.') : '—'
+
+export const formatWeekday = (value: string) => {
+  const weekday = new Date(`${value.replaceAll('.', '-')}T00:00:00Z`).getUTCDay()
+  return '日一二三四五六'[weekday] ?? ''
+}
+
 export const formatMoney = (value: number) => new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 }).format(value)
 export const formatNumber = (value: number) => new Intl.NumberFormat('zh-TW').format(value)
 import type { ProductCategory } from '../types'
