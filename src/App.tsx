@@ -2985,12 +2985,13 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
         const visibleHeight = viewport?.height ?? window.innerHeight
         const headerBottom = header?.getBoundingClientRect().bottom ?? 0
         // 數量和備註以導覽列和可視區上緣為基準，鍵盤高度變動時維持固定間距。
-        const usesFixedTopGap = focusedField.matches('.production-report-quantity, textarea')
+        const isNotes = focusedField.matches('textarea')
+        const usesFixedTopGap = isNotes || focusedField.matches('.production-report-quantity')
         const targetTop = usesFixedTopGap
-          ? Math.max(visibleTop, headerBottom) + 16
+          ? Math.max(visibleTop, headerBottom) + (isNotes ? 8 : 16)
           : Math.max(visibleTop + visibleHeight * 0.25, headerBottom + 12)
         const distance = focusedField.getBoundingClientRect().top - targetTop
-        if (Math.abs(distance) > 8) window.scrollBy(0, distance)
+        if (Math.abs(distance) > (isNotes ? 2 : 8)) window.scrollBy(0, distance)
       }, delay)
     }
 
