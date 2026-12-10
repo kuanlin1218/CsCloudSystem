@@ -2297,6 +2297,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
 }
 
 const toolLifeDifference = new Intl.NumberFormat('zh-TW', { signDisplay: 'exceptZero' })
+const toolLifeHours = new Intl.NumberFormat('zh-TW', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const toolLifeOrder = new Intl.Collator('zh-TW', { numeric: true })
 
 type ToolLifeRow = ReturnType<typeof summarizeToolLife>[number] & {
@@ -2305,12 +2306,7 @@ type ToolLifeRow = ReturnType<typeof summarizeToolLife>[number] & {
 }
 
 function formatToolLifeEstimate(minutes: number | null) {
-  if (minutes == null) return '—'
-  const totalMinutes = Math.round(minutes)
-  const hours = Math.floor(totalMinutes / 60)
-  const remainingMinutes = totalMinutes % 60
-  return [hours && `${formatNumber(hours)} 小時`, remainingMinutes && `${remainingMinutes} 分鐘`]
-    .filter(Boolean).join(' ') || '0 分鐘'
+  return minutes == null ? '—' : `${toolLifeHours.format(minutes / 60)} 小時`
 }
 
 function ToolLifeRows({ rows }: { rows: ToolLifeRow[] }) {
