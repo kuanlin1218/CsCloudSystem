@@ -2296,7 +2296,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
 }
 
 const toolLifeDifference = new Intl.NumberFormat('zh-TW', { signDisplay: 'exceptZero' })
-const toolLifeInsertOrder = new Intl.Collator('zh-TW', { numeric: true })
+const toolLifeOrder = new Intl.Collator('zh-TW', { numeric: true })
 
 type ToolLifeRow = ReturnType<typeof summarizeToolLife>[number] & { difference: number | null }
 
@@ -2349,14 +2349,18 @@ function ToolLifeAnalysis({ data, productCode, machine }: { data: ToolChangeData
       if (matching) matching.push(row)
       else byInsert.set(group.insert, [row])
     }
-    return [...byInsert].sort(([a], [b]) => toolLifeInsertOrder.compare(a, b))
-      .map(([insert, rows], index) => ({ insert, rows, hue: (210 + index * 137.508) % 360 }))
+    return [...byInsert].sort(([a], [b]) => toolLifeOrder.compare(a, b))
+      .map(([insert, rows], index) => ({
+        insert,
+        rows: rows.sort((a, b) => toolLifeOrder.compare(a.tool, b.tool) || toolLifeOrder.compare(a.machine, b.machine)),
+        hue: (210 + index * 137.508) % 360,
+      }))
   }, [data, productCode])
-  const comparisons = machine ? inserts.flatMap((group) => {
+  const comparisons = (machine ? inserts.flatMap((group) => {
     const rows = group.rows.filter((row) => row.machine === machine)
-      .sort((a, b) => (b.difference == null ? -1 : Math.abs(b.difference)) - (a.difference == null ? -1 : Math.abs(a.difference)))
     return rows.length ? [{ ...group, rows }] : []
-  }) : inserts
+  }) : [...inserts]).sort((a, b) => toolLifeOrder.compare(a.rows[0].tool, b.rows[0].tool)
+    || toolLifeOrder.compare(a.insert, b.insert))
 
   return <section className="production-card tool-change-card tool-life-analysis" aria-labelledby="tool-life-analysis-heading">
     <h3 id="tool-life-analysis-heading">壽命分析</h3>
