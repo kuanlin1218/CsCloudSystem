@@ -2984,9 +2984,11 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
         const visibleTop = viewport?.offsetTop ?? 0
         const visibleHeight = viewport?.height ?? window.innerHeight
         const headerBottom = header?.getBoundingClientRect().bottom ?? 0
-        // 數量欄比工時和備註更靠近可視區上緣，仍與導覽列保持間距。
-        const positionRatio = focusedField.classList.contains('production-report-quantity') ? 0.16 : 0.25
-        const targetTop = Math.max(visibleTop + visibleHeight * positionRatio, headerBottom + 12)
+        // 數量欄以導覽列和可視區上緣為基準，鍵盤高度變動時維持固定間距。
+        const isQuantity = focusedField.classList.contains('production-report-quantity')
+        const targetTop = isQuantity
+          ? Math.max(visibleTop, headerBottom) + 16
+          : Math.max(visibleTop + visibleHeight * 0.25, headerBottom + 12)
         const distance = focusedField.getBoundingClientRect().top - targetTop
         if (Math.abs(distance) > 8) window.scrollBy(0, distance)
       }, delay)
