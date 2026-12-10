@@ -2972,19 +2972,63 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
     headingRef.current?.focus({ preventScroll: true })
 
     const viewport = window.visualViewport
-    const updateKeyboardSpace = () => {
-      if (!viewport) return
-      const overlap = document.documentElement.clientHeight - viewport.height
-      // 鍵盤只縮小可視區時，讓頁尾按鈕仍能往上捲到鍵盤上方。
-      const space = viewport.scale === 1 && overlap >= 120 ? Math.ceil(overlap) : 0
-      page.style.setProperty('--production-editor-keyboard-space', `${space}px`)
+    const header = page.closest('main')?.querySelector('.mobile-header')
+    let focusedField: HTMLElement | null = null
+    let scrollTimer = 0
+    let waitForKeyboardUntil = 0
+
+    const scheduleFieldScroll = (delay: number) => {
+      window.clearTimeout(scrollTimer)
+      scrollTimer = window.setTimeout(() => {
+        if (!focusedField || document.activeElement !== focusedField || (viewport && viewport.scale !== 1)) return
+        const visibleTop = viewport?.offsetTop ?? 0
+        const visibleHeight = viewport?.height ?? window.innerHeight
+        const headerBottom = header?.getBoundingClientRect().bottom ?? 0
+        const targetTop = Math.max(visibleTop + visibleHeight / 4, headerBottom + 12)
+        const distance = focusedField.getBoundingClientRect().top - targetTop
+        if (Math.abs(distance) > 8) window.scrollBy(0, distance)
+      }, delay)
     }
-    updateKeyboardSpace()
-    viewport?.addEventListener('resize', updateKeyboardSpace)
-    window.addEventListener('resize', updateKeyboardSpace)
+
+    const activateField = (event: Event) => {
+      const field = event.target
+      if (!(field instanceof HTMLElement) || !field.matches('textarea, input[type="number"], input[inputmode="numeric"]')
+        || !field.closest('.production-record-form')) return
+      focusedField = field
+      // 等手機鍵盤展開後再定位工時、數量或備註，原生日期和選單使用系統原本的行為。
+      waitForKeyboardUntil = performance.now() + 800
+      scheduleFieldScroll(320)
+    }
+    const cancelFieldScroll = () => {
+      window.clearTimeout(scrollTimer)
+      focusedField = null
+    }
+    const updateViewport = () => {
+      if (viewport) {
+        const overlap = document.documentElement.clientHeight - viewport.height
+        // 鍵盤只縮小可視區時，讓頁尾按鈕仍能往上捲到鍵盤上方。
+        const space = viewport.scale === 1 && overlap >= 120 ? Math.ceil(overlap) : 0
+        page.style.setProperty('--production-editor-keyboard-space', `${space}px`)
+      }
+      if (focusedField && performance.now() < waitForKeyboardUntil) scheduleFieldScroll(120)
+    }
+    updateViewport()
+    page.addEventListener('focusin', activateField)
+    page.addEventListener('click', activateField)
+    page.addEventListener('focusout', cancelFieldScroll)
+    page.addEventListener('touchmove', cancelFieldScroll, { passive: true })
+    page.addEventListener('wheel', cancelFieldScroll, { passive: true })
+    viewport?.addEventListener('resize', updateViewport)
+    window.addEventListener('resize', updateViewport)
     return () => {
-      viewport?.removeEventListener('resize', updateKeyboardSpace)
-      window.removeEventListener('resize', updateKeyboardSpace)
+      cancelFieldScroll()
+      page.removeEventListener('focusin', activateField)
+      page.removeEventListener('click', activateField)
+      page.removeEventListener('focusout', cancelFieldScroll)
+      page.removeEventListener('touchmove', cancelFieldScroll)
+      page.removeEventListener('wheel', cancelFieldScroll)
+      viewport?.removeEventListener('resize', updateViewport)
+      window.removeEventListener('resize', updateViewport)
       window.requestAnimationFrame(() => {
         if (page.isConnected || !sourcePage?.getClientRects().length) return
         const { top, control } = returnPosition

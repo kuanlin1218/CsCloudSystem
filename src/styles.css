@@ -3546,6 +3546,18 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   background: #293f4d; /* 取消、工時計算與加工設定的操作回饋底色 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 加工登記／查詢編輯 → 表單底部「取消」 */
+.production-record-form .button.production-machine-cancel {
+  border-color: #718ca4; /* 藍灰色外框勾勒取消按鈕 */
+  background: #33495c; /* 取消使用藍灰底色 */
+  color: #f0f6fc; /* 提高取消文字與底色的對比 */
+}
+
+.production-record-form .button.production-machine-cancel:not(:disabled):is(:hover, :active) {
+  border-color: #9bb5cb; /* 操作取消時加亮外框 */
+  background: #435e73; /* 操作取消時加亮底色 */
+}
+
 .production-machine-dialog .button.danger:not(:disabled):is(:hover, :active) {
   border-color: #ffb3a8; /* 操作刪除按鈕時加亮外框 */
   background: #482d35; /* 滑鼠或觸控操作刪除時的提示底色 */
