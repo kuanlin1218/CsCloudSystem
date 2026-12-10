@@ -1636,7 +1636,7 @@ function ProductionMachineReport({ machine, order, stage, configuredRecord, orde
   if (calculator) return <ProductionTimeCalculatorModal initialHours={hours ?? 0} initialMinutes={minutes ?? 0} close={() => setCalculator(false)}
     apply={(nextHours, nextMinutes) => { setDraft((current) => ({ ...current, hours: nextHours, minutes: nextMinutes })); setCalculator(false) }} />
 
-  return <Modal title={original ? '編輯加工登記' : '加工登記'} size="production-machine-dialog" close={() => { if (!busy.current) close() }}>
+  return <Modal title={original ? '編輯加工登記' : '加工登記'} size="production-machine-dialog" fitKeyboard close={() => { if (!busy.current) close() }}>
     <form className="production-machine-modal-form production-record-form" onSubmit={submit} onKeyDown={(event) => {
       if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.target instanceof HTMLInputElement) {
         const next = event.target.dataset.reportNext
@@ -2982,7 +2982,7 @@ function ProductionRecordEditModal({ record, productCodes, orders, machines, clo
       setCalculator(false)
     }} />
 
-  return <Modal title="編輯加工紀錄" close={() => { if (!busy) close() }} size="production-machine-dialog">
+  return <Modal title="編輯加工紀錄" close={() => { if (!busy) close() }} size="production-machine-dialog" fitKeyboard>
     <form className="production-machine-modal-form production-record-form" onSubmit={submit} onKeyDown={preventInputEnterSubmit}>
       <div className="production-machine-dialog-body">
         <Field label="加工日期"><input required type="date" value={form.work_date} disabled={busy} onChange={(event) => setForm({ ...form, work_date: event.target.value })} /></Field>
@@ -5153,7 +5153,10 @@ function dialogTabStops(dialog: HTMLElement) {
   }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity))
 }
 
-function Modal({ title, close, size = '', children }: { title: string; close: () => void; size?: string; children: ReactNode }) {
+function Modal({ title, close, size = '', fitKeyboard = false, children }: {
+  title: string; close: () => void; size?: string; fitKeyboard?: boolean; children: ReactNode
+}) {
+  const backdropRef = useRef<HTMLDivElement>(null)
   const dialogRef = useRef<HTMLElement>(null)
   const [returnTo] = useState(() => document.activeElement)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -5180,6 +5183,46 @@ function Modal({ title, close, size = '', children }: { title: string; close: ()
     }
   }, [returnTo])
 
+  useLayoutEffect(() => {
+    const backdrop = backdropRef.current
+    const viewport = window.visualViewport
+    if (!fitKeyboard || !backdrop || !viewport) return
+
+    const mobile = window.matchMedia('(max-width: 620px)')
+    let frame = 0
+    const resetViewport = () => {
+      backdrop.removeAttribute('data-keyboard-open')
+      backdrop.style.removeProperty('--modal-viewport-height')
+      backdrop.style.removeProperty('--modal-viewport-top')
+    }
+    const syncViewport = () => {
+      frame = 0
+      const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight)
+      // 排除一般工具列變動與縮放。等鍵盤真的收合再恢復高度，避免點儲存時按鈕先移位。
+      if (!mobile.matches || viewport.scale !== 1 || layoutHeight - viewport.height < 120) {
+        resetViewport()
+        return
+      }
+      backdrop.setAttribute('data-keyboard-open', '')
+      backdrop.style.setProperty('--modal-viewport-height', `${Math.floor(viewport.height)}px`)
+      backdrop.style.setProperty('--modal-viewport-top', `${Math.max(0, viewport.offsetTop)}px`)
+    }
+    const scheduleSync = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncViewport)
+    }
+    syncViewport()
+    viewport.addEventListener('resize', scheduleSync)
+    viewport.addEventListener('scroll', scheduleSync)
+    window.addEventListener('resize', scheduleSync)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      viewport.removeEventListener('resize', scheduleSync)
+      viewport.removeEventListener('scroll', scheduleSync)
+      window.removeEventListener('resize', scheduleSync)
+      resetViewport()
+    }
+  }, [fitKeyboard])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const dialog = dialogRef.current
@@ -5204,7 +5247,7 @@ function Modal({ title, close, size = '', children }: { title: string; close: ()
     const target = event.target as HTMLElement
     if (!target.closest('input, select, textarea, button, a, label, [role="option"]')) dismissInput()
   }
-  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && close()}>
+  return <div ref={backdropRef} className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && close()}>
     <section ref={dialogRef} tabIndex={-1} className={`modal ${size}`} role="dialog" aria-modal="true" aria-label={title} onPointerDown={dismissFromBlankArea}>
       <div className="modal-head"><h2>{title}</h2><button ref={closeButton} className="icon-button" type="button" onClick={close} aria-label="關閉"><X /></button></div>
       {/* 暫停顯示手機彈窗的鍵盤收合按鈕，待確認是否恢復。

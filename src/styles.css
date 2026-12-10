@@ -1724,16 +1724,14 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
       width: 100%; /* 手機版｜網站共用按鈕、表單與彈出視窗 → 單一操作按鈕 → 寬度 */
     } /* 手機版｜網站共用按鈕、表單與彈出視窗 → 單一操作按鈕 → 結束此區設定 */
 
-  /* 手機版｜全部彈出視窗｜深色背景遮罩與彈窗垂直位置：
-     彈窗改從畫面上方開始，並使用手機鍵盤出現後的動態可視高度。 */
+  /* 手機版｜全部彈出視窗｜深色背景遮罩與彈窗垂直位置 */
   .modal-backdrop { /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜深色背景遮罩與彈窗垂直位置： → 選取此元件 */
       align-items: start; /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜深色背景遮罩與彈窗垂直位置： → 各子項目的交叉軸對齊 */
       --modal-gap: 12px; /* 手機彈窗上、下方的基本間距 */
       padding: var(--modal-top) var(--safe-right) var(--modal-bottom) var(--safe-left); /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜深色背景遮罩與彈窗垂直位置： → 內距 */
     } /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜深色背景遮罩與彈窗垂直位置： → 結束此區設定 */
 
-  /* 手機版｜全部彈出視窗｜主要外框與捲動區：
-     鍵盤打開時依目前可見高度縮短，視窗內容可繼續上下捲動。 */
+  /* 手機版｜全部彈出視窗｜主要外框與捲動區 */
   .modal { /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜主要外框與捲動區： → 選取此元件 */
       width: 100%; /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜主要外框與捲動區： → 寬度 */
       border-radius: 10px; /* 手機版｜網站共用按鈕、表單與彈出視窗 → 全部彈出視窗｜主要外框與捲動區： → 邊角圓弧 */
@@ -6682,6 +6680,16 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   .modal.production-machine-dialog {
     --machine-dialog-padding: 13px; /* 手機加工設定與報工視窗保留欄位寬度 */
     --machine-dialog-label-width: 82px; /* 手機左側欄名靠左並留出右側輸入空間 */
+  }
+
+  /* 手機版｜加工管理系統 → 加工登記／查詢編輯 → 鍵盤開啟時的視窗與儲存列 */
+  .modal-backdrop[data-keyboard-open] {
+    --modal-bottom: max(28px, var(--safe-bottom)); /* 為 iPhone 鍵盤上方的欄位切換工具列留空 */
+    padding-top: calc(var(--modal-top) + var(--modal-viewport-top)); /* 跟隨鍵盤開啟後可視畫面的頂端 */
+  }
+
+  .modal-backdrop[data-keyboard-open] > .production-machine-dialog {
+    max-height: max(0px, calc(var(--modal-viewport-height) - var(--modal-top) - var(--modal-bottom))); /* 縮短表單捲動區，儲存與取消維持在鍵盤上方 */
   }
 
   /* 手機版｜加工管理系統 → 機台加工登記／查詢編輯 → 加工日期欄 */
