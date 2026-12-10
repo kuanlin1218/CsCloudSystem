@@ -3194,8 +3194,14 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-entry-page[data-board] .production-machine-tile-progress {
-  flex-basis: 64px; /* 看板只有進度條，留給「訂單完成」標記並排的空間 */
-  min-height: 9px;
+  flex-basis: 170px; /* 優先保留進度條上的數量，窄圖塊中可移到完工標記下一列 */
+  min-height: 20px;
+}
+
+.production-entry-page[data-board] .production-machine-tile-order-summary {
+  font-size: clamp(11px, 7cqi, 15px); /* 看板進度條左端的目前累計與訂單總量 */
+  white-space: normal; /* 數字較長時可換行，保留完整數量 */
+  overflow-wrap: anywhere;
 }
 
 /* 手機與電腦共用｜加工管理系統 → 看板模式 → 圖塊的交期、剩餘量與完工日期 */

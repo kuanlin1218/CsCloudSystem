@@ -1275,7 +1275,7 @@ function ProductionBoardOrderDetails({ order, remaining }: { order?: ProductionO
         <span>完工日期</span>
         <strong><time dateTime={order.completed_on}>{formatDate(order.completed_on)}</time></strong>
       </> : <>
-        <span>本類型剩餘</span>
+        <span>本產品剩餘</span>
         <strong>{remaining === null ? '未設定' : `${formatNumber(remaining)} 顆`}</strong>
       </>}
     </span>
@@ -1384,6 +1384,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           const progressPercent = stageCount !== null && orderQuantity > 0
             ? Math.max(0, Math.min(100, stageCount / orderQuantity * 100))
             : null
+          const progressSummary = stageCount === null ? null
+            : `目前\u00a0${formatNumber(stageCount)} / 訂單\u00a0${progressPercent === null ? '未設定' : formatNumber(orderQuantity)}`
           const remaining = stageCount !== null && orderQuantity > 0 ? Math.max(0, orderQuantity - stageCount) : null
           return <article className="production-machine-tile" key={machine.id} data-order-completed={orderCompleted || undefined}>
             <MachineTile className="production-machine-report" data-unassigned={!productCode || undefined}
@@ -1431,12 +1433,10 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                   role={boardMode ? 'progressbar' : undefined}
                   aria-label={boardMode ? '訂單進度' : undefined}
                   aria-valuenow={boardMode && progressPercent !== null ? Math.round(progressPercent) : undefined}
+                  aria-valuetext={boardMode ? progressSummary ?? undefined : undefined}
                   data-progress={progressPercent === null ? undefined : progressPercent >= 100 ? 'complete' : progressPercent >= 50 ? 'halfway' : 'early'}>
                   {progressPercent !== null && <span className="production-machine-tile-progress-fill" style={{ width: `${progressPercent}%` }} aria-hidden="true" />}
-                  {!boardMode && stageCount !== null && <span className="production-machine-tile-order-summary">
-                    目前{'\u00a0'}{formatNumber(stageCount)}{' / '}訂單{'\u00a0'}
-                    {progressPercent === null ? '未設定' : formatNumber(orderQuantity)}
-                  </span>}
+                  {progressSummary && <span className="production-machine-tile-order-summary">{progressSummary}</span>}
                 </span>}
               </span>}
               {boardMode && productCode && <ProductionBoardOrderDetails order={order} remaining={remaining} />}
