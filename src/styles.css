@@ -6699,7 +6699,12 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
   /* 手機版｜加工管理系統 → 加工登記／查詢編輯 → 獨立頁、標題與表單外框 */
   .page-content.production-editor-page {
+    --production-editor-toolbar-space: 56px; /* 備註鍵盤上方的 iPhone 欄位切換工具列與安全間距 */
     padding-bottom: calc(28px + var(--production-editor-keyboard-space, 0px)); /* 鍵盤覆蓋頁尾時保留把儲存列往上捲的空間 */
+  }
+
+  .page-content.production-editor-page:has(.production-record-form textarea:focus) {
+    padding-bottom: calc(var(--production-editor-toolbar-space) + var(--production-editor-keyboard-space, 0px)); /* 備註聚焦時留足整列儲存與取消的捲動空間 */
   }
 
   .production-editor-page > h1 {

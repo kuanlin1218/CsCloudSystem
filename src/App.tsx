@@ -2973,6 +2973,7 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
 
     const viewport = window.visualViewport
     const header = page.closest('main')?.querySelector('.mobile-header')
+    const footer = page.querySelector('.production-record-form .production-machine-dialog-footer')
     let focusedField: HTMLElement | null = null
     let scrollTimer = 0
     let waitForKeyboardUntil = 0
@@ -2983,15 +2984,20 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
         if (!focusedField || document.activeElement !== focusedField || (viewport && viewport.scale !== 1)) return
         const visibleTop = viewport?.offsetTop ?? 0
         const visibleHeight = viewport?.height ?? window.innerHeight
+        if (focusedField.matches('textarea') && footer) {
+          // 備註使用文字鍵盤，讓整列儲存及取消停在 iPhone 欄位切換工具列上方。
+          const toolbarSpace = parseFloat(window.getComputedStyle(page).getPropertyValue('--production-editor-toolbar-space')) || 0
+          const footerLimit = visibleTop + visibleHeight - toolbarSpace
+          const distance = footer.getBoundingClientRect().bottom - footerLimit
+          if (distance > 2) window.scrollBy(0, Math.ceil(distance))
+          return
+        }
         const headerBottom = header?.getBoundingClientRect().bottom ?? 0
-        // 數量和備註以導覽列和可視區上緣為基準，鍵盤高度變動時維持固定間距。
-        const isNotes = focusedField.matches('textarea')
-        const usesFixedTopGap = isNotes || focusedField.matches('.production-report-quantity')
-        const targetTop = usesFixedTopGap
-          ? Math.max(visibleTop, headerBottom) + (isNotes ? 8 : 16)
+        const targetTop = focusedField.matches('.production-report-quantity')
+          ? Math.max(visibleTop, headerBottom) + 16
           : Math.max(visibleTop + visibleHeight * 0.25, headerBottom + 12)
         const distance = focusedField.getBoundingClientRect().top - targetTop
-        if (Math.abs(distance) > (isNotes ? 2 : 8)) window.scrollBy(0, distance)
+        if (Math.abs(distance) > 8) window.scrollBy(0, distance)
       }, delay)
     }
 
@@ -3017,6 +3023,10 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
       }
       if (focusedField && performance.now() < waitForKeyboardUntil) scheduleFieldScroll(120)
     }
+    const followNotesViewport = () => {
+      // iOS 有時先縮小可視區，再平移畫面；只在備註鍵盤展開期間補算位置。
+      if (focusedField?.matches('textarea') && performance.now() < waitForKeyboardUntil) scheduleFieldScroll(120)
+    }
     updateViewport()
     page.addEventListener('focusin', activateField)
     page.addEventListener('click', activateField)
@@ -3024,6 +3034,7 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
     page.addEventListener('touchmove', cancelFieldScroll, { passive: true })
     page.addEventListener('wheel', cancelFieldScroll, { passive: true })
     viewport?.addEventListener('resize', updateViewport)
+    viewport?.addEventListener('scroll', followNotesViewport)
     window.addEventListener('resize', updateViewport)
     return () => {
       cancelFieldScroll()
@@ -3033,6 +3044,7 @@ function ProductionEditorPage({ title, children }: { title: string; children: Re
       page.removeEventListener('touchmove', cancelFieldScroll)
       page.removeEventListener('wheel', cancelFieldScroll)
       viewport?.removeEventListener('resize', updateViewport)
+      viewport?.removeEventListener('scroll', followNotesViewport)
       window.removeEventListener('resize', updateViewport)
       window.requestAnimationFrame(() => {
         if (page.isConnected || !sourcePage?.getClientRects().length) return
