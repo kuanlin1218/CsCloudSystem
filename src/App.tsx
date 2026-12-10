@@ -2549,7 +2549,7 @@ function ToolChangesPage({ machines, inventoryProducts, confirmDelete }: {
           {positionDraft ? <form onSubmit={(event) => void savePosition(event)} onKeyDown={preventInputEnterSubmit}>
             <div className="tool-change-fields tool-position-columns">
               <div className="tool-position-basic-fields">
-                <Field label="刀號"><input required disabled={busy} readOnly={positionDraft.editing} value={positionDraft.tool_number} onChange={(event) => setPositionDraft({ ...positionDraft, tool_number: event.target.value })} placeholder="T03" /></Field>
+                <Field label="刀號"><input required disabled={busy} readOnly={positionDraft.editing} value={positionDraft.tool_number} onChange={(event) => setPositionDraft({ ...positionDraft, tool_number: event.target.value })} placeholder="T1" /></Field>
                 <Field label="預設壽命"><input type="number" inputMode="numeric" min="1" max="2147483647" step="1" disabled={busy} value={positionDraft.life} onChange={(event) => setPositionDraft({ ...positionDraft, life: event.target.value })} placeholder="可留空" /></Field>
               </div>
               <div className="tool-position-spec-fields">
