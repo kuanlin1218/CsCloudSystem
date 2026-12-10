@@ -1319,6 +1319,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           const codeLines = codeParts ? codeParts.slice(1) : productCode ? [productCode] : []
           const order = productCode ? ordersByCode.get(productionOrderKey(productCode)) : undefined
           const orderCompleted = Boolean(order?.completed_on)
+          const hasOpenDispatch = Boolean(assignment && order && !orderCompleted)
           const stage = assignment?.stage ?? productionStageOf(recent?.process_stage)
           const count = productCode ? totals.get(machineProductionKey(machine.value, productCode, stage)) ?? 0 : null
           const stageCount = productCode ? stageTotals.get(productStageKey(productCode, stage)) ?? 0 : null
@@ -1327,11 +1328,19 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
             ? Math.max(0, Math.min(100, stageCount / orderQuantity * 100))
             : null
           return <article className="production-machine-tile" key={machine.id} data-order-completed={orderCompleted || undefined}>
-            <MachineTile className="production-machine-report" data-unassigned={!productCode || undefined} type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
+            <MachineTile className="production-machine-report" data-unassigned={!productCode || undefined}
+              data-open-dispatch={hasOpenDispatch || undefined} aria-description={hasOpenDispatch ? '已派工' : undefined}
+              type={readOnly ? undefined : 'button'} onClick={readOnly ? undefined : () => {
               setWorkDate(defaultMachineWorkDate(listedRecords, machineCode))
               if (!productCode) { setSetup({ machine, mode: 'assign' }); return }
               setReport({ machine, order, stage })
             }}>
+              {hasOpenDispatch && (
+                <svg className="production-machine-dispatch-border" aria-hidden="true" focusable="false">
+                  <rect className="production-machine-dispatch-outline" x="1" y="1" rx="11" />
+                  <rect className="production-machine-dispatch-light" x="1" y="1" rx="11" pathLength="100" />
+                </svg>
+              )}
               <span className="production-machine-tile-heading">
                 <span className="production-machine-tile-photo">
                   <span className="production-machine-tile-visual">

@@ -3150,6 +3150,54 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   background-color: #254353; /* 點按或聚焦圖塊時的深藍灰底色 */
 }
 
+/* 手機與電腦共用｜加工管理系統 → 加工總覽 → 已派工且未完工的機台圖塊邊框 */
+.production-machine-report[data-open-dispatch] {
+  position: relative; /* 以整張機台圖塊定位發光邊框 */
+}
+
+.production-machine-dispatch-border {
+  position: absolute;
+  inset: -3px -1px -1px; /* 貼齊圖塊 3px 上緣和其餘 1px 外框 */
+  width: calc(100% + 2px); /* 補回左右兩側的圖塊邊框 */
+  height: calc(100% + 4px); /* 補回上下兩側的圖塊邊框 */
+  border-radius: inherit; /* 貼齊圖塊四角 */
+  overflow: visible; /* 讓較粗的光帶與外側光暈完整顯示 */
+  z-index: 1; /* 綠色光帶顯示在圖塊的原有外框上方 */
+  fill: none; /* 圓角矩形只繪製外框 */
+  pointer-events: none; /* 維持圖塊原本的點按操作 */
+}
+
+.production-machine-dispatch-border > rect {
+  width: calc(100% - 2px); /* 描邊中心與左右外緣各留 1px */
+  height: calc(100% - 2px); /* 描邊中心與上下外緣各留 1px */
+}
+
+.production-machine-dispatch-outline {
+  stroke: #8ee6ab99; /* 持續顯示的淡綠框 */
+}
+
+.production-machine-dispatch-light {
+  display: none; /* 開啟減少動態效果時只顯示淡綠框 */
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .production-machine-dispatch-light {
+    --machine-dispatch-light-length: 40px; /* SVG 外框周長以 100 為基準，20px 在這裡對應 20% */
+    display: block;
+    stroke: #b5ffc6; /* 較亮的綠色光帶中心，和淡綠底框拉開亮度差 */
+    stroke-width: 3.5px; /* 加粗移動中的光帶 */
+    stroke-linecap: round; /* 光帶兩端以圓弧收尾 */
+    stroke-dasharray: var(--machine-dispatch-light-length) calc(100px - var(--machine-dispatch-light-length)); /* 亮段與間隔合計一圈，避免重播時跳動 */
+    filter: drop-shadow(0 0 15px #26ff00); /* 加強亮綠光帶周圍的光暈 */
+    animation: production-machine-dispatch-travel 3s linear infinite; /* 沿圓角外框順時針移動，每五秒一圈 */
+  }
+}
+
+@keyframes production-machine-dispatch-travel {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -100; } /* 移動完整周長，接回光帶起點 */
+}
+
 .production-machine-tile-heading {
   display: grid; /* 左欄放車床，右欄放加工資訊或派工狀態 */
   align-self: start; /* 同一排的圖塊都從車床框上緣開始 */
