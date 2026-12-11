@@ -3410,9 +3410,11 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   const changeCapacityScope = (scope: ForecastCapacityScope) => {
     if (scope === 'range') {
       const end = todayInTaipei()
-      const start = parseLocalDate(end)
-      start.setDate(start.getDate() - 5)
-      setHistoryFrom(localDateValue(start))
+      // 從今天以前可採樣的加工日往回數，同一天的多筆登記只算一天。
+      const workDates = [...new Set(forecastWorkRecords(historyRecords, '', end)
+        .map((record) => record.work_date)
+        .filter((date) => date < end))].sort().reverse()
+      setHistoryFrom(workDates[Math.min(5, workDates.length) - 1] ?? end)
       setHistoryTo(end)
     }
     setCapacityScope(scope)
