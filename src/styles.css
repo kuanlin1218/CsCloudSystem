@@ -4302,121 +4302,299 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 } /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 日期、產品編號、機台、數量或備註的欄位標題 → 結束此區設定 */
 
 /* 加工管理系統｜選擇產品編號後顯示的整個完工預估內容區 */
-.order-forecast { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 選取此元件 */
-  margin-top: 20px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 上外距 */
-  padding: 17px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 內距 */
-  border: 1px solid #344148; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 邊框 */
-  border-radius: 8px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 邊角圓弧 */
-  background: #0d1316; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選擇產品編號後顯示的整個完工預估內容區 → 結束此區設定 */
-
-/* 手機與電腦共用｜訂單完工預估 → 訂單總數量、已完成量、剩餘量及交期 */
-.forecast-order-details {
-  display: grid; /* 四項訂單資料並排呈現 */
-  grid-template-columns: repeat(4, minmax(0, 1fr)); /* 四項資料均分摘要寬度 */
-  gap: 12px; /* 訂單資料之間的間距 */
-  min-width: 0; /* 摘要可隨窄視窗縮小 */
-  margin: 0; /* 清除定義清單的預設留白 */
-  padding: 12px 14px; /* 訂單資料摘要內距 */
-  border: 1px solid #344148; /* 摘要區塊外框 */
-  border-radius: 8px; /* 摘要區塊圓角 */
-  background: #0d1316; /* 上方訂單資料摘要底色 */
+/* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 選單、訂單摘要、預估條件與結果 */
+.forecast-workspace,
+.order-forecast {
+  display: grid;
+  gap: 12px;
 }
 
-.forecast-order-details dt {
-  color: #93a3ab; /* 訂單總數量及交期的標題色 */
-  font-size: 14px; /* 摘要欄名的字級 */
+:is(.forecast-order-controls, .forecast-order-details, .forecast-conditions, .forecast-results, .forecast-reference-orders) {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid #344148;
+  border-radius: 10px;
+  background: #10171b;
+}
+
+.forecast-order-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.forecast-order-controls > :only-child {
+  grid-column: 1 / -1;
+}
+
+.forecast-order-details {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.forecast-order-details dt,
+.forecast-grid span {
+  color: #aab8c4;
+  font-size: 13px;
 }
 
 .forecast-order-details dd {
-  margin: 3px 0 0; /* 數值在欄名下方靠左對齊 */
-  color: #e9eef1; /* 已設定數量與交期的文字色 */
-  font-size: 18px; /* 數值與日期的字級 */
-  font-weight: 700; /* 顯示訂單數值與日期時使用粗體 */
-  overflow-wrap: anywhere; /* 窄視窗或放大文字時避免數值超出容器 */
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
-/* 手機與電腦共用｜訂單完工預估 →「預估條件」與「預估結果」段落標題 */
-.forecast-conditions,
-.forecast-results {
-  margin-top: 18px; /* 與前一段預估資訊的間距 */
+.forecast-order-remaining dd {
+  color: #8de0ce;
 }
 
 .forecast-section-title {
-  margin: 0 0 8px; /* 標題與下方設定或結果的間距 */
-  color: #dce6ea; /* 預估條件與結果標題文字色 */
-  font-size: 16px; /* 頁內段落標題字級 */
+  margin: 0 0 12px;
+  font-size: 16px;
+  color: #e4ecef;
+}
+
+/* 手機與電腦共用｜訂單完工預估 → 歷史產能依據、起訖日、加班條件與機台數 */
+.forecast-capacity-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.forecast-capacity-controls > :first-child {
+  grid-column: 1 / -1;
+}
+
+.forecast-history-range {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr));
+  gap: 10px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid #303d45;
+}
+
+.forecast-setting {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  color: #aab8c4;
+}
+
+.forecast-setting > span:first-child {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.forecast-setting :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid #43525b;
+  border-radius: 6px;
+  background-color: #090e11;
+  color: #e9eef1;
+  font-size: 16px;
+}
+
+.forecast-setting select {
+  padding-inline-end: 28px;
+}
+
+.forecast-setting :is(input, select):focus-visible {
+  outline: 2px solid #8de0ce;
+  outline-offset: -2px;
+}
+
+/* 電腦版｜訂單完工預估 → 歷史日期直接使用原生日期欄 */
+.forecast-date-control {
+  display: contents;
+}
+
+.forecast-date-value,
+.forecast-date-icon {
+  display: none;
+}
+
+/* 手機與電腦共用｜訂單完工預估 → 完工日期、達交評估、日產量與加工日 */
+.forecast-result-primary {
+  overflow: hidden;
+  border: 1px solid #3b5b69;
+  border-radius: 8px;
+  background: #14242d;
+}
+
+.forecast-result-date {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  color: #b6d0de;
+  font-size: 13px;
+}
+
+.forecast-result-date > strong {
+  color: #c8ebff;
+  font: 800 clamp(24px, 3.2vw, 36px) / 1.12 var(--font-family-monospace);
+  overflow-wrap: anywhere;
+}
+
+.forecast-deadline-assessment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-top: 1px solid #3b5b69;
+  font-size: 14px;
+  color: #c4d3db;
+}
+
+.forecast-deadline-assessment > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.forecast-deadline-assessment > div {
+  display: grid;
+  gap: 3px;
+}
+
+.forecast-deadline-assessment span {
+  color: #b2c1cb;
+  font-size: 12px;
+}
+
+.forecast-deadline-assessment.can-meet { color: #8de0ce; }
+.forecast-deadline-assessment.will-be-late { color: #ffad9a; }
+
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-block: 11px;
+}
+
+.forecast-grid > div {
+  display: grid;
+  gap: 3px;
+}
+
+.forecast-grid strong {
+  color: #e4ecef;
+  font: 800 18px var(--font-family-monospace);
+  overflow-wrap: anywhere;
+}
+
+.forecast-placeholder {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #2b2418;
+  color: #f0ce89;
+  font-size: 14px;
+}
+
+.forecast-history-basis + .forecast-placeholder {
+  margin-top: 10px;
+}
+
+/* 手機與電腦共用｜訂單完工預估 → 計算依據與同產品歷史訂單的展開入口 */
+:where(.forecast-reference-link, .forecast-history-basis > summary, .forecast-reference-orders > summary) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
 }
 
 .forecast-reference-link {
-  margin-top: 8px; /* 與預估條件欄位分開 */
-  padding: 5px 0; /* 歷史訂單捷徑的點按留白 */
-  border: 0; /* 以文字標示跳到同頁歷史訂單 */
-  background: transparent; /* 沿用預估條件區塊底色 */
-  color: #86d8c7; /* 同頁歷史訂單入口的文字色 */
-  text-decoration: underline; /* 辨識同頁跳轉操作 */
-  cursor: pointer; /* 指標顯示可點按 */
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px 10px;
+  border: 1px solid #3c5759;
+  border-radius: 6px;
+  background: #162528;
+  color: #a6e6d7;
+  text-align: start;
 }
 
-/* 加工管理系統｜「產能樣本」、加工日與總產量摘要列 */
-.forecast-history-basis { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 選取此元件 */
-  display: flex; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 顯示與排版方式 */
-  flex-wrap: wrap; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 彈性項目的換列方式 */
-  align-items: center; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 各子項目的交叉軸對齊 */
-  gap: 7px 14px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 項目間距 */
-  margin-top: 13px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 上外距 */
-  padding: 12px 14px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 內距 */
-  border: 1px solid #2f3a40; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 邊框 */
-  border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 邊角圓弧 */
-  background: #101619; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 背景 */
-  color: #94a4ac; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 文字或圖示前景色 */
-  font-size: 13px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 字級 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要列 → 結束此區設定 */
-
-/* 加工管理系統｜「歷史判斷」綠色標題 */
-.forecast-history-basis > span { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」綠色標題 → 選取此元件 */
-  color: #3dccb3; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」綠色標題 → 文字或圖示前景色 */
-  font-weight: 850; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」綠色標題 → 字重 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「歷史判斷」綠色標題 → 結束此區設定 */
-
-/* 加工管理系統｜加工日、平均機台數與每台每日工時數值 */
-.forecast-history-basis > strong { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 加工日、平均機台數與每台每日工時數值 → 選取此元件 */
-  color: #dce6ea; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 加工日、平均機台數與每台每日工時數值 → 文字或圖示前景色 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 加工日、平均機台數與每台每日工時數值 → 結束此區設定 */
-
-/* 加工管理系統｜星期六、星期日加工天數與自動排程說明 */
-.forecast-history-basis > small { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 星期六、星期日加工天數與自動排程說明 → 選取此元件 */
-  width: 100%; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 星期六、星期日加工天數與自動排程說明 → 寬度 */
-  color: #7f9098; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 星期六、星期日加工天數與自動排程說明 → 文字或圖示前景色 */
-  line-height: 1.5; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 星期六、星期日加工天數與自動排程說明 → 行高 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 星期六、星期日加工天數與自動排程說明 → 結束此區設定 */
-
-/* 手機與電腦共用｜訂單完工預估 → 歷史產能依據、加班條件、預計使用機台數 */
-.forecast-capacity-controls {
-  display: grid; /* 三項預估條件並排 */
-  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 三項預估條件均分欄寬 */
-  gap: 10px; /* 預估設定欄位間距 */
+.forecast-reference-link:hover {
+  border-color: #8de0ce;
 }
 
-/* 加工管理系統｜訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 */
-.forecast-reference-orders { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 →「同產品歷史訂單」勾選區 */
-  min-inline-size: 0; /* 手機上長訂單編號可在區塊內換行 */
-  margin: 18px 0 0; /* 與上方預估結果的距離 */
-  scroll-margin-block-start: 12px; /* 透過上方按鈕跳轉時保留標題上緣 */
-  padding: 6px 12px 8px; /* 「同產品歷史訂單」區塊內距 */
-  border: 1px solid #39464d; /* 歷史訂單勾選區邊框 */
-  border-radius: 6px; /* 歷史訂單勾選區圓角 */
+.forecast-reference-link small,
+.forecast-reference-orders > summary small {
+  margin-inline-start: auto;
+  white-space: nowrap;
 }
 
-.forecast-reference-orders > legend { /* 訂單完工預估 →「同產品歷史訂單」標題 */
-  padding-inline: 4px; /* 標題兩側與邊框的距離 */
-  color: #dce6ea; /* 標題文字顏色 */
-  font-weight: 700; /* 標題字重 */
+.forecast-reference-link svg,
+.forecast-history-basis > summary svg,
+.forecast-reference-orders > summary svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
-.forecast-reference-orders > small { /* 訂單完工預估 → 歷史訂單勾選說明 */
-  display: block; /* 說明獨占一行 */
-  color: #93a3ab; /* 說明文字顏色 */
+.forecast-history-basis {
+  border-top: 1px solid #303d45;
+}
+
+.forecast-history-basis > summary,
+.forecast-reference-orders > summary {
+  justify-content: space-between;
+  list-style: none;
+  color: #dbe6eb;
+  font-weight: 700;
+}
+
+.forecast-history-basis > summary::-webkit-details-marker,
+.forecast-reference-orders > summary::-webkit-details-marker {
+  display: none;
+}
+
+.forecast-history-basis[open] > summary svg,
+.forecast-reference-orders[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.forecast-history-basis dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.forecast-history-basis dl > div {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: 6px;
+}
+
+.forecast-history-basis dt,
+.forecast-reference-content > small {
+  color: #aab8c4;
+}
+
+.forecast-history-basis dd {
+  margin: 0;
+}
+
+.forecast-reference-orders {
+  grid-column: 1 / -1;
+  padding-block: 0;
+  scroll-margin-block-start: 72px;
+}
+
+.forecast-reference-content {
+  padding: 10px 0 14px;
+  border-top: 1px solid #303d45;
 }
 
 /* 手機與電腦共用｜訂單完工預估 → 同產品歷史訂單 →「匯入 Excel」 */
@@ -4532,190 +4710,13 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   color: #aab8c4; /* 歷史樣本天數與機台數的文字色 */
 }
 
-.forecast-history-range { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 選取此元件 */
-  display: grid; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 顯示與排版方式 */
-  grid-column: 1 / -1; /* 開始與結束日期共用預估條件區的完整寬度 */
-  grid-row: 2; /* 日期欄顯示於歷史產能依據的下一列 */
-  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 網格欄的數量及寬度 */
-  gap: 10px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 項目間距 */
-  padding: 12px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 內距 */
-  border: 1px solid rgba(255,194,58,.28); /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 邊框 */
-  border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 邊角圓弧 */
-  background: rgba(255,194,58,.045); /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」開始與結束日期排列區 → 結束此區設定 */
-
-/* 加工管理系統｜單一估算設定欄位的標題與輸入元件 */
-.forecast-setting { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單一估算設定欄位的標題與輸入元件 → 選取此元件 */
-  min-width: 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單一估算設定欄位的標題與輸入元件 → 最小寬度 */
-  display: grid; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單一估算設定欄位的標題與輸入元件 → 顯示與排版方式 */
-  gap: 7px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單一估算設定欄位的標題與輸入元件 → 項目間距 */
-  color: #93a3ab; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單一估算設定欄位的標題與輸入元件 → 文字或圖示前景色 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單一估算設定欄位的標題與輸入元件 → 結束此區設定 */
-
-/* 加工管理系統｜歷史日期、產能依據與預計使用機台數的欄位標題 */
-.forecast-setting > span { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題 → 選取此元件 */
-  font-size: 14px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題 → 字級 */
-  font-weight: 750; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題 → 字重 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題 → 結束此區設定 */
-
-/* 加工管理系統｜歷史日期與預計使用機台數輸入框 */
-.forecast-setting input { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 選取此元件 */
-  width: 100%; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 寬度 */
-  min-width: 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 最小寬度 */
-  height: 46px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 高度 */
-  padding: 0 12px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 內距 */
-  border: 1px solid #39464d; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 邊框 */
-  border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 邊角圓弧 */
-  background-color: #090e11; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 底色 */
-  color: #e9eef1; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 文字或圖示前景色 */
-  font-size: 16px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 字級 */
-  outline: 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 外側輪廓線 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史日期與預計使用機台數輸入框 → 結束此區設定 */
-
-/* 加工管理系統｜「計算方式」下拉選單 */
-.forecast-date-control { /* 電腦版｜訂單完工預估 → 歷史開始日期與歷史結束日期 */
-  display: contents; /* 日期輸入框直接沿用表單網格 */
+/* 電腦版｜訂單完工預估 → 左欄調整條件，右欄檢視即時結果 */
+@media (min-width: 621px) {
+  .order-forecast {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    align-items: start;
+  }
 }
-
-.forecast-date-value { /* 電腦版｜訂單完工預估 → 由原生欄位顯示日期 */
-  display: none; /* 手機專用的日期文字不占電腦版空間 */
-}
-
-.forecast-setting select { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 選取此元件 */
-  width: 100%; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 寬度 */
-  min-width: 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 最小寬度 */
-  height: 46px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 高度 */
-  padding: 0 12px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 內距 */
-  border: 1px solid #39464d; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 邊框 */
-  border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 邊角圓弧 */
-  background-color: #090e11; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 底色 */
-  color: #e9eef1; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 文字或圖示前景色 */
-  font-size: 15px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 字級 */
-  outline: 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 外側輪廓線 */
-  padding-right: 34px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 右內距 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單 → 結束此區設定 */
-
-/* 加工管理系統｜估算設定輸入框被點擊時的外框 */
-.forecast-setting input:focus { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 估算設定輸入框被點擊時的外框（輸入聚焦） → 選取此元件 */
-  border-color: #ffc23a; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 估算設定輸入框被點擊時的外框（輸入聚焦） → 邊框顏色 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 估算設定輸入框被點擊時的外框（輸入聚焦） → 結束此區設定 */
-
-/* 加工管理系統｜「計算方式」下拉選單被點擊時的外框 */
-.forecast-setting select:focus { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單被點擊時的外框（輸入聚焦） → 選取此元件 */
-  border-color: #ffc23a; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單被點擊時的外框（輸入聚焦） → 邊框顏色 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單被點擊時的外框（輸入聚焦） → 結束此區設定 */
-
-/* 加工管理系統｜尚未輸入訂單數量時的操作提示 */
-.forecast-placeholder { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 選取此元件 */
-  margin: 15px 0 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 外距 */
-  padding: 14px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 內距 */
-  border: 1px dashed #303a40; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 邊框 */
-  border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 邊角圓弧 */
-  color: #76858e; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 文字或圖示前景色 */
-  text-align: center; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 文字對齊 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 尚未輸入訂單數量時的操作提示 → 結束此區設定 */
-
-/* 加工管理系統｜歷史資料不足、機台數或每日工時錯誤的黃色提示 */
-.forecast-placeholder.warning { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史資料不足、機台數或每日工時錯誤的黃色提示 → 選取此元件 */
-  color: #d5b45f; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史資料不足、機台數或每日工時錯誤的黃色提示 → 文字或圖示前景色 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 歷史資料不足、機台數或每日工時錯誤的黃色提示 → 結束此區設定 */
-
-/* 手機與電腦共用｜訂單完工預估 → 預估結果前列的「預計完工日期」與達交評估 */
-.forecast-result-primary {
-  display: grid; /* 完工日期與達交狀態並排呈現 */
-  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 主要結果平分橫向空間 */
-  gap: 8px; /* 完工日期和達交卡之間的間距 */
-}
-
-.forecast-result-date {
-  display: grid; /* 預計完工日期由上而下顯示欄名、日期及排程 */
-  align-content: center; /* 與旁邊的達交卡高度對齊 */
-  gap: 4px; /* 完工日期卡的行距 */
-  padding: 14px 16px; /* 預計完工日期卡內距 */
-  border: 1px solid #5e83c7; /* 預計完工日期卡的藍色邊框 */
-  border-radius: 8px; /* 預計完工日期卡的圓角 */
-  background: #172849; /* 預計完工日期卡的深藍底色 */
-  color: #c8daf4; /* 完工日期欄名及排程說明使用淺藍色 */
-}
-
-.forecast-result-date > strong {
-  color: #a9caff; /* 預計完工日期數字的淺藍重點色 */
-  font-size: 24px; /* 完工日期大字顯示 */
-}
-
-/* 加工管理系統｜預估日產量及所需加工日結果卡 */
-.forecast-grid { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的排列區 → 選取此元件 */
-  display: grid; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的排列區 → 顯示與排版方式 */
-  grid-template-columns: repeat(2, minmax(0, 1fr)); /* 兩張結果卡均分畫面寬度 */
-  gap: 8px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的排列區 → 項目間距 */
-  margin-top: 8px; /* 與完工日期及達交卡的間距 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的排列區 → 結束此區設定 */
-
-/* 加工管理系統｜訂單交期是否能完成的評估區 */
-.forecast-deadline-assessment { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 選取此元件 */
-  display: flex; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 顯示與排版方式 */
-  align-items: center; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 各子項目的交叉軸對齊 */
-  gap: 12px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 項目間距 */
-  padding: 14px 16px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 內距 */
-  border: 1px solid #344148; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 邊框 */
-  border-radius: 8px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 邊角圓弧 */
-  background: #101619; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 背景 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 訂單交期是否能完成的評估區 → 結束此區設定 */
-
-/* 加工管理系統｜交期評估圖示 */
-.forecast-deadline-assessment > svg { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估圖示 → 選取此元件 */
-  width: 24px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估圖示 → 寬度 */
-  height: 24px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估圖示 → 高度 */
-  flex: 0 0 auto; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估圖示 → 彈性項目的伸縮比例與基準尺寸 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估圖示 → 結束此區設定 */
-
-/* 加工管理系統｜交期評估標題與數量說明 */
-.forecast-deadline-assessment > div { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估標題與數量說明 → 選取此元件 */
-  display: grid; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估標題與數量說明 → 顯示與排版方式 */
-  gap: 4px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估標題與數量說明 → 項目間距 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 交期評估標題與數量說明 → 結束此區設定 */
-
-.forecast-deadline-assessment strong { color: #e9eef1; font-size: 15px; } /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 達交評估的結果文字 → 文字或圖示前景色、字級 */
-.forecast-deadline-assessment span { color: #8fa0a8; font-size: 13px; line-height: 1.5; } /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 達交評估的補充說明 → 文字或圖示前景色、字級、行高 */
-.forecast-deadline-assessment.can-meet { border-color: rgba(61,204,179,.48); background: rgba(61,204,179,.08); color: #3dccb3; } /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 可達交時的結果卡 → 邊框顏色、背景、文字或圖示前景色 */
-.forecast-deadline-assessment.will-be-late { border-color: rgba(255,121,92,.48); background: rgba(255,121,92,.08); color: #ff795c; } /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預計逾期時的結果卡 → 邊框顏色、背景、文字或圖示前景色 */
-
-/* 加工管理系統｜單張預估結果卡 */
-.forecast-grid > div { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 選取此元件 */
-  min-height: 82px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 最小高度 */
-  display: grid; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 顯示與排版方式 */
-  place-content: center; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 整組內容在兩軸的分布 */
-  justify-items: center; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 網格內各項目的行內方向對齊 */
-  padding: 10px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 內距 */
-  border: 1px solid #2e393f; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 邊框 */
-  border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 邊角圓弧 */
-  background: #12191c; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 背景 */
-  text-align: center; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 文字對齊 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 單張預估結果卡 → 結束此區設定 */
-
-/* 加工管理系統｜預估結果卡的欄位標題 */
-.forecast-grid span { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題 → 選取此元件 */
-  color: #84949c; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題 → 文字或圖示前景色 */
-  font-size: 12px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題 → 字級 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題 → 結束此區設定 */
-
-/* 加工管理系統｜預估結果卡的主要數值 */
-.forecast-grid strong { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值 → 選取此元件 */
-  margin-top: 7px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值 → 上外距 */
-  color: #e4ecef; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值 → 文字或圖示前景色 */
-  font: 800 20px var(--font-family-monospace); /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值 → 字級、字重、行高與字型的合併設定 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值 → 結束此區設定 */
-
-/* 加工管理系統｜結果卡內的「加工日產能」或「實際加工天數」補充文字 */
-.forecast-grid small { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡內的「加工日產能」或「實際加工天數」補充文字 → 選取此元件 */
-  color: #82919a; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡內的「加工日產能」或「實際加工天數」補充文字 → 文字或圖示前景色 */
-  font-size: 11px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡內的「加工日產能」或「實際加工天數」補充文字 → 字級 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡內的「加工日產能」或「實際加工天數」補充文字 → 結束此區設定 */
-
-/* 加工管理系統｜結果卡主要數值下方的補充文字間距 */
-.forecast-grid > div > small { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡主要數值下方的補充文字間距 → 選取此元件 */
-  margin-top: 4px; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡主要數值下方的補充文字間距 → 上外距 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 結果卡主要數值下方的補充文字間距 → 結束此區設定 */
 
 /* 加工管理系統｜計算後的實際工時結果 */
 .time-result { /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果 → 選取此元件 */
@@ -6733,11 +6734,6 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   margin-inline: auto; /* 手機與電腦共用｜加工管理系統 → 主要內容卡片 → 行內方向外距（一般為左右） */
 } /* 手機與電腦共用｜加工管理系統 → 主要內容卡片 → 結束此區設定 */
 
-/* 加工管理系統｜完工預估內容區在獨立功能頁中的下方間距 */
-.production-forecast-panel { /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 完工預估內容區在獨立功能頁中的下方間距 → 選取此元件 */
-  margin-bottom: 0; /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 完工預估內容區在獨立功能頁中的下方間距 → 下外距 */
-} /* 手機與電腦共用｜加工管理系統 → 訂單完工預估 → 完工預估內容區在獨立功能頁中的下方間距 → 結束此區設定 */
-
 /* 加工管理系統｜尚未選擇產品編號的提示 */
 .production-tool-placeholder { /* 手機與電腦共用｜加工管理系統 → 尚未選擇產品編號的提示 → 選取此元件 */
   min-height: 210px; /* 手機與電腦共用｜加工管理系統 → 尚未選擇產品編號的提示 → 最小高度 */
@@ -7186,22 +7182,15 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     } /* 手機版｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 結束此區設定 */
 
   /* 手機版｜加工管理系統｜歷史日期、產能依據與預計使用機台數的欄位標題字體 */
-  .forecast-setting > span { /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題字體 → 選取此元件 */
-      font-size: 16px; /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題字體 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史日期、產能依據與預計使用機台數的欄位標題字體 → 結束此區設定 */
-
-  .forecast-setting input[type="number"] { /* 手機版｜加工管理系統 → 訂單完工預估 → 預計使用機台數輸入框 */
-    font-size: 16px; /* 預計使用機台數的輸入字級 */
-  }
-
   /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史開始日期與歷史結束日期 */
   .forecast-date-control {
     position: relative; /* 讓可點按的日期輸入框以自己的外框為定位範圍 */
     display: grid; /* 用網格讓日期文字置中 */
-    grid-template-columns: minmax(0, 1fr); /* 可隨歷史日期與交期欄寬縮小 */
-    place-items: center; /* 日期文字水平與垂直置中 */
+    grid-template-columns: minmax(0, 1fr) auto; /* 日期文字與圖示分欄，讓原生點按區蓋住整個外框 */
+    align-items: center;
+    gap: 6px;
     min-width: 0; /* 窄螢幕可縮到欄位內 */
-    min-height: 46px; /* 保留容易點按的日期框高度 */
+    min-height: 44px; /* 保留容易點按的日期框高度 */
     padding-inline: 10px; /* 日期框左右留白 */
     overflow: hidden; /* 原生日期控制項的內部寬度不會溢出外框 */
     border: 1px solid #39464d; /* 日期框原有邊框色 */
@@ -7210,16 +7199,24 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   }
 
   .forecast-date-control:focus-within { /* 手機版｜訂單完工預估 → 日期欄取得焦點 */
-    border-color: #ffc23a; /* 沿用日期欄原有焦點色 */
+    outline: 2px solid #8de0ce;
+    outline-offset: -2px;
   }
 
   .forecast-date-value { /* 手機版｜訂單完工預估 → 日期框內的顯示文字 */
     display: block; /* 由網站字型顯示已選日期 */
     color: #e9eef1; /* 日期文字沿用原有字色 */
-    font-size: 18px; /* 瀏覽器與主畫面網頁 App 使用相同字級 */
+    font-size: 16px; /* 瀏覽器與主畫面網頁 App 使用相同字級 */
     font-weight: 400; /* 日期文字使用一般字重 */
     line-height: 1.25; /* 讓日期文字置中時保有正常行高 */
-    text-align: center; /* 文字換行時也保持置中 */
+    overflow-wrap: anywhere; /* 窄版或放大文字時仍留在框內 */
+  }
+
+  .forecast-date-icon { /* 手機版｜訂單完工預估 → 日期框右側的行事曆圖示 */
+    display: block;
+    width: 16px;
+    height: 16px;
+    color: #aab8c4;
   }
 
   .forecast-date-control > input[type="date"] { /* 手機版｜訂單完工預估 → 點按時開啟原生日期選擇器 */
@@ -7242,36 +7239,6 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     margin: 0; /* 點按區貼齊日期框 */
     padding: 0; /* 點按區沿用日期框的完整尺寸 */
   }
-
-  /* 加工管理系統｜「計算方式」下拉選單字體 */
-  .forecast-setting select { /* 手機版｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單字體 → 選取此元件 */
-      font-size: 16px; /* 手機版｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單字體 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 「計算方式」下拉選單字體 → 結束此區設定 */
-
-  /* 加工管理系統｜「歷史判斷」、加工日、平均機台數與每日工時摘要字體 */
-  .forecast-history-basis { /* 手機版｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要字體 → 選取此元件 */
-      font-size: 13px; /* 手機版｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要字體 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 「歷史判斷」、加工日、平均機台數與每日工時摘要字體 → 結束此區設定 */
-
-  /* 加工管理系統｜未輸入訂單數量或資料不足提示文字 */
-  .forecast-placeholder { /* 手機版｜加工管理系統 → 訂單完工預估 → 未輸入訂單數量或資料不足提示文字 → 選取此元件 */
-      font-size: 16px; /* 手機版｜加工管理系統 → 訂單完工預估 → 未輸入訂單數量或資料不足提示文字 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 未輸入訂單數量或資料不足提示文字 → 結束此區設定 */
-
-  /* 手機版｜加工管理系統｜預估結果卡的欄位標題字體 */
-  .forecast-grid span { /* 手機版｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題字體 → 選取此元件 */
-      font-size: 12px; /* 手機版｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題字體 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 預估結果卡的欄位標題字體 → 結束此區設定 */
-
-  /* 手機版｜加工管理系統｜預估結果卡的主要數值字體 */
-  .forecast-grid strong { /* 手機版｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值字體 → 選取此元件 */
-      font-size: 18px; /* 手機版｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值字體 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 預估結果卡的主要數值字體 → 結束此區設定 */
-
-  /* 加工管理系統｜結果卡內「加工日產能」或「實際加工天數」補充文字字體 */
-  .forecast-grid small { /* 手機版｜加工管理系統 → 訂單完工預估 → 結果卡內「加工日產能」或「實際加工天數」補充文字字體 → 選取此元件 */
-      font-size: 11px; /* 手機版｜加工管理系統 → 訂單完工預估 → 結果卡內「加工日產能」或「實際加工天數」補充文字字體 → 字級 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 結果卡內「加工日產能」或「實際加工天數」補充文字字體 → 結束此區設定 */
 
   /* 加工管理系統｜基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 */
   .option-help { /* 手機版｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 選取此元件 */
@@ -7352,9 +7319,14 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 
   /* 手機版｜加工管理系統｜歷史產能選單與機台數設定改為單欄 */
-  .forecast-capacity-controls { /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史產能選單與機台數設定改為單欄 */
-      grid-template-columns: minmax(0, 1fr); /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史產能選單與機台數 → 單欄隨容器寬度縮小 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史產能選單與機台數設定改為單欄 → 結束此區設定 */
+  /* 手機版｜訂單完工預估 → 產品訂單、加工類型、四項訂單摘要 */
+  .forecast-order-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .forecast-order-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
   /* 手機版｜訂單完工預估 → 同產品歷史訂單 → 隱藏 Excel 管理操作與無訂單時的空區塊 */
   .forecast-reference-import,
@@ -7363,23 +7335,10 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     display: none; /* 手機只顯示現有的歷史訂單及勾選操作 */
   }
 
-  .forecast-order-details { /* 手機版｜訂單完工預估 → 上方四項訂單資料摘要 */
-    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 摘要每列兩項，保留數量與日期的寬度 */
-  }
-
-  .forecast-result-primary { /* 手機版｜訂單完工預估 → 完工日期與達交狀態 */
-    grid-template-columns: minmax(0, 1fr); /* 日期與達交結果各自占滿一列 */
-  }
-
   /* 手機版｜訂單完工預估 → 同產品歷史訂單 → 各時段產能 */
   .forecast-reference-capacities {
     grid-template-columns: repeat(2, minmax(0, 1fr)); /* 手機每列兩個時段，保留產能數字寬度 */
   }
-
-  /* 手機版｜加工管理系統｜訂單完工預估的「指定歷史日期區間」改為單欄排列 */
-  .forecast-history-range { /* 手機版｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」改為單欄排列 → 選取此元件 */
-      grid-template-columns: minmax(0, 1fr); /* 手機版｜加工管理系統 → 訂單完工預估 → 歷史開始日期與歷史結束日期 → 單欄隨容器寬度縮小 */
-    } /* 手機版｜加工管理系統 → 訂單完工預估 → 訂單完工預估的「指定歷史日期區間」改為單欄排列 → 結束此區設定 */
 
   /* 加工管理系統｜加工紀錄資料卡清單的外框與水平捲動設定 */
   .production-table-wrap { /* 手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 加工紀錄資料卡清單的外框與水平捲動設定 → 選取此元件 */

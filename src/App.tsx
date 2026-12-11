@@ -2917,9 +2917,16 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
   const [workbookReady, setWorkbookReady] = useState(isLocalDataMode)
   const [workbookSyncError, setWorkbookSyncError] = useState('')
   const [importingWorkbook, setImportingWorkbook] = useState(false)
-  const [workbookStatus, setWorkbookStatus] = useState<{ text: string; error?: boolean } | null>(null)
+  const [workbookStatus, setWorkbookStatus] = useState<{ text: string; error?: boolean; autoHide?: boolean } | null>(null)
   const workbookInput = useRef<HTMLInputElement>(null)
   const workbookBusy = useRef(false)
+  useEffect(() => {
+    if (!workbookStatus?.autoHide) return
+    const timer = window.setTimeout(() => {
+      setWorkbookStatus((current) => current === workbookStatus ? null : current)
+    }, 3000)
+    return () => window.clearTimeout(timer)
+  }, [workbookStatus])
   useEffect(() => {
     if (!canImport || isLocalDataMode) return
     let active = true
@@ -3026,7 +3033,7 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
     setImportingWorkbook(true)
     try {
       await saveForecastWorkbookRecords(new Map([[reference.key, null]]))
-      setWorkbookStatus({ text: `已移除「${reference.code}」的 Excel 參考資料。` })
+      setWorkbookStatus({ text: `已移除「${reference.code}」的 Excel 參考資料。`, autoHide: true })
       return true
     } catch (error) {
       setWorkbookStatus({ text: messageFor(error), error: true })
@@ -3045,22 +3052,24 @@ function ProductionForecastPage({ records, productCodes, orders, loading, canImp
     <button type="button" className="button forecast-reference-import-button" disabled={!workbookReady || importingWorkbook} onClick={() => workbookInput.current?.click()}>
       <FileUp aria-hidden="true" />匯入 Excel
     </button>
-    <small>請選擇含「加工數量」工作表的 Excel。{isLocalDataMode ? '資料儲存在此瀏覽器。' : '同一帳號可跨裝置查看。'}匯入資料僅供完工預估。</small>
+    <small>需含「加工數量」工作表</small>
     {workbookStatus && <p className={workbookStatus.error ? 'form-error' : undefined} role={workbookStatus.error ? 'alert' : 'status'}>{workbookStatus.text}</p>}
   </div> : null
 
   return <section className="page-content production-system-page production-forecast-page">
     <PageTitle eyebrow="ORDER FORECAST" title="訂單完工預估" />
-    <div className="production-card production-tool-page-card">
-      <div className="production-field-row"><label htmlFor="forecast-product-code">產品訂單</label><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null); setWorkbookStatus(null) }} disabled={loading || importingWorkbook}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></div>
-      {!loading && availableStages.length > 0 && <div className="production-field-row"><label htmlFor="forecast-stage">加工類型</label><select id="forecast-stage" value={selectedStage} disabled={importingWorkbook} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions stages={availableStages} /></select></div>}
+    <div className="production-tool-page-card forecast-workspace">
+      <div className="forecast-order-controls">
+        <label className="forecast-setting"><span>產品訂單</span><select id="forecast-product-code" value={productCode} onChange={(event) => { setProductCode(event.target.value); setStage(null); setWorkbookStatus(null) }} disabled={loading || importingWorkbook}><option value="">請選擇產品訂單</option><ProductionOrderSelectOptions productCodes={productCodes} orders={orders} /></select></label>
+        {!loading && availableStages.length > 0 && <label className="forecast-setting"><span>加工類型</span><select id="forecast-stage" value={selectedStage} disabled={importingWorkbook} onChange={(event) => setStage(event.target.value as ProductionStage)}><ProductionStageOptions stages={availableStages} /></select></label>}
+      </div>
       {canImport && !workbookReady && (workbookSyncError
         ? <p className="form-error" role="alert">{workbookSyncError}</p>
         : <p className="form-message" role="status">正在同步 Excel 歷史訂單…</p>)}
       {loading ? <PageSkeleton /> : productCode ? <OrderForecastPanel key={productionStageKey(productCode, selectedStage)}
         productCode={productCode} stage={selectedStage} records={selectedRecords} referenceOrders={referenceOrders}
         importControls={importControls} removeImportedOrder={canImport ? removeForecastWorkbookOrder : undefined}
-        importingWorkbook={importingWorkbook} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : <div className="production-tool-placeholder"><Calculator />請先選擇要估算的產品訂單</div>}
+        importingWorkbook={importingWorkbook} order={orders.find((entry) => productionOrderKey(entry.value) === productionOrderKey(productCode))} /> : null}
     </div>
   </section>
 }
@@ -3339,6 +3348,7 @@ function ForecastDateField({ label, value, min, max, onChange }: { label: string
     <span>{label}</span>
     <span className="forecast-date-control">
       <span className="forecast-date-value" aria-hidden="true">{dateText}</span>
+      <CalendarDays className="forecast-date-icon" aria-hidden="true" />
       <input type="date" min={min} max={max} value={value} onChange={(event) => onChange(event.target.value)} />
     </span>
   </label>
@@ -3396,7 +3406,8 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   const totalCompletedQuantity = useMemo(() => records.reduce((sum, record) => sum + record.quantity, 0), [records])
   const draftCode = stage === 'single' ? productCode : productionStageKey(productCode, stage)
   const storedDraft = useMemo(() => readForecastDraft(draftCode), [draftCode])
-  const referenceList = useRef<HTMLFieldSetElement>(null)
+  const referenceList = useRef<HTMLDetailsElement>(null)
+  const referenceSummary = useRef<HTMLElement>(null)
   const desktopOnlyReferences = referenceOrders.length === 0 && importControls ? ' forecast-reference-import-only' : ''
   const [referenceOrderKeys, setReferenceOrderKeys] = useState(storedDraft?.referenceOrderKeys ?? [])
   const selectedReferences = useMemo(() => referenceOrders.filter((reference) => referenceOrderKeys.includes(reference.key)), [referenceOrders, referenceOrderKeys])
@@ -3498,13 +3509,13 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     : orderQuantity <= 0 ? '請先在訂單管理設定訂單總數量'
     : !machineCount ? '預計使用機台數必須大於 0'
     : !capacityHistory.historyDays || !capacityHistory.averageQuantityPerMachineDay
-      ? `${historyRangeText} · 加班條件「${overtimeScopeText}」沒有可用的工作日加工紀錄，暫時無法估算產能。`
+      ? '目前條件沒有可用的工作日紀錄。請調整歷史範圍或加班條件。'
       : ''
-  return <div className="order-forecast production-forecast-panel">
+  return <div className="order-forecast">
     <dl className="forecast-order-details">
       <div><dt>訂單總數量</dt><dd>{orderQuantity > 0 ? formatNumber(orderQuantity) : '未設定'}</dd></div>
       <div><dt>已完成量</dt><dd>{formatNumber(totalCompletedQuantity)}</dd></div>
-      <div><dt>剩餘量</dt><dd>{orderQuantity > 0 ? formatNumber(remainingQuantity) : '—'}</dd></div>
+      <div className="forecast-order-remaining"><dt>剩餘量</dt><dd>{orderQuantity > 0 ? formatNumber(remainingQuantity) : '—'}</dd></div>
       <div><dt>交期</dt><dd>{dueDate ? <time dateTime={dueDate}>{formatDate(dueDate)}</time> : '未設定'}</dd></div>
     </dl>
     <section className="forecast-conditions" aria-labelledby="forecast-conditions-title">
@@ -3521,9 +3532,10 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
         <label className="forecast-setting"><span>預計使用機台數</span><input type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={machineCount || ''} onChange={(event) => setMachineCount(Math.max(0, Math.trunc(Number(event.target.value))))} /></label>
       </div>
       {(referenceOrders.length > 0 || importControls) && <button className={`forecast-reference-link${desktopOnlyReferences}`} type="button" onClick={() => {
-        referenceList.current?.focus({ preventScroll: true })
+        if (referenceList.current) referenceList.current.open = true
+        referenceSummary.current?.focus({ preventScroll: true })
         referenceList.current?.scrollIntoView({ block: 'start' })
-      }}>同產品歷史訂單（已選 {selectedReferences.length} 筆）</button>}
+      }}><History aria-hidden="true" /><span>同產品歷史訂單</span><small>已選 {selectedReferences.length} 筆</small></button>}
     </section>
     <section className="forecast-results" aria-labelledby="forecast-results-title">
       <h2 id="forecast-results-title" className="forecast-section-title">預估結果</h2>
@@ -3532,56 +3544,62 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
           <div className="forecast-result-date">
             <span>預計完工日期</span>
             <strong>{formatDate(forecastResult.estimatedDate)}</strong>
-            <small>排程為星期一至星期五，排除國定假日與補假</small>
           </div>
           {dueDate ? <div className={`forecast-deadline-assessment ${forecastResult.canMeetDeadline ? 'can-meet' : 'will-be-late'}`}>
             {forecastResult.canMeetDeadline ? <ShieldCheck aria-hidden="true" /> : <Triangle aria-hidden="true" />}
             <div>
-              <strong>{forecastResult.canMeetDeadline ? '可以在交期內完成' : '無法在交期內完成'}</strong>
-              <span>交期前可加工 {formatNumber(forecastResult.availableWorkDays)} 日；{forecastResult.canMeetDeadline ? `預計可多完成 ${formatNumber(Math.max(forecastResult.quantityDifference || 0, 0))} 只` : `預估尚缺 ${formatNumber(Math.abs(Math.min(forecastResult.quantityDifference || 0, 0)))} 只`}</span>
+              <strong>{forecastResult.canMeetDeadline ? '預計可達交' : '預計逾期'}</strong>
+              <span>交期前還有 {formatNumber(forecastResult.availableWorkDays)} 個工作日 · {forecastResult.canMeetDeadline ? `產能餘裕 ${formatNumber(Math.max(forecastResult.quantityDifference || 0, 0))} 只` : `尚缺 ${formatNumber(Math.abs(Math.min(forecastResult.quantityDifference || 0, 0)))} 只`}</span>
             </div>
-          </div> : <div className="forecast-deadline-assessment"><div><strong>交期未設定</strong><span>在訂單管理設定交期後，即可看到達交評估。</span></div></div>}
+          </div> : <div className="forecast-deadline-assessment"><CalendarClock aria-hidden="true" /><strong>交期未設定</strong></div>}
         </div>
         <div className="forecast-grid">
-          <div><span>預估日產量</span><strong>{formatNumber(Math.round(estimatedDailyQuantity))} 只／日</strong><small>{capacityBasisText}</small></div>
+          <div><span>預估日產量</span><strong>{formatNumber(Math.round(estimatedDailyQuantity))} 只／日</strong></div>
           <div><span>所需加工日</span><strong>{formatNumber(forecastResult.requiredWorkDays)} 日</strong></div>
         </div>
-        <div className="forecast-history-basis">
-          <span>產能樣本</span><strong>{capacityHistory.historyDays} 個加工日</strong><strong>總產量 {formatNumber(capacityHistory.capacitySampleQuantity)} 只</strong>
-          <small>{historyRangeText} · 加班條件「{overtimeScopeText}」 · 採用星期一至星期五的工作日</small>
-        </div>
-        {holidayCalendarIncomplete && <p className="forecast-placeholder warning">訂單交期或預估完工日超出目前載入的 {holidayCalendarYears} 官方行事曆，尚未公布年度的國定假日可能無法完整排除。</p>}
+        <details className="forecast-history-basis">
+          <summary>計算依據<ChevronDown aria-hidden="true" /></summary>
+          <dl>
+            <div><dt>產能樣本</dt><dd>{capacityHistory.historyDays} 個加工日 · 總產量 {formatNumber(capacityHistory.capacitySampleQuantity)} 只</dd></div>
+            <div><dt>歷史範圍</dt><dd>{historyRangeText} · {overtimeScopeText}</dd></div>
+            <div><dt>機台產能</dt><dd>{capacityBasisText}</dd></div>
+            <div><dt>工作日</dt><dd>星期一至星期五，排除國定假日與補假</dd></div>
+          </dl>
+        </details>
+        {holidayCalendarIncomplete && <p className="forecast-placeholder warning">交期或完工日超出 {holidayCalendarYears} 年官方行事曆，假日可能未完整排除。</p>}
       </>}
     </section>
-    {(referenceOrders.length > 0 || importControls) && <fieldset ref={referenceList} tabIndex={-1} className={`forecast-reference-orders${desktopOnlyReferences}`} aria-describedby="forecast-reference-orders-help">
-      <legend>同產品歷史訂單</legend>
-      <small id="forecast-reference-orders-help">同一天若有不同加班時段的紀錄，各時段各算一天，整筆訂單只算一天。勾選後，符合預估條件的紀錄會納入上方結果。</small>
-      {importControls}
-      {referenceCapacities.map((reference) => <div className="forecast-reference-order" key={reference.key}>
-        <div className="forecast-reference-order-heading">
-          <label>
-            <input type="checkbox" checked={referenceOrderKeys.includes(reference.key)} onChange={(event) => toggleReferenceOrder(reference.key, event.target.checked)} />
-            <span>{reference.code}<small>{reference.imported && 'Excel 匯入 · '}整筆訂單 {formatNumber(reference.orderWorkDays)} 個加工日</small></span>
-          </label>
-          {reference.imported && removeImportedOrder && <button type="button" className="button forecast-reference-remove"
-            aria-label={`移除 ${reference.code} 的 Excel 參考資料`} disabled={importingWorkbook} onClick={async () => {
-              if (await removeImportedOrder(reference)) {
-                toggleReferenceOrder(reference.key, false)
-                referenceList.current?.focus({ preventScroll: true })
-              }
-            }}>移除</button>}
-        </div>
-        <dl className="forecast-reference-capacities">
-          {reference.capacities.map(({ overtime, history }) => <div key={overtime}>
-            <dt>{PRODUCTION_OVERTIME[overtime]}</dt>
-            <dd>{history.historyDays === 0 ? '無資料' : <>
-              <strong>{formatNumber(Math.round(history.capacitySampleQuantity / history.historyDays))} 只／日</strong>
-              <small>{history.historyDays} 個加工日 · {history.machineCount} 台機台</small>
-            </>}</dd>
-          </div>)}
-        </dl>
-      </div>)}
-    </fieldset>}
+    {(referenceOrders.length > 0 || importControls) && <details ref={referenceList} className={`forecast-reference-orders${desktopOnlyReferences}`}>
+      <summary ref={referenceSummary}>同產品歷史訂單<small>已選 {selectedReferences.length} 筆</small><ChevronDown aria-hidden="true" /></summary>
+      <div className="forecast-reference-content">
+        {referenceOrders.length > 0 && <small>勾選後，符合條件的紀錄會納入預估。各加班時段的加工日分開統計。</small>}
+        {importControls}
+        {referenceCapacities.map((reference) => <div className="forecast-reference-order" key={reference.key}>
+          <div className="forecast-reference-order-heading">
+            <label>
+              <input type="checkbox" checked={referenceOrderKeys.includes(reference.key)} onChange={(event) => toggleReferenceOrder(reference.key, event.target.checked)} />
+              <span>{reference.code}<small>{reference.imported && 'Excel 匯入 · '}整筆訂單 {formatNumber(reference.orderWorkDays)} 個加工日</small></span>
+            </label>
+            {reference.imported && removeImportedOrder && <button type="button" className="button forecast-reference-remove"
+              aria-label={`移除 ${reference.code} 的 Excel 參考資料`} disabled={importingWorkbook} onClick={async () => {
+                if (await removeImportedOrder(reference)) {
+                  toggleReferenceOrder(reference.key, false)
+                  referenceSummary.current?.focus({ preventScroll: true })
+                }
+              }}>移除</button>}
+          </div>
+          <dl className="forecast-reference-capacities">
+            {reference.capacities.map(({ overtime, history }) => <div key={overtime}>
+              <dt>{PRODUCTION_OVERTIME[overtime]}</dt>
+              <dd>{history.historyDays === 0 ? '無資料' : <>
+                <strong>{formatNumber(Math.round(history.capacitySampleQuantity / history.historyDays))} 只／日</strong>
+                <small>{history.historyDays} 個加工日 · {history.machineCount} 台機台</small>
+              </>}</dd>
+            </div>)}
+          </dl>
+        </div>)}
+      </div>
+    </details>}
   </div>
 }
 
