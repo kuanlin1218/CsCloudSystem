@@ -3655,6 +3655,15 @@ SQL：不需要執行。需設定 Edge Function Secrets 並部署辨識函式和
 主畫面 PWA：待實機確認拍照、相簿、補填、儲存及直向日期框和原生日期選擇器。
 GitHub Summary：新增手寫換刀紀錄拍照辨識、批次預覽及待補填清單。
 
+2026-12-15
+修改內容：新增 iPhone 捷徑拍照回填入口，帶回產品、機台與辨識文字，沿用預覽與標準換刀儲存流程。
+修改檔案：src/App.tsx、src/lib/toolChangePhoto.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。需更新網站前端。捷徑流程無需 OpenAI API 金鑰或 Supabase 函式。
+驗證：CSS、TypeScript 及建置通過，有兩個大型 JavaScript 區塊警告。模擬回傳已核對 11 筆資料、網址編碼、待補填及格式錯誤。
+手機瀏覽器：待實機確認回填、儲存及直向日期框和原生選擇器。
+主畫面 PWA：待實機確認返回位置、回填、儲存及直向日期框和原生選擇器。
+GitHub Summary：新增 iPhone 捷徑辨識結果回填換刀紀錄。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

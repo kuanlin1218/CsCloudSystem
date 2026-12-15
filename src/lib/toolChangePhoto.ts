@@ -6,6 +6,52 @@ import { TOOL_CHANGE_REASONS, type ToolChangeInput } from '../types'
 export type ToolChangePhotoRow = Record<'tool' | 'date' | 'time' | 'pieces' | 'reason' | 'action', string>
 
 const photoFields = ['tool', 'date', 'time', 'pieces', 'reason', 'action'] as const
+const shortcutHashPrefix = '#production-tool-changes?shortcut=1&'
+
+export type ToolChangeShortcutBatch = { product: string; machine: string; rows: ToolChangePhotoRow[] }
+
+export function isToolChangeShortcutReturn(hash: string) {
+  return hash.startsWith(shortcutHashPrefix)
+}
+
+export function toolChangeShortcutUrl(href: string, product: string, machine: string) {
+  const returnUrl = new URL(href)
+  returnUrl.search = ''
+  returnUrl.hash = `${shortcutHashPrefix}${new URLSearchParams({ product, machine })}&result=`
+  return `shortcuts://run-shortcut?${new URLSearchParams({
+    name: '換刀照片辨識', input: 'text', text: returnUrl.href,
+  }).toString().replaceAll('+', '%20')}`
+}
+
+function readPhotoRows(data: unknown): ToolChangePhotoRow[] {
+  const rows = (data as { rows?: unknown } | null)?.rows
+  if (!Array.isArray(rows) || rows.length > 50 || rows.some((row) =>
+    !row || photoFields.some((field) => typeof row[field] !== 'string' || row[field].length > 160))) {
+    throw new Error('辨識結果格式錯誤，請確認回傳格式，每張照片最多 50 筆。')
+  }
+  const usable = rows.filter((row) => photoFields.some((field) => row[field].trim()))
+  if (!usable.length) throw new Error('這張照片沒有讀到可帶入的換刀紀錄，請對準手寫資料重拍。')
+  return usable
+}
+
+export function readToolChangeShortcut(hash: string): ToolChangeShortcutBatch {
+  const error = '捷徑回傳資料不完整，請從換刀紀錄重新啟動捷徑。'
+  if (!isToolChangeShortcutReturn(hash) || hash.length > 100_000) throw new Error(error)
+  const params = new URLSearchParams(hash.slice(shortcutHashPrefix.length))
+  const product = params.get('product')
+  const machine = params.get('machine')
+  const result = params.get('result')?.trim()
+  if (!product || !machine || !result || result.length > 48_000
+    || ['product', 'machine', 'result'].some((key) => params.getAll(key).length !== 1)) throw new Error(error)
+  let data: unknown
+  try {
+    const json = result.match(/^```(?:json)?\s*([\s\S]+?)\s*```$/i)?.[1] ?? result
+    data = JSON.parse(json)
+  } catch {
+    throw new Error('捷徑回傳的文字不是換刀 JSON，請確認「使用模型」的提示。')
+  }
+  return { product, machine, rows: readPhotoRows(data) }
+}
 
 export function toolChangeDraftFromPhoto(row: ToolChangePhotoRow, year: string, tools: ReadonlySet<string>) {
   const tool = toolChangeCode(row.tool.normalize('NFKC'))
@@ -68,11 +114,5 @@ export async function recognizeToolChangePhoto(file: File, signal: AbortSignal):
     if (typeof response?.error === 'string') throw new Error(response.error)
   }
   if (error) throw new Error('無法連線至照片辨識服務，請確認服務已啟用後再試。')
-  if (!Array.isArray(data?.rows) || data.rows.length > 50 || data.rows.some((row) =>
-    !row || photoFields.some((field) => typeof row[field] !== 'string'))) {
-    throw new Error('辨識結果格式錯誤，請重拍或使用手動輸入。')
-  }
-  const rows = data.rows.filter((row) => photoFields.some((field) => row[field].trim()))
-  if (!rows.length) throw new Error('這張照片沒有讀到可帶入的換刀紀錄，請對準手寫資料重拍。')
-  return rows
+  return readPhotoRows(data)
 }

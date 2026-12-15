@@ -19,7 +19,7 @@ import { createProduct, createProductionOption, createProductionRecord, deleteMo
 import type { ForecastCapacityRecord, MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadForecastExcelRecords, loadToolChanges, saveForecastExcelOrders, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
-import { recognizeToolChangePhoto, toolChangeDraftFromPhoto, type ToolChangePhotoRow } from './lib/toolChangePhoto'
+import { isToolChangeShortcutReturn, readToolChangeShortcut, recognizeToolChangePhoto, toolChangeDraftFromPhoto, toolChangeShortcutUrl, type ToolChangePhotoRow, type ToolChangeShortcutBatch } from './lib/toolChangePhoto'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, PRODUCTION_OVERTIME, PRODUCTION_STAGES, productionStageOf, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionOvertime, type ProductionRecord, type ProductionStage } from './types'
 
@@ -133,6 +133,7 @@ const preventInputEnterSubmit = (event: ReactKeyboardEvent<HTMLFormElement>) => 
   event.target.blur()
 }
 const pageFromLocation = (): Page => {
+  if (isToolChangeShortcutReturn(window.location.hash)) return 'production-tool-changes'
   const value = window.location.hash.replace(/^#/, '')
   if (value === 'production-dashboard') return 'production-entry'
   return PAGE_VALUES.includes(value as Page) ? value as Page : 'home'
@@ -228,7 +229,7 @@ export default function App() {
   }
   const exitGuestMode = () => {
     window.sessionStorage.removeItem(GUEST_SESSION_KEY)
-    window.history.replaceState({ page: 'home' }, '', pageUrl('home'))
+    if (!isToolChangeShortcutReturn(window.location.hash)) window.history.replaceState({ page: 'home' }, '', pageUrl('home'))
     setGuestMode(false)
   }
 
@@ -480,6 +481,7 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   session: Session | null; guestMode?: boolean; exitGuest?: () => void; canScanPhoneLogin?: boolean
 }) {
   const [page, setPage] = useState<Page>(pageFromLocation)
+  const [toolChangeShortcut, setToolChangeShortcut] = useState<ToolChangeShortcutBatch | null>(null)
   const mobileProductionForm = useMediaQuery('(max-width: 620px)')
   const [toast, setToast] = useState('')
   const [stockModal, setStockModal] = useState<StockModalState | null>(null)
@@ -579,9 +581,21 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
   }, [needsProducts, needsMovements, needsProductionRecords, isProduction,
     refreshProducts, refreshMovements, refreshProductionRecords, refreshProductionOptions, realtimeId])
   useEffect(() => {
-    if (window.location.hash !== `#${pageFromLocation()}` || !window.location.hash) window.history.replaceState({ page: pageFromLocation() }, '', pageUrl(pageFromLocation()))
+    const readShortcutReturn = () => {
+      if (guestMode || !isToolChangeShortcutReturn(window.location.hash)) return
+      try {
+        setToolChangeShortcut(readToolChangeShortcut(window.location.hash))
+      } catch (failure) {
+        setToast(messageFor(failure))
+      }
+      window.history.replaceState({ page: 'production-tool-changes' }, '', pageUrl('production-tool-changes'))
+    }
+    const initialPage = pageFromLocation()
+    if (isToolChangeShortcutReturn(window.location.hash)) readShortcutReturn()
+    else if (window.location.hash !== `#${initialPage}`) window.history.replaceState({ page: initialPage }, '', pageUrl(initialPage))
     const followBrowserHistory = () => {
       const nextPage = pageFromLocation()
+      readShortcutReturn()
       setPage(nextPage)
       setMobileNav(false)
       setPhoneScannerOpen(false)
@@ -589,9 +603,16 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
       setProductionOptionModal(null); setAdminDataModal(false)
       setAdminDelete((request) => { request?.resolve(false); return null })
     }
+    const followShortcutReturn = () => {
+      if (isToolChangeShortcutReturn(window.location.hash)) followBrowserHistory()
+    }
     window.addEventListener('popstate', followBrowserHistory)
-    return () => window.removeEventListener('popstate', followBrowserHistory)
-  }, [])
+    window.addEventListener('hashchange', followShortcutReturn)
+    return () => {
+      window.removeEventListener('popstate', followBrowserHistory)
+      window.removeEventListener('hashchange', followShortcutReturn)
+    }
+  }, [guestMode])
   useEffect(() => {
     if (!toast) return
     const timer = window.setTimeout(() => setToast(''), 2600)
@@ -774,7 +795,8 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         {activePage === 'production-query' && <ProductionQueryPage records={productionRecords} productCodes={productionQueryProductCodes} lockedCodes={lockedProductionOrderCodes} orders={productionOrders} machines={productionMachines} loading={loading} readOnly={guestMode} standaloneEditor={mobileProductionForm} onUpdateRecord={editProductionRecord} onDeleteRecord={removeProductionRecord} />}
         {activePage === 'production-forecast' && <ProductionForecastPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} canImport={!guestMode} />}
         {activePage === 'production-settings' && !guestMode && <ProductionSettingsPage optionsLoaded={optionData.loaded} openOption={setProductionOptionModal} confirmDelete={requestAdminDelete} />}
-        {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} productionRecords={productionRecords} confirmDelete={requestAdminDelete} />}
+        {activePage === 'production-tool-changes' && !guestMode && <ToolChangesPage machines={productionMachines} inventoryProducts={products} productionRecords={productionRecords} confirmDelete={requestAdminDelete}
+          shortcutBatch={toolChangeShortcut} dismissShortcut={() => setToolChangeShortcut(null)} />}
         {activePage === 'production-delete' && !guestMode && <ProductionDataManagementPage records={productionRecords} productCodes={productionQueryProductCodes} orders={productionOrders} loading={loading} onDeleteProductRecords={async (productCode, count) => {
           const deleted = await requestAdminDelete('永久刪除產品加工資料', `將刪除產品編號「${productCode}」、管理清單選項與全部 ${count} 筆加工紀錄。`, async () => {
             const cleared = isLocalDataMode ? assignmentsAfterOrderDeletion(productionRecords, machineOptions, readMachineAssignments(), productCode) : {}
@@ -2142,8 +2164,9 @@ function isBlankClick(target: EventTarget | null) {
   return target instanceof Element && !target.closest('button, a, label, input, select, textarea, [role="button"], [contenteditable="true"]')
 }
 
-function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved }: {
+function ToolChangeEntry({ positions, disabled, suggestedTool, shortcutUrl, shortcutRows, dismissShortcut, onSaving, onSaved }: {
   positions: ToolPosition[]; disabled: boolean; suggestedTool: { tool: string } | null
+  shortcutUrl: string; shortcutRows?: ToolChangePhotoRow[]; dismissShortcut: () => void
   onSaving: (saving: boolean) => void; onSaved: (records: ToolChangeRecord[]) => void
 }) {
   const [rows, setRows] = useState<ToolChangeEntryRow[]>(() => [{ key: 1, draft: newToolChangeDraft() }])
@@ -2186,7 +2209,8 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   const selectedIsReady = selectedKey !== null && readyKeys.has(selectedKey)
   const selectedError = selected && (validationErrors.get(selected.key) || rowErrors[selected.key])
   const incompletePhotoRows = rows.filter((row) => row.photo && !readyKeys.has(row.key))
-  const needsPhotoYear = photoRows.some(({ date }) => /^(?:\d{1,2}\/\d{1,2}|\d{4})$/.test(date.normalize('NFKC').trim()))
+  const previewRows = shortcutRows ?? photoRows
+  const needsPhotoYear = previewRows.some(({ date }) => /^(?:\d{1,2}\/\d{1,2}|\d{4})$/.test(date.normalize('NFKC').trim()))
   const validPhotoYear = /^(?:19|20)\d{2}$/.test(photoYear) && photoYear <= todayInTaipei().slice(0, 4)
 
   useEffect(() => () => photoRequest.current?.abort(), [])
@@ -2291,11 +2315,12 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   }
 
   const importPhotoRows = () => {
-    if (locked || readingPhoto || (needsPhotoYear && !validPhotoYear)) return
+    if (locked || !positions.length || (!shortcutRows && readingPhoto) || (needsPhotoYear && !validPhotoYear)) return
     const tools = new Set(positions.map(({ tool_number }) => tool_number))
-    appendDrafts(photoRows.map((photo) => ({ photo, draft: toolChangeDraftFromPhoto(photo, photoYear, tools) })))
-    setQuickFeedback({ text: `已帶入 ${formatNumber(photoRows.length)} 筆照片資料，請核對待儲存清單並補填缺少的欄位。`, invalid: false })
-    closePhoto()
+    appendDrafts(previewRows.map((photo) => ({ photo, draft: toolChangeDraftFromPhoto(photo, photoYear, tools) })))
+    setQuickFeedback({ text: `已帶入 ${formatNumber(previewRows.length)} 筆照片資料，請核對待儲存清單並補填缺少的欄位。`, invalid: false })
+    if (shortcutRows) dismissShortcut()
+    else closePhoto()
   }
 
   const importQuickRows = () => {
@@ -2387,6 +2412,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         <div className="tool-batch-quick-actions">
           <p>每行一筆，以空格或 + 分隔刀號、日期、時間、壽命、原因、處置。原因用 A～D 或說明，處置 1 換一角、2 換一片。</p>
           <div className="tool-batch-quick-buttons">
+            {!locked && positions.length > 0 && !shortcutRows && <a href={shortcutUrl} className="button tool-change-action"><Camera aria-hidden="true" />iPhone 捷徑</a>}
             {!isLocalDataMode && <button type="button" className="button tool-change-action" disabled={locked || !positions.length}
               aria-expanded={photoOpen} onClick={() => photoOpen ? closePhoto() : setPhotoOpen(true)}><Camera aria-hidden="true" />拍照辨識</button>}
             <button type="button" className="button tool-change-action" disabled={locked || !positions.length}
@@ -2396,7 +2422,11 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         </div>
         {quickFeedback && <p className={quickFeedback.invalid ? 'form-error' : 'form-message'} role={quickFeedback.invalid ? 'alert' : 'status'}>{quickFeedback.text}</p>}
       </div>
-      {photoOpen && <section className="tool-photo-import" aria-label="拍照辨識" aria-busy={readingPhoto}>
+      {(photoOpen || shortcutRows) && <section className="tool-photo-import" aria-label="拍照辨識" aria-busy={!shortcutRows && readingPhoto}>
+        {shortcutRows ? <div className="tool-photo-sources">
+          <p className="option-help">已收到 iPhone 捷徑的辨識結果，請核對下方資料。</p>
+          <button className="button tool-change-action" type="button" onClick={dismissShortcut}>關閉捷徑預覽</button>
+        </div> : <>
         <p className="option-help">照片會傳送至 OpenAI 辨識。表格可以一次拍多筆。</p>
         <div className="tool-photo-sources">
           <label className="button tool-change-action"><Camera aria-hidden="true" />拍照
@@ -2410,7 +2440,8 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         </div>
         {readingPhoto && <p className="form-message" role="status">辨識中…</p>}
         {photoError && <p className="form-error" role="alert">{photoError}</p>}
-        {photoRows.length > 0 && <>
+        </>}
+        {previewRows.length > 0 && <>
           {needsPhotoYear && <Field label="西元年份">
             <input className="tool-photo-year" type="text" inputMode="numeric" maxLength={4} value={photoYear} aria-invalid={!validPhotoYear}
               disabled={locked} onChange={(event) => setPhotoYear(event.target.value.trim())}
@@ -2418,7 +2449,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
           </Field>}
           {needsPhotoYear && <p className="option-help">確認只有月日的紀錄要套用哪一年。照片上有完整年份的日期沿用原值。</p>}
           <ol className="tool-batch-list">
-            {photoRows.map((row, index) => <li className="tool-batch-list-item" key={index}>
+            {previewRows.map((row, index) => <li className="tool-batch-list-item" key={index}>
               <strong>{index + 1}. {row.tool || '刀號待補'}</strong>
               <span>{row.date || '日期待補'} · {row.time || '時間待補'}</span>
               <span>{row.pieces || '壽命待補'}</span>
@@ -2426,8 +2457,9 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
               <span>{row.action || '處置待補'}</span>
             </li>)}
           </ol>
-          <button type="button" className="button tool-change-action" disabled={locked || (needsPhotoYear && !validPhotoYear)}
-            onClick={importPhotoRows}>確認並帶入 {formatNumber(photoRows.length)} 筆</button>
+          {!positions.length && <p className="option-help">請先設定這張換刀卡的刀號，再帶入資料。</p>}
+          <button type="button" className="button tool-change-action" disabled={locked || !positions.length || (needsPhotoYear && !validPhotoYear)}
+            onClick={importPhotoRows}>確認並帶入 {formatNumber(previewRows.length)} 筆</button>
         </>}
       </section>}
       {selected && <fieldset id={editorId} className="tool-batch-row" disabled={locked || !positions.length} aria-label="換刀紀錄輸入欄">
@@ -2643,9 +2675,9 @@ function ToolPositionCopyModal({ productCode, machine, positions, sources, close
   </Modal>
 }
 
-function ToolChangesPage({ machines, inventoryProducts, productionRecords, confirmDelete }: {
+function ToolChangesPage({ machines, inventoryProducts, productionRecords, confirmDelete, shortcutBatch, dismissShortcut }: {
   machines: string[]; inventoryProducts: Product[]; productionRecords: ProductionRecord[]
-  confirmDelete: ConfirmToolChangeDelete
+  confirmDelete: ConfirmToolChangeDelete; shortcutBatch: ToolChangeShortcutBatch | null; dismissShortcut: () => void
 }) {
   const [data, setData] = useState<ToolChangeData | null>(null)
   const [error, setError] = useState('')
@@ -2674,6 +2706,8 @@ function ToolChangesPage({ machines, inventoryProducts, productionRecords, confi
   const positionActionsDisabled = busy || copyOpen || Boolean(positionDraft)
   const selectedPosition = positions.find((item) => item.tool_number === selectedTool)
   const availableMachines = [...new Set([...machines.map(toolChangeCode), ...(data?.positions ?? []).map((row) => row.machine), ...(data?.records ?? []).map((row) => row.machine)])].sort()
+  const shortcutMatches = shortcutBatch?.product === productCode && shortcutBatch.machine === machine
+  const canSelectShortcutCard = Boolean(shortcutBatch && products.includes(shortcutBatch.product) && availableMachines.includes(shortcutBatch.machine))
   const cardRecords = (data?.records ?? []).filter(matchesCard)
   const historyTools = [...new Set(cardRecords.map((record) => record.tool_number))].sort((a, b) => a.localeCompare(b, 'zh-TW', { numeric: true }))
   const history = cardRecords.filter((record) => (!historyTool || record.tool_number === historyTool)
@@ -2685,6 +2719,13 @@ function ToolChangesPage({ machines, inventoryProducts, productionRecords, confi
     void loadToolChanges().then((result) => { if (current) setData(result) }, (failure) => { if (current) setError(messageFor(failure)) })
     return () => { current = false }
   }, [reload])
+
+  useEffect(() => {
+    // 只在未選換刀卡時自動恢復，讓其他換刀卡上的既有草稿先留在原處。
+    if (!shortcutBatch || !canSelectShortcutCard || product || machine) return
+    setProduct(shortcutBatch.product)
+    setMachine(shortcutBatch.machine)
+  }, [shortcutBatch, canSelectShortcutCard, product, machine])
 
   useEffect(() => {
     if (!selectedTool || positionActionsDisabled || editingRecord) return
@@ -2767,6 +2808,15 @@ function ToolChangesPage({ machines, inventoryProducts, productionRecords, confi
           <Field label="機台"><select value={machine} disabled={busy || copyOpen} onChange={(event) => { setMachine(event.target.value); resetCardSelection() }}><option value="">請選擇機台</option>{availableMachines.map((code) => <option key={code}>{code}</option>)}</select></Field>
         </div>
         {!hasContext && <p className="option-help">{products.length ? '選擇產品編號及機台，即可開啟該張換刀卡。' : '請先到「基礎資料設定 → 換刀產品編號」新增產品編號。'}</p>}
+        {shortcutBatch && !shortcutMatches && <div className="tool-photo-import" role="status">
+          <p className="option-help">捷徑資料來自 {shortcutBatch.product} · {shortcutBatch.machine}。
+            {canSelectShortcutCard ? '請先儲存目前草稿，再切換至原本的換刀卡。' : '找不到這張換刀卡，請核對產品與機台。'}</p>
+          <div className="tool-photo-sources">
+            {canSelectShortcutCard && <button className="button tool-change-action" type="button" disabled={busy || copyOpen || Boolean(positionDraft) || Boolean(editingRecord)}
+              onClick={() => { resetCardSelection(); setProduct(shortcutBatch.product); setMachine(shortcutBatch.machine) }}>切至拍照時的換刀卡</button>}
+            <button className="button tool-change-action" type="button" onClick={dismissShortcut}>關閉捷徑預覽</button>
+          </div>
+        </div>}
       </section>
       {hasContext && <>
         <section className="production-card tool-change-card tool-change-positions" aria-labelledby="tool-positions-heading">
@@ -2820,6 +2870,8 @@ function ToolChangesPage({ machines, inventoryProducts, productionRecords, confi
             setMessage({ text: result.changed ? `已由 ${source} 套用 ${formatNumber(result.changed)} 個刀位` : '本次沒有可套用的變更', location: 'positions' })
           }} />}
         <ToolChangeEntry key={JSON.stringify([productCode, machine])} positions={positions} disabled={busy || copyOpen || Boolean(editingRecord)} suggestedTool={suggestedTool}
+          shortcutUrl={toolChangeShortcutUrl(window.location.href, productCode, machine)}
+          shortcutRows={shortcutMatches ? shortcutBatch?.rows : undefined} dismissShortcut={dismissShortcut}
           onSaving={(saving) => {
             setBusy(saving)
             if (saving) {
