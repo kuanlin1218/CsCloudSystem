@@ -19,6 +19,7 @@ import { createProduct, createProductionOption, createProductionRecord, deleteMo
 import type { ForecastCapacityRecord, MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadForecastExcelRecords, loadToolChanges, saveForecastExcelOrders, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
+import { recognizeToolChangePhoto, toolChangeDraftFromPhoto, type ToolChangePhotoRow } from './lib/toolChangePhoto'
 import { TOOL_CHANGE_ACTIONS, TOOL_CHANGE_REASONS, type ToolChangeData, type ToolChangeInput, type ToolChangeRecord, type ToolPosition } from './types'
 import { PRODUCT_CATEGORIES, PRODUCTION_OVERTIME, PRODUCTION_STAGES, productionStageOf, type Movement, type MovementInput, type MovementType, type OperationLogEntry, type Page, type Product, type ProductCategory, type ProductInput, type ProductionInput, type ProductionOption, type ProductionOptionType, type ProductionOvertime, type ProductionRecord, type ProductionStage } from './types'
 
@@ -2019,7 +2020,7 @@ function handleToolChangeEnter(event: ReactKeyboardEvent<HTMLFormElement>, addNe
   if (!(target instanceof HTMLElement) || (target instanceof HTMLTextAreaElement && event.shiftKey)) return
   // 跳過日期框右側的原生日曆按鈕，並把同組單選選項當作一欄。
   const fields = [...currentTarget.querySelectorAll<HTMLElement>(
-    'select:enabled, input:enabled:not([type="radio"], [type="date"]), fieldset.tool-change-reasons:enabled, textarea:enabled:not(.tool-batch-quick-input), button[type="submit"]:enabled',
+    'select:enabled, input:enabled:not([type="radio"], [type="date"], [type="file"], .tool-photo-year), fieldset.tool-change-reasons:enabled, textarea:enabled:not(.tool-batch-quick-input), button[type="submit"]:enabled',
   )]
   const current = target.closest<HTMLFieldSetElement>('fieldset.tool-change-reasons') ?? target
   const index = fields.indexOf(current)
@@ -2130,11 +2131,11 @@ function ToolChangeEditModal({ record, positions, close, save }: {
   </Modal>
 }
 
-type ToolChangeEntryRow = { key: number; draft: ToolChangeDraft; suggestedTool?: string }
+type ToolChangeEntryRow = { key: number; draft: ToolChangeDraft; suggestedTool?: string; photo?: ToolChangePhotoRow }
 
-function hasToolChangeDraft({ draft, suggestedTool = '' }: ToolChangeEntryRow) {
+function hasToolChangeDraft({ draft, suggestedTool = '', photo }: ToolChangeEntryRow) {
   const { tool, ...fields } = draft
-  return tool !== suggestedTool || Object.values(fields).some((value) => value.trim())
+  return Boolean(photo) || tool !== suggestedTool || Object.values(fields).some((value) => value.trim())
 }
 
 function isBlankClick(target: EventTarget | null) {
@@ -2149,6 +2150,11 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   const [selectedKey, setSelectedKey] = useState<number | null>(null)
   const [quickText, setQuickText] = useState('')
   const [quickFeedback, setQuickFeedback] = useState<{ text: string; invalid: boolean } | null>(null)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const [photoRows, setPhotoRows] = useState<ToolChangePhotoRow[]>([])
+  const [photoYear, setPhotoYear] = useState(() => todayInTaipei().slice(0, 4))
+  const [photoError, setPhotoError] = useState('')
+  const [readingPhoto, setReadingPhoto] = useState(false)
   const [rowErrors, setRowErrors] = useState<Record<number, string>>({})
   const [saving, setSaving] = useState(false)
   const [savedCount, setSavedCount] = useState(0)
@@ -2157,6 +2163,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   const editorId = useId()
   const editorTool = useRef<HTMLSelectElement>(null)
   const quickInput = useRef<HTMLTextAreaElement>(null)
+  const photoRequest = useRef<AbortController | null>(null)
   const pending = useRef(new Map<number, { payload: string; id: string }>())
   const validationErrors = new Map<number, string>()
   const readyRows = rows.flatMap(({ key, draft }) => {
@@ -2178,6 +2185,11 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
   const selectedPosition = positions.find((position) => position.tool_number === selected?.draft.tool)
   const selectedIsReady = selectedKey !== null && readyKeys.has(selectedKey)
   const selectedError = selected && (validationErrors.get(selected.key) || rowErrors[selected.key])
+  const incompletePhotoRows = rows.filter((row) => row.photo && !readyKeys.has(row.key))
+  const needsPhotoYear = photoRows.some(({ date }) => /^(?:\d{1,2}\/\d{1,2}|\d{4})$/.test(date.normalize('NFKC').trim()))
+  const validPhotoYear = /^(?:19|20)\d{2}$/.test(photoYear) && photoYear <= todayInTaipei().slice(0, 4)
+
+  useEffect(() => () => photoRequest.current?.abort(), [])
 
   const fitQuickInput = useCallback(() => {
     const input = quickInput.current
@@ -2240,6 +2252,52 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
     }
   }
 
+  const appendDrafts = (drafts: Omit<ToolChangeEntryRow, 'key'>[]) => {
+    const blank = rows.find((row) => !hasToolChangeDraft(row))
+    const imported = drafts.map((row, index) => ({
+      ...row, key: index === 0 && blank ? blank.key : nextRow.current++,
+    }))
+    setRows([...rows.filter(hasToolChangeDraft), ...imported])
+    if (!selected || selectedIsReady || !hasToolChangeDraft(selected)) setSelectedKey(null)
+  }
+
+  const closePhoto = () => {
+    photoRequest.current?.abort()
+    photoRequest.current = null
+    setReadingPhoto(false)
+    setPhotoRows([])
+    setPhotoError('')
+    setPhotoOpen(false)
+  }
+
+  const readPhoto = async (file?: File) => {
+    if (!file || locked || photoRequest.current) return
+    const request = new AbortController()
+    photoRequest.current = request
+    setReadingPhoto(true)
+    setPhotoRows([])
+    setPhotoError('')
+    try {
+      const result = await recognizeToolChangePhoto(file, request.signal)
+      if (!request.signal.aborted) setPhotoRows(result)
+    } catch (failure) {
+      if (!request.signal.aborted) setPhotoError(messageFor(failure))
+    } finally {
+      if (photoRequest.current === request) {
+        photoRequest.current = null
+        setReadingPhoto(false)
+      }
+    }
+  }
+
+  const importPhotoRows = () => {
+    if (locked || readingPhoto || (needsPhotoYear && !validPhotoYear)) return
+    const tools = new Set(positions.map(({ tool_number }) => tool_number))
+    appendDrafts(photoRows.map((photo) => ({ photo, draft: toolChangeDraftFromPhoto(photo, photoYear, tools) })))
+    setQuickFeedback({ text: `已帶入 ${formatNumber(photoRows.length)} 筆照片資料，請核對待儲存清單並補填缺少的欄位。`, invalid: false })
+    closePhoto()
+  }
+
   const importQuickRows = () => {
     const problems: string[] = []
     const tools = new Set(positions.map(({ tool_number }) => tool_number))
@@ -2263,12 +2321,7 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
     }
     if (!drafts.length) return
 
-    const blank = rows.find((row) => !hasToolChangeDraft(row))
-    const imported = drafts.map((draft, index) => ({
-      key: index === 0 && blank ? blank.key : nextRow.current++, draft,
-    }))
-    setRows([...rows.filter(hasToolChangeDraft), ...imported])
-    if (!selected || selectedIsReady || !hasToolChangeDraft(selected)) setSelectedKey(null)
+    appendDrafts(drafts.map((draft) => ({ draft })))
     setQuickText('')
     setQuickFeedback({ text: `已帶入 ${formatNumber(drafts.length)} 筆，請核對後儲存。`, invalid: false })
   }
@@ -2334,6 +2387,8 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         <div className="tool-batch-quick-actions">
           <p>每行一筆，以空格或 + 分隔刀號、日期、時間、壽命、原因、處置。原因用 A～D 或說明，處置 1 換一角、2 換一片。</p>
           <div className="tool-batch-quick-buttons">
+            {!isLocalDataMode && <button type="button" className="button tool-change-action" disabled={locked || !positions.length}
+              aria-expanded={photoOpen} onClick={() => photoOpen ? closePhoto() : setPhotoOpen(true)}><Camera aria-hidden="true" />拍照辨識</button>}
             <button type="button" className="button tool-change-action" disabled={locked || !positions.length}
               aria-expanded={Boolean(selected)} aria-controls={selected ? editorId : undefined} onClick={addRow}>單筆輸入</button>
             <button type="button" className="button tool-change-action" disabled={locked || !hasQuickText || !positions.length} onClick={importQuickRows}>批次填入</button>
@@ -2341,7 +2396,43 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
         </div>
         {quickFeedback && <p className={quickFeedback.invalid ? 'form-error' : 'form-message'} role={quickFeedback.invalid ? 'alert' : 'status'}>{quickFeedback.text}</p>}
       </div>
+      {photoOpen && <section className="tool-photo-import" aria-label="拍照辨識" aria-busy={readingPhoto}>
+        <p className="option-help">照片會傳送至 OpenAI 辨識。表格可以一次拍多筆。</p>
+        <div className="tool-photo-sources">
+          <label className="button tool-change-action"><Camera aria-hidden="true" />拍照
+            <input className="tool-photo-file" type="file" aria-label="拍照" accept="image/*" capture="environment" disabled={locked || readingPhoto}
+              onChange={(event) => { void readPhoto(event.target.files?.[0]); event.target.value = '' }} />
+          </label>
+          <label className="button tool-change-action"><FileUp aria-hidden="true" />選擇照片
+            <input className="tool-photo-file" type="file" aria-label="選擇照片" accept="image/*" disabled={locked || readingPhoto}
+              onChange={(event) => { void readPhoto(event.target.files?.[0]); event.target.value = '' }} />
+          </label>
+        </div>
+        {readingPhoto && <p className="form-message" role="status">辨識中…</p>}
+        {photoError && <p className="form-error" role="alert">{photoError}</p>}
+        {photoRows.length > 0 && <>
+          {needsPhotoYear && <Field label="西元年份">
+            <input className="tool-photo-year" type="text" inputMode="numeric" maxLength={4} value={photoYear} aria-invalid={!validPhotoYear}
+              disabled={locked} onChange={(event) => setPhotoYear(event.target.value.trim())}
+              onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} />
+          </Field>}
+          {needsPhotoYear && <p className="option-help">確認只有月日的紀錄要套用哪一年。照片上有完整年份的日期沿用原值。</p>}
+          <ol className="tool-batch-list">
+            {photoRows.map((row, index) => <li className="tool-batch-list-item" key={index}>
+              <strong>{index + 1}. {row.tool || '刀號待補'}</strong>
+              <span>{row.date || '日期待補'} · {row.time || '時間待補'}</span>
+              <span>{row.pieces || '壽命待補'}</span>
+              <span>{row.reason || '原因待補'}</span>
+              <span>{row.action || '處置待補'}</span>
+            </li>)}
+          </ol>
+          <button type="button" className="button tool-change-action" disabled={locked || (needsPhotoYear && !validPhotoYear)}
+            onClick={importPhotoRows}>確認並帶入 {formatNumber(photoRows.length)} 筆</button>
+        </>}
+      </section>}
       {selected && <fieldset id={editorId} className="tool-batch-row" disabled={locked || !positions.length} aria-label="換刀紀錄輸入欄">
+        {selected.photo && <p className="option-help">照片辨識原文：{[selected.photo.tool, selected.photo.date, selected.photo.time,
+          selected.photo.pieces, selected.photo.reason, selected.photo.action].map((value) => value || '—').join(' · ')}</p>}
         <ToolChangeFields draft={selectedPosition ? selected.draft : { ...selected.draft, tool: '' }}
           change={(draft) => updateRow(selected.key, draft)} positions={positions}
           disabled={locked || !positions.length} toolSelectRef={editorTool} />
@@ -2349,6 +2440,17 @@ function ToolChangeEntry({ positions, disabled, suggestedTool, onSaving, onSaved
           onClick={() => removeRow(selected.key)}><Trash2 aria-hidden="true" /></button>}
         {selectedError && <p className="form-error" role="alert">{selectedError}</p>}
       </fieldset>}
+      {incompletePhotoRows.length > 0 && <div className="tool-photo-incomplete">
+        <p className="option-help">照片辨識有 {formatNumber(incompletePhotoRows.length)} 筆待補填</p>
+        <ul className="tool-batch-list" aria-label="需補填的照片紀錄">
+          {incompletePhotoRows.map(({ key, draft, photo }) => <li key={key}>
+            <button type="button" className="tool-batch-list-item" aria-pressed={selectedKey === key} disabled={locked} onClick={() => selectRow(key)}>
+              <strong>第 {key} 筆 · {draft.tool || photo?.tool || '刀號待補'}</strong>
+              <span>{draft.date || '日期待補'} · {draft.time || '時間待補'}</span><span>編輯待補欄位</span>
+            </button>
+          </li>)}
+        </ul>
+      </div>}
       {readyRows.length > 0 && <ul className="tool-batch-list" aria-label="待儲存換刀紀錄">
         {readyRows.map(({ key, draft }) => <li key={key}>
           <button type="button" className="tool-batch-list-item" aria-pressed={selectedKey === key} disabled={locked} onClick={() => selectRow(key)}>

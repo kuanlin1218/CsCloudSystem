@@ -3641,9 +3641,19 @@ GitHub Summary：重整訂單完工預估版面並收合歷史訂單與計算依
 修改檔案：src/App.tsx、README.md、工作交接紀錄.md、專案修改紀錄.txt。
 驗證：CSS、TypeScript 與建置通過。Vite 有兩個大型 JavaScript 區塊警告。本機 Chrome 以示範資料確認移除成功後立即提示，約 3 秒後自動隱藏。
 SQL：不需要執行。
-手機瀏覽器：待實機確認。Excel 移除入口只在電腦版。
-主畫面 PWA：待實機確認。Excel 移除入口只在電腦版。
+實機驗證：使用者回報 Excel 參考資料移除成功提示自動隱藏確認 OK。
+手機瀏覽器：本項僅適用電腦版。預估頁重整的手機驗證仍待分項回報。
+主畫面 PWA：本項僅適用電腦版。預估頁重整的 PWA 驗證仍待分項回報。
 GitHub Summary：讓預估 Excel 參考資料的移除成功提示自動隱藏。
+
+2026-12-15
+修改內容：換刀紀錄新增手寫照片辨識，支援拍照與選圖、批次預覽、月日共用年份及待補填清單。沿用既有換刀驗證及儲存。
+修改檔案：src/App.tsx、src/lib/toolChangePhoto.ts、src/styles.css、supabase/functions/tool-change-photo/index.ts、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+SQL：不需要執行。需設定 Edge Function Secrets 並部署辨識函式和網站後，才能連線辨識。
+驗證：CSS、TypeScript 及建置通過。Vite 有兩個超過 500 kB 的 JavaScript 區塊警告。11 筆辨識文字測試為 9 筆通過、2 筆待補填。辨識函式完成模擬驗證，正式 OpenAI API 尚未連線實測。
+手機瀏覽器：待實機確認拍照、相簿、補填、儲存及直向日期框和原生日期選擇器。
+主畫面 PWA：待實機確認拍照、相簿、補填、儲存及直向日期框和原生日期選擇器。
+GitHub Summary：新增手寫換刀紀錄拍照辨識、批次預覽及待補填清單。
 
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
