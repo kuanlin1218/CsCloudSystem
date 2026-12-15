@@ -3664,6 +3664,16 @@ SQL：不需要執行。需更新網站前端。捷徑流程無需 OpenAI API �
 主畫面 PWA：待實機確認返回位置、回填、儲存及直向日期框和原生選擇器。
 GitHub Summary：新增 iPhone 捷徑辨識結果回填換刀紀錄。
 
+2026-12-15
+修改內容：因辨識效果不佳，移除換刀頁的 iPhone 捷徑、拍照辨識、照片預覽、回填及對應的 Edge Function，沿用快速輸入、批次填入及單筆輸入。
+修改檔案：src/App.tsx、src/styles.css、README.md、工作交接紀錄.md、專案修改紀錄.txt。
+移除檔案：src/lib/toolChangePhoto.ts、supabase/functions/tool-change-photo/index.ts。
+SQL：不需要執行。兩項辨識功能先前未由本對話上傳或部署。本次未變更遠端設定。
+驗證：CSS、TypeScript 及建置皆通過，Vite 有兩個大型 JavaScript 區塊警告。批次輸入格式、同時不同刀號、缺欄位及手機 QR 登入入口已核對。
+手機瀏覽器：待實機確認單筆、批次及直向日期框和原生選擇器。
+主畫面 PWA：待實機確認單筆、批次及直向日期框和原生選擇器。
+GitHub Summary：移除換刀紀錄的 iPhone 捷徑與拍照辨識。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

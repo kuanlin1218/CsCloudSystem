@@ -5995,7 +5995,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   line-height: 1.4;
 }
 
-.tool-batch-quick-buttons { /* 快速輸入 → 拍照辨識、單筆輸入與批次填入按鈕 */
+.tool-batch-quick-buttons { /* 快速輸入 → 單筆輸入與批次填入按鈕 */
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -6004,48 +6004,6 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 .tool-batch-quick .form-error { /* 依輸入行號逐行顯示錯誤 */
   white-space: pre-line;
-}
-
-.tool-photo-import, .tool-photo-incomplete { /* 換刀紀錄 → 照片辨識預覽與待補填清單 */
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  margin: 8px 0;
-  padding: 8px;
-  border: 1px solid #74503b;
-  border-radius: 6px;
-}
-
-.tool-photo-import > p, .tool-photo-incomplete > p, .tool-photo-import .tool-batch-list, .tool-photo-incomplete .tool-batch-list { /* 照片辨識 → 說明、狀態與紀錄列之間的間距 */
-  margin: 0;
-}
-
-.tool-photo-sources { /* 拍照與從相簿選取照片的按鈕 */
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tool-photo-sources > label { /* 原生相機與選圖控制項覆蓋對應按鈕的點按範圍 */
-  position: relative;
-}
-
-.tool-photo-sources > label:focus-within { /* 鍵盤選取照片來源時顯示焦點 */
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-.tool-photo-file { /* 手機原生拍照／相簿檔案選擇入口 */
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.tool-photo-import > .tool-change-action { /* 照片預覽 → 確認並帶入按鈕 */
-  justify-self: start;
 }
 
 .tool-batch-actions { /* 換刀紀錄底部的加入下一筆與儲存 */
@@ -6101,7 +6059,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 @media (max-width: 620px) { /* 手機版｜換刀紀錄 → 選取紀錄的移除按鈕 */
-  .tool-batch-quick-actions { /* 快速輸入 → 格式說明在上，操作按鈕在下 */
+  .tool-batch-quick-actions { /* 快速輸入 → 格式說明在上，兩顆操作按鈕在下 */
     grid-template-columns: minmax(0, 1fr);
   }
 
