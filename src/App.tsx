@@ -1227,6 +1227,31 @@ function summarizeMachineProduction(records: ProductionRecord[]) {
   return { totals, stageTotals }
 }
 
+const scheduledMachineMinutes: Record<ProductionOvertime, number> = { none: 540, '18:00': 600, '19:00': 660, '20:00': 720 }
+const machineUtilizationFormat = new Intl.NumberFormat('zh-TW', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+function summarizeMachineDailyReports(records: ProductionRecord[], workDate: string | undefined) {
+  const totals = new Map<string, { quantity: number; actualMinutes: number; scheduledMinutes: number }>()
+  if (!workDate) return totals
+  for (const record of records) {
+    if (record.work_date !== workDate) continue
+    const machine = productionOrderKey(record.machine)
+    const previous = totals.get(machine)
+    totals.set(machine, {
+      quantity: (previous?.quantity ?? 0) + record.quantity,
+      actualMinutes: (previous?.actualMinutes ?? 0) + record.total_minutes,
+      scheduledMinutes: Math.max(previous?.scheduledMinutes ?? 0, scheduledMachineMinutes[record.overtime ?? 'none']),
+    })
+  }
+  return totals
+}
+
+function formatMachineWorkDuration(minutes: number) {
+  const hours = Math.floor(minutes / 60)
+  const remainder = minutes % 60
+  return remainder ? `${formatNumber(hours)} 時 ${remainder} 分` : `${formatNumber(hours)} 時`
+}
+
 function defaultMachineWorkDate(records: ProductionRecord[], machineCode: string) {
   const todayDate = todayInTaipei()
   return records.some((record) => record.work_date === todayDate && productionOrderKey(record.machine) === machineCode)
@@ -1315,6 +1340,22 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
         || productionStages.indexOf(a.stage) - productionStages.indexOf(b.stage)),
     }
   }, [listedRecords])
+  // 總覽與看板以「綜合資訊」日期為準，依機台加總當日各訂單的產量與工時。
+  const dailyReports = useMemo(() => summarizeMachineDailyReports(records, latestDay.date), [records, latestDay.date])
+  const utilizationRanking = useMemo(() => {
+    const ranked = machines.flatMap((machine) => {
+      const utilization = dailyReports.get(productionOrderKey(machine.value))
+      if (!utilization) return []
+      const rate = utilization.actualMinutes / utilization.scheduledMinutes
+      return [{ machine, rate, label: machineUtilizationFormat.format(rate) }]
+    }).sort((a, b) => b.rate - a.rate || a.machine.value.localeCompare(b.machine.value, 'zh-TW', { numeric: true }))
+    let place = 0
+    return ranked.map((entry, index) => {
+      // 排名以圖卡顯示的一位小數為準，相同百分比並列。
+      if (entry.label !== ranked[index - 1]?.label) place = index + 1
+      return { ...entry, place }
+    })
+  }, [machines, dailyReports])
   const setup = setupEntry?.machine
   const activeMachine = (setup ?? report?.machine)?.value
   const activeMachineRecords = useMemo(() => {
@@ -1365,7 +1406,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
       }}>加工總覽</button>} />
     <div className="production-entry-workspace" ref={boardWorkspace}
       style={boardMode ? { '--production-board-columns': boardColumns } as CSSProperties : undefined}>
-      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label="使用中的機台與最近加工數量">
+      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label="使用中的機台與綜合資訊">
         {!machines.length && <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
@@ -1380,6 +1421,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           const hasOpenDispatch = Boolean(assignment && order && !orderCompleted)
           const stage = assignment?.stage ?? productionStageOf(recent?.process_stage)
           const count = productCode ? totals.get(machineProductionKey(machine.value, productCode, stage)) ?? 0 : null
+          const dailyReport = dailyReports.get(machineCode)
           const stageCount = productCode ? stageTotals.get(productStageKey(productCode, stage)) ?? 0 : null
           const orderQuantity = order?.order_quantity ?? 0
           const progressPercent = stageCount !== null && orderQuantity > 0
@@ -1418,12 +1460,18 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                     {productCode && <span className="production-machine-tile-stage">{PRODUCTION_STAGES[stage]}{!boardMode && order?.order_locked ? '・已鎖定' : ''}</span>}
                     {(boardMode || !productCode) && <span className="production-machine-tile-status">{hasOpenDispatch ? '已派工' : '目前無派工'}</span>}
                   </span>
-                  {count !== null && <span className="production-machine-tile-total">
-                    <span className="production-machine-tile-caption">本機累計</span>
-                    <span className="production-machine-tile-count">
-                      <strong style={{ '--machine-count-length': formatNumber(count).length } as CSSProperties}>{formatNumber(count)}</strong>
+                  <span className="production-machine-tile-total">
+                    {count !== null && <>
+                      <span className="production-machine-tile-caption">本機累計</span>
+                      <span className="production-machine-tile-count">
+                        <strong style={{ '--machine-count-length': formatNumber(count).length } as CSSProperties}>{formatNumber(count)}</strong>
+                      </span>
+                    </>}
+                    <span className="production-machine-tile-utilization"
+                      title={dailyReport ? `加工 ${formatNumber(dailyReport.actualMinutes)} 分鐘／排定 ${formatNumber(dailyReport.scheduledMinutes)} 分鐘` : undefined}>
+                      稼動率 <strong>{dailyReport ? machineUtilizationFormat.format(dailyReport.actualMinutes / dailyReport.scheduledMinutes) : '未登記'}</strong>
                     </span>
-                  </span>}
+                  </span>
                 </span>
               </span>
               {(orderCompleted || progressPercent !== null || (!boardMode && stageCount !== null)) && <span className="production-machine-tile-order">
@@ -1441,23 +1489,52 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                 </span>}
               </span>}
               {boardMode && productCode && <ProductionBoardOrderDetails order={order} remaining={remaining} />}
+              <span className="production-machine-daily-details" data-unreported={!dailyReport || undefined}>
+                <span>
+                  <span>最近產量</span>
+                  <strong>{dailyReport ? `${formatNumber(dailyReport.quantity)} 顆` : '未登記'}</strong>
+                </span>
+                <span>
+                  <span>實際／排定工時</span>
+                  <strong>{dailyReport ? `${formatMachineWorkDuration(dailyReport.actualMinutes)}／${formatMachineWorkDuration(dailyReport.scheduledMinutes)}` : '未登記'}</strong>
+                </span>
+              </span>
             </MachineTile>
           </article>
         })}
         <section className="production-machine-report production-entry-latest" aria-labelledby="production-entry-latest-title">
           <header>
-            <h2 id="production-entry-latest-title">最近加工數量</h2>
+            <h2 id="production-entry-latest-title">綜合資訊</h2>
             {latestDay.date && <time dateTime={latestDay.date}>{formatDate(latestDay.date)}</time>}
           </header>
-          {latestDay.groups.length ? <ul>
-            {latestDay.groups.map(({ code, stage, results }) => <li key={productionStageKey(code, stage)}>
-              <span className="production-entry-latest-product">
-                <span className="production-entry-latest-code" title={code}>{code}</span>
-                <small>{PRODUCTION_STAGES[stage]}</small>
-              </span>
-              <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)}</strong>
-            </li>)}
-          </ul> : <p>尚無加工紀錄</p>}
+          <div className="production-entry-latest-quantity">
+            <h3>最近加工數量</h3>
+            {latestDay.groups.length ? <ul>
+              {latestDay.groups.map(({ code, stage, results }) => <li key={productionStageKey(code, stage)}>
+                <span className="production-entry-latest-product">
+                  <span className="production-entry-latest-code" title={code}>{code}</span>
+                  <small>{PRODUCTION_STAGES[stage]}</small>
+                </span>
+                <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)}</strong>
+              </li>)}
+            </ul> : <p>尚無加工紀錄</p>}
+          </div>
+          <div className="production-entry-utilization-ranking">
+            <h3>稼動率排名</h3>
+            {utilizationRanking.length ? <ol>
+              {utilizationRanking.map(({ machine, rate, label, place }) => {
+                const fillPercent = Math.min(100, rate * 100)
+                return <li key={machine.id}>
+                  <span>{place}. {machine.value}</span>
+                  <span className="production-entry-utilization-track" role="progressbar"
+                    aria-label={`${machine.value} 稼動率`} aria-valuenow={fillPercent} aria-valuetext={label}>
+                    <span style={{ width: `${fillPercent}%` }} />
+                  </span>
+                  <strong>{label}</strong>
+                </li>
+              })}
+            </ol> : <p>尚無稼動率資料</p>}
+          </div>
         </section>
       </div>}
     </div>

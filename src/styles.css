@@ -3053,7 +3053,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   min-width: 0; /* 機台圖塊與加工數量清單隨窄螢幕縮小 */
 }
 
-/* 手機與電腦共用｜加工總覽 → 機台圖塊網格末端的最近加工數量 */
+/* 手機與電腦共用｜加工總覽與看板 → 機台圖塊網格末端的綜合資訊 */
 .production-entry-latest {
   min-width: 0; /* 長產品編號在版面內換行 */
 }
@@ -3068,20 +3068,26 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .production-entry-latest h2 {
   margin: 0; /* 摘要標題沿卡片上緣對齊 */
-  font-size: 17px; /* 最近加工數量標題字級 */
+  font-size: 17px; /* 綜合資訊圖卡標題字級 */
+}
+
+.production-entry-latest h3 {
+  margin: 0 0 4px; /* 最近加工數量與稼動率排名標題下方的間距 */
+  color: #a5c8db;
+  font-size: 13px;
 }
 
 .production-entry-latest :is(time, small, p) {
   color: #9fb7c4; /* 加工日期、類型與空白狀態的輔助字色 */
 }
 
-.production-entry-latest ul {
-  margin: 0; /* 標題與首筆產品沿用圖塊的列間距 */
-  padding: 0; /* 產品與標題左側對齊 */
-  list-style: none; /* 產品採分隔線清單 */
+.production-entry-latest :is(ul, ol, p) {
+  margin: 0; /* 加工數量、排名及空白提示緊接各自標題 */
+  padding: 0; /* 清單與小標題左側對齊 */
+  list-style: none; /* 加工數量以分隔線區分，機台排名顯示並列名次 */
 }
 
-.production-entry-latest li {
+.production-entry-latest-quantity li {
   display: grid; /* 產品及類型在左，數量在右 */
   grid-template-columns: minmax(0, 1fr) minmax(0, auto); /* 留出數字欄，長產品編號可折行 */
   align-items: baseline; /* 產品與數量的文字底線對齊 */
@@ -3096,9 +3102,42 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-entry-latest strong {
-  color: var(--entry-accent); /* 突顯各產品當日加工總數量 */
-  font-family: var(--font-family-monospace); /* 數量沿用全站等寬數字 */
-  text-align: end; /* 各產品的加工總數量靠右對齊 */
+  color: var(--entry-accent); /* 突顯當日加工總數量與各機台稼動率 */
+  font-family: var(--font-family-monospace); /* 數量與百分比沿用全站等寬數字 */
+  text-align: end; /* 數量與百分比沿圖卡右緣對齊 */
+}
+
+.production-entry-utilization-ranking {
+  padding-block-start: 6px; /* 與上方的最近加工數量分開 */
+  border-block-start: 1px solid var(--entry-line);
+}
+
+.production-entry-utilization-ranking li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; /* 名次與機台在左，進度條與百分比在右 */
+  align-items: center;
+  gap: 8px;
+  padding-block: 3px;
+  font-size: 13px;
+  overflow-wrap: anywhere; /* 長機台編號留在排名欄內 */
+}
+
+.production-entry-utilization-ranking li > strong {
+  min-inline-size: 6ch; /* 對齊各列進度條，保留 100.0% 的寬度 */
+}
+
+.production-entry-utilization-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--entry-line); /* 稼動率的未填滿區域 */
+}
+
+.production-entry-utilization-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--entry-accent); /* 青綠色長度對應此機台的稼動率 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 機台圖塊 */
@@ -3232,6 +3271,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   overflow-wrap: anywhere; /* 日期與剩餘量可在窄圖塊內折行 */
   color: #eef5fa;
   font-size: clamp(14px, 1.3vw, 18px);
+}
+
+/* 加工總覽與看板 → 機台圖卡下方的本機最近加工量與實際／排定工時 */
+.production-machine-daily-details {
+  display: none; /* 這兩項只在電腦版圖卡顯示 */
 }
 
 .production-machine-tile {
@@ -3496,6 +3540,18 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 .production-machine-tile-count > small {
   flex: none; /* 為「顆」保留完整字寬 */
+}
+
+/* 手機與電腦共用｜加工管理系統 → 加工總覽與看板 → 本機累計下方的稼動率 */
+.production-machine-tile-utilization {
+  color: #a5c8db;
+  font-size: clamp(11px, 8cqi, 14px); /* 稼動率與加工類型採相同字級範圍 */
+  line-height: 1.2;
+  text-align: end; /* 與上方的本機累計顆數靠右對齊 */
+}
+
+.production-machine-tile-utilization > strong {
+  color: var(--entry-accent); /* 稼動率數值使用機台圖塊的青綠色 */
 }
 
 .production-machine-tile-order-summary {
@@ -3986,6 +4042,99 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 @media (min-width: 621px) { /* 電腦版｜加工管理系統 → 開始此條件的設定 */
 
+  /* 電腦版｜加工管理系統 → 加工總覽與看板 → 機台及綜合資訊圖卡各列等高 */
+  .production-entry-page .production-machine-tiles:has(> .production-machine-tile) {
+    grid-auto-rows: 1fr; /* 以內容最高的一列為準，讓所有圖卡高度一致 */
+  }
+
+  .production-entry-page[data-board] .production-machine-tiles:has(> .production-machine-tile) {
+    height: max-content; /* 綜合資訊較長時，讓整組等高圖卡可在標題下方捲動 */
+    align-self: start; /* 圖卡高度由內容決定，較高的視窗把剩餘留白留在網格下方 */
+  }
+
+  /* 電腦版｜加工總覽與看板 → 綜合資訊圖卡的標題、產量與稼動率排名間距 */
+  .production-entry-page .production-machine-tiles > .production-machine-report.production-entry-latest {
+    gap: 3px;
+    padding-block: 7px;
+    line-height: 1.3;
+  }
+
+  .production-entry-latest h3 {
+    margin-block-end: 2px;
+  }
+
+  .production-entry-latest-quantity li {
+    padding-block: 3px;
+  }
+
+  .production-entry-utilization-ranking {
+    padding-block-start: 4px;
+  }
+
+  .production-entry-utilization-ranking li {
+    padding-block: 1px;
+  }
+
+  /* 電腦版｜加工看板 → 機台圖卡內的列間距及交期資訊留白 */
+  .production-entry-page[data-board] .production-machine-tile > .production-machine-report {
+    gap: 5px;
+    padding-block: 7px;
+  }
+
+  .production-board-details {
+    padding-block: 3px;
+  }
+
+  .production-board-detail {
+    gap: 1px;
+  }
+
+  /* 電腦版｜加工總覽與看板 → 機台圖卡底部的最近產量與實際／排定工時 */
+  .production-machine-tile > .production-machine-report {
+    display: flex;
+    flex-direction: column; /* 上方保留機台與訂單資訊，底部資訊列可貼齊卡片下緣 */
+  }
+
+  .production-machine-tile-heading {
+    align-self: stretch; /* 車床照片與產品資訊維持原本的雙欄寬度 */
+  }
+
+  .production-machine-daily-details {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); /* 右欄留較多寬度給兩組工時 */
+    align-items: end;
+    gap: 8px;
+    margin-block-start: auto; /* 等高圖卡的資訊列從底部對齊 */
+    padding-block-start: 5px;
+    border-block-start: 1px solid var(--entry-line); /* 一條細線分隔上方訂單資訊 */
+    color: #a5c8db;
+    font-size: 12px;
+  }
+
+  .production-machine-daily-details > span {
+    display: grid;
+    gap: 2px;
+    overflow-wrap: anywhere; /* 窄桌面圖卡允許較長的數字與工時折行 */
+  }
+
+  .production-machine-daily-details > span:last-child {
+    text-align: end; /* 工時與上方的本機累計、稼動率對齊 */
+  }
+
+  .production-machine-daily-details strong {
+    color: #eef5fa;
+    font-size: clamp(13px, 1.1vw, 16px);
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums; /* 工時與顆數使用等寬數字 */
+  }
+
+  .production-machine-daily-details:not([data-unreported]) > span:first-child > strong {
+    color: var(--entry-accent); /* 最近產量使用與本機累計相同的青綠色 */
+  }
+
+  .production-machine-daily-details[data-unreported] strong {
+    color: inherit; /* 未登記提示沿用欄名的淡色 */
+  }
 
   /* 電腦版｜加工管理系統 → 加工數量登記與查詢 → 頁面標題與表單外框 */
   :is(.production-entry-page, .production-query-page) .page-title { /* 電腦版｜加工管理系統 → 加工數量登記與加工數量查詢 → 加工管理系統 → 加工數量登記與查詢 → 頁面標題與表單外框 → 選取此元件 */
@@ -6895,7 +7044,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   }
 
   /* 手機版｜加工管理系統 → 加工總覽 → 最近加工數量 */
-  .production-entry-latest li {
+  .production-entry-latest-quantity li {
     display: flex; /* 先保留右側顆數的完整寬度，再分配左側產品資訊 */
     white-space: nowrap; /* 產品編號、加工類型與顆數維持同一行 */
   }
@@ -6917,7 +7066,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     flex-shrink: 0; /* 保留「成品」或「半成品」的完整文字 */
   }
 
-  .production-entry-latest li > strong {
+  .production-entry-latest-quantity li > strong {
     flex: 0 0 auto; /* 完整保留千分位數字與「顆」，靠齊卡片內側右緣 */
   }
 
