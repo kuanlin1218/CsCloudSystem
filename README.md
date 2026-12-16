@@ -4,6 +4,16 @@
 
 前端使用 React、TypeScript 與 Vite，雲端資料使用 Supabase Free，可由 GitHub Pages 自動部署。管理員使用指定的 Supabase 帳號登入；訪客可免登入唯讀查看資料，但無法新增、修改、刪除、盤點、匯出或還原。刪除、完整備份與還原會再要求一次管理員帳號密碼。專案不含 Lovable 套件、執行環境或任何平台綁定。
 
+## 專案文件導覽
+
+- [`AGENTS.md`](AGENTS.md)：AI 共用開發規範與修改後收尾流程（ChatGPT Work、OpenAI Codex、Google Antigravity 共用）
+- [`README.md`](README.md)：專案介紹、本機啟動、Supabase 設定與部署指南（本文件）
+- [`PROJECT.md`](PROJECT.md)：系統架構、核心檔案職責、資料流與功能模組說明
+- [`PROGRESS.md`](PROGRESS.md)：目前開發進度、待實機確認項目與待辦事項（詳細歷史見 [`工作交接紀錄.md`](工作交接紀錄.md)）
+- [`CHANGELOG.md`](CHANGELOG.md)：程式修改紀錄與標準記錄格式（完整歷史明細見 [`專案修改紀錄.txt`](專案修改紀錄.txt)）
+
+接續開發時先讀 [AGENTS.md](AGENTS.md) 與 [PROGRESS.md](PROGRESS.md)，再用 [PROJECT.md](PROJECT.md) 定位當次任務涉及的元件、資料表及操作規格。
+
 ## 已完成功能
 
 - 深色細格線介面、桌面側欄與手機版選單
@@ -155,7 +165,7 @@
 - 庫存盤點表格依刀具資料的最後更新時間由新到舊排列；完成盤點、出入庫或編輯後，最近更新的刀具會排在較上方
 - 側邊選單右上角的 X 是手機版關閉選單按鈕，只會在 620px 以下的手機側邊選單顯示；621px 以上電腦版會保持隱藏，不會被共用 icon-button 樣式重新顯示
 - 入庫與出庫彈窗、負庫存提示、重複送出防護
-- 自訂登入名稱 `kuanlin`，實際身分由 Supabase Auth Email／密碼安全驗證
+- 本機版本的登入名稱為 `admin`，設定集中在 `src/lib/auth.ts` 的 `OWNER_USERNAME`。實際身分由 Supabase Auth 驗證。
 - 登入名稱欄位只接受英文字母與數字，並關閉手機鍵盤的自動大寫、拼字修正與拼字檢查
 - 登入畫面提供「訪客查看」；訪客可讀取正式雲端資料，但所有寫入功能與資料匯出均停用
 - RLS 與安全交易 RPC 固定綁定單一 Supabase UID；匿名訪客只有四張業務資料表的 SELECT 權限
@@ -189,21 +199,26 @@
 
 ## 先在本機執行
 
-需要 Node.js 20 以上版本（建議 Node.js 22）。
+請在專案根目錄使用 Node.js 22 與 npm。GitHub Actions 也使用 Node.js 22。
 
-```bash
-npm install
+```powershell
+npm ci
 npm run dev
 ```
 
-終端機會顯示本機網址。未設定 Supabase 時會自動進入示範模式，示範資料存在該瀏覽器的 `localStorage`。從加工或庫存管理側欄手動進入測試模式時，會使用分頁內的另一份資料。
+終端機會顯示本機網址，預設為 `http://localhost:5173/`。未提供 Supabase 設定時會自動進入示範模式，示範資料存在該瀏覽器的 `localStorage`。有雲端設定的環境可從加工或庫存管理側欄進入測試模式，使用目前分頁內的獨立資料。測試模式適合驗證表單與操作，雲端權限及跨裝置同步需在對應的測試環境驗證。
 
-正式建置：
+正式建置與修改後檢查：
 
-```bash
+```powershell
+npm run css:check
+npm run typecheck
 npm run build
-npm run preview
 ```
+
+修改網站程式或 CSS 後依序執行上列三項檢查。若要預覽正式建置，建置成功後另執行 `npm run preview`。預覽從 `dist` 讀取上次建置結果。僅修改文件時，檢查文件內容、格式與連結即可。
+
+實機驗證使用同一版本，在實體手機分別以「手機瀏覽器」與「主畫面 PWA」操作變更涉及的畫面。日期欄需直向檢查空白與已選日期，操作原生日期選擇器返回後，確認文字與圖示完整、欄位未溢位、頁面未出現橫向捲動。分開記錄兩種模式的結果，清單見 [PROGRESS.md](PROGRESS.md)。
 
 ## 連接 Supabase Free
 
@@ -334,7 +349,7 @@ VITE_SUPABASE_URL=https://你的專案.supabase.co
 VITE_SUPABASE_ANON_KEY=你的_anon_key
 ```
 
-重新執行 `npm run dev`。雲端模式會先顯示登入畫面；管理員登入名稱為 `kuanlin`，訪客可直接按「訪客查看」。
+重新執行 `npm run dev`。雲端模式會先顯示登入畫面。本機版本的管理員登入名稱為 `admin`，以 `src/lib/auth.ts` 的 `OWNER_USERNAME` 為準。訪客可直接按「訪客查看」。
 
 > `anon`／publishable key 本來就是供瀏覽器使用；絕對不要把 `service_role` key 放進 Vite、GitHub Pages 或任何 `VITE_` 變數。真正的資料保護由 Supabase Auth、RLS 與安全 RPC 負責。
 
@@ -420,11 +435,14 @@ blade-inventory/
 ├─ public/                       # 公司 Logo、網站圖示與 iOS 鍵盤切換 QR Code
 ├─ src/
 │  ├─ lib/repository.ts          # Supabase / 示範資料存取
-│  ├─ lib/supabase.ts            # Supabase client
-│  ├─ lib/auth.ts                # 指定帳號與重新驗證
-│  ├─ App.tsx                    # 頁面與互動
+│  ├─ lib/supabase.ts            # Supabase client 與雲端／示範／測試模式切換
+│  ├─ lib/auth.ts                # 指定帳號、Passkey 與重新驗證
+│  ├─ lib/taiwanHolidays.ts      # 台灣國定假日與補假資料（2026、2027）
+│  ├─ lib/toolChanges.ts         # 換刀紀錄解析與欄位驗證
+│  ├─ App.tsx                    # 主要頁面與互動
+│  ├─ PhoneLogin.tsx             # 手機掃碼登入電腦流程
 │  ├─ styles.css                 # 唯一 CSS；依網站功能與個別元件分區
-│  └─ types.ts
+│  └─ types.ts                   # 共用資料型別
 ├─ scripts/check-css.mjs         # 單一 CSS 重複與跨元件覆蓋檢查
 ├─ supabase/schema.sql           # Schema、RLS、日常功能 RPC
 ├─ supabase/admin_data.sql       # 管理員 Excel 備份／還原 RPC
