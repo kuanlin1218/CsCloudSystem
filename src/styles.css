@@ -3055,6 +3055,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 /* 手機與電腦共用｜加工總覽與看板 → 機台圖塊網格末端的綜合資訊 */
 .production-entry-latest {
+  --production-summary-accent: #7cc8ff; /* 綜合資訊的加工數量、稼動率數字與進度條共用淺藍色 */
   min-width: 0; /* 長產品編號在版面內換行 */
 }
 
@@ -3102,7 +3103,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-entry-latest strong {
-  color: var(--entry-accent); /* 突顯當日加工總數量與各機台稼動率 */
+  color: var(--production-summary-accent); /* 當日加工總數量及各機台稼動率百分比 */
   font-family: var(--font-family-monospace); /* 數量與百分比沿用全站等寬數字 */
   text-align: end; /* 數量與百分比沿圖卡右緣對齊 */
 }
@@ -3137,7 +3138,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--entry-accent); /* 青綠色長度對應此機台的稼動率 */
+  background: var(--production-summary-accent); /* 淺藍填色長度對應此機台的稼動率 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 機台圖塊 */
