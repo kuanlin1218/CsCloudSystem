@@ -1229,21 +1229,56 @@ function summarizeMachineProduction(records: ProductionRecord[]) {
 
 const scheduledMachineMinutes: Record<ProductionOvertime, number> = { none: 540, '18:00': 600, '19:00': 660, '20:00': 720 }
 const machineUtilizationFormat = new Intl.NumberFormat('zh-TW', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const machineAverageQuantityFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 })
+const machineSecondsPerPieceFormat = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 1 })
+const machineAverageProductionDays = 5
 
 function summarizeMachineDailyReports(records: ProductionRecord[], workDate: string | undefined) {
-  const totals = new Map<string, { quantity: number; actualMinutes: number; scheduledMinutes: number }>()
+  const totals = new Map<string, { actualMinutes: number; scheduledMinutes: number }>()
   if (!workDate) return totals
   for (const record of records) {
     if (record.work_date !== workDate) continue
     const machine = productionOrderKey(record.machine)
     const previous = totals.get(machine)
     totals.set(machine, {
-      quantity: (previous?.quantity ?? 0) + record.quantity,
       actualMinutes: (previous?.actualMinutes ?? 0) + record.total_minutes,
       scheduledMinutes: Math.max(previous?.scheduledMinutes ?? 0, scheduledMachineMinutes[record.overtime ?? 'none']),
     })
   }
   return totals
+}
+
+function summarizeMachineProductionAverages(records: ProductionRecord[], workDate: string | undefined) {
+  const averages = new Map<string, { quantityPerDay: number; secondsPerPiece: number | null; days: number }>()
+  if (!workDate) return averages
+  const totalsByMachine = new Map<string, Map<string, { quantity: number; minutes: number }>>()
+  for (const record of records) {
+    if (record.work_date > workDate) continue
+    const machine = productionOrderKey(record.machine)
+    const dailyTotals = totalsByMachine.get(machine) ?? new Map<string, { quantity: number; minutes: number }>()
+    const previous = dailyTotals.get(record.work_date)
+    dailyTotals.set(record.work_date, {
+      quantity: (previous?.quantity ?? 0) + record.quantity,
+      minutes: (previous?.minutes ?? 0) + record.total_minutes,
+    })
+    totalsByMachine.set(machine, dailyTotals)
+  }
+  for (const [machine, dailyTotals] of totalsByMachine) {
+    // 電腦版圖卡使用最近有報工的日期，同日不同訂單先加總再平均。
+    const recentDays = [...dailyTotals].sort(([a], [b]) => b.localeCompare(a)).slice(0, machineAverageProductionDays)
+    let quantity = 0
+    let minutes = 0
+    for (const [, dayTotals] of recentDays) {
+      quantity += dayTotals.quantity
+      minutes += dayTotals.minutes
+    }
+    averages.set(machine, {
+      quantityPerDay: quantity / recentDays.length,
+      secondsPerPiece: quantity > 0 ? minutes * 60 / quantity : null,
+      days: recentDays.length,
+    })
+  }
+  return averages
 }
 
 function formatMachineWorkDuration(minutes: number) {
@@ -1340,8 +1375,9 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
         || productionStages.indexOf(a.stage) - productionStages.indexOf(b.stage)),
     }
   }, [listedRecords])
-  // 總覽與看板以「綜合資訊」日期為準，依機台加總當日各訂單的產量與工時。
+  // 總覽與看板以「綜合資訊」日期為準，依機台加總當日各訂單的工時。
   const dailyReports = useMemo(() => summarizeMachineDailyReports(records, latestDay.date), [records, latestDay.date])
+  const productionAverages = useMemo(() => summarizeMachineProductionAverages(records, latestDay.date), [records, latestDay.date])
   const utilizationRanking = useMemo(() => {
     const ranked = machines.flatMap((machine) => {
       const utilization = dailyReports.get(productionOrderKey(machine.value))
@@ -1422,6 +1458,8 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
           const stage = assignment?.stage ?? productionStageOf(recent?.process_stage)
           const count = productCode ? totals.get(machineProductionKey(machine.value, productCode, stage)) ?? 0 : null
           const dailyReport = dailyReports.get(machineCode)
+          const productionAverage = productionAverages.get(machineCode)
+          const utilizationLabel = dailyReport ? machineUtilizationFormat.format(dailyReport.actualMinutes / dailyReport.scheduledMinutes) : '未登記'
           const stageCount = productCode ? stageTotals.get(productStageKey(productCode, stage)) ?? 0 : null
           const orderQuantity = order?.order_quantity ?? 0
           const progressPercent = stageCount !== null && orderQuantity > 0
@@ -1469,7 +1507,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                     </>}
                     <span className="production-machine-tile-utilization"
                       title={dailyReport ? `加工 ${formatNumber(dailyReport.actualMinutes)} 分鐘／排定 ${formatNumber(dailyReport.scheduledMinutes)} 分鐘` : undefined}>
-                      稼動率 <strong>{dailyReport ? machineUtilizationFormat.format(dailyReport.actualMinutes / dailyReport.scheduledMinutes) : '未登記'}</strong>
+                      稼動率 <strong>{utilizationLabel}</strong>
                     </span>
                   </span>
                 </span>
@@ -1488,17 +1526,26 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
                   {progressSummary && <span className="production-machine-tile-order-summary">{progressSummary}</span>}
                 </span>}
               </span>}
-              {boardMode && productCode && <ProductionBoardOrderDetails order={order} remaining={remaining} />}
-              <span className="production-machine-daily-details" data-unreported={!dailyReport || undefined}>
-                <span>
-                  <span>最近產量</span>
-                  <strong>{dailyReport ? `${formatNumber(dailyReport.quantity)} 顆` : '未登記'}</strong>
+              <span className="production-machine-daily-details">
+                <span className="production-machine-daily-row">
+                  <span data-field="utilization" data-unreported={!dailyReport || undefined}>
+                    稼動率 <strong>{utilizationLabel}</strong>
+                  </span>
+                  <span data-field="work-time" data-unreported={!dailyReport || undefined} title="實際／排定工時">
+                    工時 <strong>{dailyReport ? `${formatMachineWorkDuration(dailyReport.actualMinutes)}／${formatMachineWorkDuration(dailyReport.scheduledMinutes)}` : '未登記'}</strong>
+                  </span>
                 </span>
-                <span>
-                  <span>實際／排定工時</span>
-                  <strong>{dailyReport ? `${formatMachineWorkDuration(dailyReport.actualMinutes)}／${formatMachineWorkDuration(dailyReport.scheduledMinutes)}` : '未登記'}</strong>
+                <span className="production-machine-daily-row"
+                  title={productionAverage ? `最近 ${productionAverage.days} 個加工日（最多 ${machineAverageProductionDays} 日）。單顆秒數為總報工時間除以總顆數。` : undefined}>
+                  <span data-field="average-output" data-unreported={!productionAverage || undefined}>
+                    平均產量 <strong>{productionAverage ? `${machineAverageQuantityFormat.format(productionAverage.quantityPerDay)} 顆／日` : '未登記'}</strong>
+                  </span>
+                  <span data-field="seconds-per-piece" data-unreported={productionAverage?.secondsPerPiece == null || undefined}>
+                    單顆 <strong>{productionAverage?.secondsPerPiece != null ? `${machineSecondsPerPieceFormat.format(productionAverage.secondsPerPiece)} 秒` : '—'}</strong>
+                  </span>
                 </span>
               </span>
+              {boardMode && productCode && <ProductionBoardOrderDetails order={order} remaining={remaining} />}
             </MachineTile>
           </article>
         })}

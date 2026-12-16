@@ -3273,7 +3273,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   font-size: clamp(14px, 1.3vw, 18px);
 }
 
-/* 加工總覽與看板 → 機台圖卡下方的本機最近加工量與實際／排定工時 */
+/* 加工總覽與看板 → 機台圖卡進度條下方的兩列報工資訊 */
 .production-machine-daily-details {
   display: none; /* 這兩項只在電腦版圖卡顯示 */
 }
@@ -4089,50 +4089,93 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     gap: 1px;
   }
 
-  /* 電腦版｜加工總覽與看板 → 機台圖卡底部的最近產量與實際／排定工時 */
+  /* 電腦版｜加工總覽與看板 → 機台圖卡進度條下方的兩列報工資訊 */
   .production-machine-tile > .production-machine-report {
     display: flex;
-    flex-direction: column; /* 上方保留機台與訂單資訊，底部資訊列可貼齊卡片下緣 */
+    flex-direction: column; /* 機台資訊、進度條與兩列報工資訊依序排列 */
   }
 
   .production-machine-tile-heading {
     align-self: stretch; /* 車床照片與產品資訊維持原本的雙欄寬度 */
   }
 
-  .production-machine-daily-details {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); /* 右欄留較多寬度給兩組工時 */
-    align-items: end;
-    gap: 8px;
-    margin-block-start: auto; /* 等高圖卡的資訊列從底部對齊 */
-    padding-block-start: 5px;
-    border-block-start: 1px solid var(--entry-line); /* 一條細線分隔上方訂單資訊 */
-    color: #a5c8db;
-    font-size: 12px;
+  .production-machine-tile-utilization {
+    display: none; /* 電腦版稼動率移到進度條下方第一列 */
   }
 
-  .production-machine-daily-details > span {
+  .production-machine-daily-details {
     display: grid;
-    gap: 2px;
+    gap: 4px; /* 工時與稼動率在上列，平均產量與單顆秒數在下列 */
+    padding-block-start: 5px;
+    border-block-start: 1px solid var(--entry-line); /* 一條細線分隔上方訂單資訊 */
+  }
+
+  .production-machine-daily-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); /* 右欄留較多寬度給實際與排定工時 */
+    align-items: baseline;
+    gap: 8px;
     overflow-wrap: anywhere; /* 窄桌面圖卡允許較長的數字與工時折行 */
   }
 
-  .production-machine-daily-details > span:last-child {
-    text-align: end; /* 工時與上方的本機累計、稼動率對齊 */
+  .production-machine-daily-row:last-child {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); /* 平均產量與顆／日單位使用較寬的左欄 */
   }
 
-  .production-machine-daily-details strong {
-    color: #eef5fa;
-    font-size: clamp(13px, 1.1vw, 16px);
+  .production-machine-daily-row > span:last-child {
+    text-align: end; /* 兩列右欄都靠齊圖卡內緣 */
+  }
+
+  .production-machine-daily-row > span {
+    font-size: var(--daily-label-size);
+    color: var(--daily-label-color);
+  }
+
+  .production-machine-daily-row strong {
+    font-size: var(--daily-value-size);
+    font-weight: var(--daily-value-weight);
+    color: var(--daily-value-color);
     line-height: 1.25;
     font-variant-numeric: tabular-nums; /* 工時與顆數使用等寬數字 */
   }
 
-  .production-machine-daily-details:not([data-unreported]) > span:first-child > strong {
-    color: var(--entry-accent); /* 最近產量使用與本機累計相同的青綠色 */
+  /* 電腦版｜加工總覽與看板 → 機台圖卡兩列資訊 → 稼動率字體大小與顏色 */
+  .production-machine-daily-row > [data-field="utilization"] {
+    --daily-label-size: 12px; /* 「稼動率」標籤字級 */
+    --daily-label-color: #a5c8db; /* 「稼動率」標籤顏色 */
+    --daily-value-size: clamp(12px, 1.0vw, 18px); /* 稼動率百分比字級 */
+    --daily-value-color: #fbfbfb; /* 稼動率百分比顏色 */
+    --daily-value-weight: 400; /* 稼動率百分比粗細，400 一般、700 粗體 */
   }
 
-  .production-machine-daily-details[data-unreported] strong {
+  /* 電腦版｜加工總覽與看板 → 機台圖卡兩列資訊 → 工時字體大小與顏色 */
+  .production-machine-daily-row > [data-field="work-time"] {
+    --daily-label-size: 12px; /* 「工時」標籤字級 */
+    --daily-label-color: #a5c8db; /* 「工時」標籤顏色 */
+    --daily-value-size: clamp(12px, 1.0vw, 18px); /* 實際／排定工時字級 */
+    --daily-value-color: #fbfbfb; /* 實際／排定工時顏色 */
+    --daily-value-weight: 400; /* 實際／排定工時粗細，400 一般、700 粗體 */
+  }
+
+  /* 電腦版｜加工總覽與看板 → 機台圖卡兩列資訊 → 平均產量字體大小與顏色 */
+  .production-machine-daily-row > [data-field="average-output"] {
+    --daily-label-size: 12px; /* 「平均產量」標籤字級 */
+    --daily-label-color: #a5c8db; /* 「平均產量」標籤顏色 */
+    --daily-value-size: clamp(12px, 1.0vw, 18px); /* 稼動率百分比字級 */
+    --daily-value-color: #fbfbfb; /* 稼動率百分比顏色 */
+    --daily-value-weight: 400; /* 平均產量及顆／日粗細，400 一般、700 粗體 */
+  }
+
+  /* 電腦版｜加工總覽與看板 → 機台圖卡兩列資訊 → 單顆秒數字體大小與顏色 */
+  .production-machine-daily-row > [data-field="seconds-per-piece"] {
+    --daily-label-size: 12px; /* 「單顆」標籤字級 */
+    --daily-label-color: #a5c8db; /* 「單顆」標籤顏色 */
+    --daily-value-size: clamp(12px, 1.0vw, 18px); /* 單顆秒數字級 */
+    --daily-value-color: #fbfbfb; /* 單顆秒數顏色 */
+    --daily-value-weight: 400; /* 單顆秒數粗細，400 一般、700 粗體 */
+  }
+
+  .production-machine-daily-row > span[data-unreported] > strong {
     color: inherit; /* 未登記提示沿用欄名的淡色 */
   }
 
