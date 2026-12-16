@@ -3170,11 +3170,15 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   min-height: 0;
 }
 
-.production-entry-page[data-board] .production-machine-tile > .production-machine-report {
-  --machine-photo-offset-y: 0px; /* 車床展示框與看板右欄頂端對齊 */
+/* 手機與電腦共用｜加工管理系統 → 看板模式 → 機台及最近加工數量圖卡的高度與留白 */
+.production-entry-page[data-board] .production-machine-tiles .production-machine-report {
   min-height: 0;
   gap: clamp(5px, 1dvh, 12px); /* 較矮視窗縮短看板圖塊內的間距 */
   padding-block: clamp(6px, 1.3dvh, 16px);
+}
+
+.production-entry-page[data-board] .production-machine-tile > .production-machine-report {
+  --machine-photo-offset-y: 0px; /* 車床展示框與看板右欄頂端對齊 */
 }
 
 .production-entry-page[data-board] .production-machine-tile-photo {

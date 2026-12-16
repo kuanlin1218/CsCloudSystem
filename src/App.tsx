@@ -1247,13 +1247,13 @@ function productionMachinePhoto(machineCode: string) {
 type ProductionMachineSetupMode = 'assign' | 'register' | 'edit'
 type ProductionReportResult = 'saved' | 'completed' | 'reopened' | 'reopened-only'
 
-function productionBoardColumns(width: number, height: number, machineCount: number) {
+function productionBoardColumns(width: number, height: number, tileCount: number) {
   const gap = 8
-  const columnLimit = Math.max(1, Math.min(machineCount, Math.floor((width + gap) / 220)))
+  const columnLimit = Math.max(1, Math.min(tileCount, Math.floor((width + gap) / 220)))
   let columns = 1
   let bestFit = -1
   for (let candidate = 1; candidate <= columnLimit; candidate += 1) {
-    const rows = Math.max(1, Math.ceil(machineCount / candidate))
+    const rows = Math.ceil(tileCount / candidate)
     const tileWidth = (width + gap) / candidate - gap
     const tileHeight = (height + gap) / rows - gap
     const fit = Math.min(tileWidth / 300, tileHeight / 180)
@@ -1350,7 +1350,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
     observer.observe(boardWorkspace.current)
     return () => observer.disconnect()
   }, [boardMode])
-  const boardColumns = productionBoardColumns(boardSize.width, boardSize.height, machines.length)
+  const boardColumns = productionBoardColumns(boardSize.width, boardSize.height, machines.length + 1)
   // 機台名單先取得時，在加工總覽等待其他資料的同時載入需要的照片。
   const pendingPhotos = loading ? new Set(machines.map((machine) => productionMachinePhoto(productionOrderKey(machine.value)).file)) : null
   const boardAction = boardMode ? '返回加工總覽' : '切換到看板模式'
@@ -1365,7 +1365,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
       }}>加工總覽</button>} />
     <div className="production-entry-workspace" ref={boardWorkspace}
       style={boardMode ? { '--production-board-columns': boardColumns } as CSSProperties : undefined}>
-      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label={boardMode ? '使用中的機台' : '使用中的機台與最近加工數量'}>
+      {loading ? <PageSkeleton /> : <div className="production-machine-tiles" aria-label="使用中的機台與最近加工數量">
         {!machines.length && <div className="production-entry-empty"><Factory aria-hidden="true" />{readOnly ? '目前沒有使用中的機台' : '請先在機台管理新增使用中的機台'}</div>}
         {machines.map((machine) => {
           const machineCode = productionOrderKey(machine.value)
@@ -1444,7 +1444,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
             </MachineTile>
           </article>
         })}
-        {!boardMode && <section className="production-machine-report production-entry-latest" aria-labelledby="production-entry-latest-title">
+        <section className="production-machine-report production-entry-latest" aria-labelledby="production-entry-latest-title">
           <header>
             <h2 id="production-entry-latest-title">最近加工數量</h2>
             {latestDay.date && <time dateTime={latestDay.date}>{formatDate(latestDay.date)}</time>}
@@ -1458,7 +1458,7 @@ function ProductionEntryPage({ records, productCodes, orders, machines, allMachi
               <strong>{formatNumber(calculateProductionTotals(results).totalQuantity)}</strong>
             </li>)}
           </ul> : <p>尚無加工紀錄</p>}
-        </section>}
+        </section>
       </div>}
     </div>
     {!readOnly && setupEntry && setup && <ProductionMachineSetup key={setup.id} machine={setup} recent={latest.get(productionOrderKey(setup.value))}
