@@ -1,6 +1,6 @@
 # 詮栩 CNC 雲端系統－程式修改紀錄
 
-> 本文件供 **ChatGPT Work、OpenAI Codex 與 Google Antigravity** 共同維護。
+> 本文件供 **ChatGPT Work 與 OpenAI Codex** 共同維護。
 > 本檔記錄近期變更及已核對的歷史里程碑。逐筆修改及當時的驗證見 [專案修改紀錄.txt](專案修改紀錄.txt) 與 [工作交接紀錄.md](工作交接紀錄.md)。現行規格與未完成項目分別見 [PROJECT.md](PROJECT.md) 和 [PROGRESS.md](PROGRESS.md)。
 
 ---
@@ -25,6 +25,17 @@
 ```
 
 ---
+
+## 2026-12-16｜取消 Google Antigravity 後續協作
+
+- **修改內容**：依使用者指示，後續不再將需求、實作、介面驗收或複驗工作交由 Google Antigravity。長期協作規則與新對話範本改為 ChatGPT Work、OpenAI Codex 兩套工具；介面與操作驗證由當次指定工具或使用者實機完成。既有 Antigravity 驗收紀錄保留為歷史證據，不回溯刪除。
+- **修改檔案**：`AGENTS.md`、`新對話接續指令.txt`、`README.md`、`PROGRESS.md`、`工作交接紀錄.md`、`CHANGELOG.md`。
+- **驗證與測試結果**：僅文件與協作規則調整，已核對現行角色、待辦、交接對象及文件引用；未修改網站程式、CSS、設定或 SQL，未重跑建置。
+  - 手機瀏覽器：僅文件，本次未重測。
+  - 主畫面 PWA：僅文件，本次未重測。
+- **SQL 狀態**：不需要執行。
+- **尚未解決的問題**：既有手機瀏覽器與主畫面 PWA 實機驗證仍待使用者或後續指定工具完成；本機尚未上傳 GitHub 或部署。
+- **GitHub Summary**：取消 Google Antigravity 協作並改為兩套 AI 維護流程。
 
 ## 2026-12-16｜修正鈦金屬視覺改版的四項介面驗收問題
 

@@ -6,7 +6,7 @@
 
 ## 專案文件導覽
 
-- [`AGENTS.md`](AGENTS.md)：AI 共用開發規範與修改後收尾流程（ChatGPT Work、OpenAI Codex、Google Antigravity 共用）
+- [`AGENTS.md`](AGENTS.md)：AI 共用開發規範與修改後收尾流程（ChatGPT Work、OpenAI Codex 共用）
 - [`README.md`](README.md)：專案介紹、本機啟動、Supabase 設定與部署指南（本文件）
 - [`PROJECT.md`](PROJECT.md)：系統架構、核心檔案職責、資料流與功能模組說明
 - [`PROGRESS.md`](PROGRESS.md)：目前開發進度、待實機確認項目與待辦事項（詳細歷史見 [`工作交接紀錄.md`](工作交接紀錄.md)）

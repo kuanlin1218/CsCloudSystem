@@ -1,4 +1,4 @@
-請接續維護「詮栩 CNC 雲端系統」。本指令適用於 ChatGPT Work、OpenAI Codex 與 Google Antigravity。請以繁體中文溝通及記錄。
+請接續維護「詮栩 CNC 雲端系統」。本指令適用於 ChatGPT Work 與 OpenAI Codex。請以繁體中文溝通及記錄。
 
 開始前
 
@@ -7,8 +7,8 @@
 2. 先完整閱讀並遵守 AGENTS.md，再讀 PROGRESS.md，了解目前進度、已知問題與待驗證事項。
 3. 確認你這一輪的工作。依使用者指派執行，未另行指定時依 AGENTS.md 的預設分工：
    - ChatGPT Work：整理需求、核對既有規格、寫驗收條件與交接。
-   - OpenAI Codex：修改程式、除錯、核對資料流程並驗證。
-   - Google Antigravity：驗收介面與操作；若指定由你修版面，負責該輪修改與驗證。
+   - OpenAI Codex：修改程式、除錯、核對資料流程並驗證，依任務執行必要的介面與操作檢查。
+   - 不再使用 Google Antigravity；既有驗收內容僅作歷史參考，不得交付新的任務或複驗。
 4. 同一時間只由一套 AI 修改共用資料夾。如果另一套正在寫入，先做唯讀檢查，在對話回報發現。等它完成交接後，再讀最新 PROGRESS.md 和相關檔案，接續修改。
 5. 依這次任務查閱相關段落：
    - 系統架構、資料表、操作規格與程式入口：PROJECT.md。
