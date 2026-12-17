@@ -65,6 +65,7 @@ type ForecastDraft = {
   overtimeScope: ForecastOvertimeScope
   historyFrom: string
   historyTo: string
+  startDate: string
   machineCount: number
   referenceOrderKeys: string[]
 }
@@ -95,6 +96,7 @@ const readForecastDraft = (productCode: string): ForecastDraft | null => {
       overtimeScope: isForecastOvertimeScope(value.overtimeScope) ? value.overtimeScope : 'all',
       historyFrom: typeof value.historyFrom === 'string' ? value.historyFrom : '',
       historyTo: typeof value.historyTo === 'string' ? value.historyTo : '',
+      startDate: typeof value.startDate === 'string' ? value.startDate : '',
       machineCount: Math.max(0, Number(value.machineCount)),
       referenceOrderKeys: Array.isArray(value.referenceOrderKeys) ? value.referenceOrderKeys.filter((key) => typeof key === 'string') : [],
     }
@@ -3543,6 +3545,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
   const [overtimeScope, setOvertimeScope] = useState<ForecastOvertimeScope>(storedDraft?.overtimeScope ?? 'all')
   const [historyFrom, setHistoryFrom] = useState(storedDraft?.historyFrom ?? '')
   const [historyTo, setHistoryTo] = useState(storedDraft?.historyTo ?? '')
+  const [startDate, setStartDate] = useState(storedDraft?.startDate ?? '')
   const changeCapacityScope = (scope: ForecastCapacityScope) => {
     if (scope === 'range') {
       const end = todayInTaipei()
@@ -3591,17 +3594,23 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     setMachineCount(capacityHistory.defaultMachineCount)
   }, [historyBasis, capacityHistory.defaultMachineCount])
   useEffect(() => {
-    saveForecastDraft(draftCode, { capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys })
-  }, [draftCode, capacityScope, overtimeScope, historyFrom, historyTo, machineCount, referenceOrderKeys])
+    saveForecastDraft(draftCode, { capacityScope, overtimeScope, historyFrom, historyTo, startDate, machineCount, referenceOrderKeys })
+  }, [draftCode, capacityScope, overtimeScope, historyFrom, historyTo, startDate, machineCount, referenceOrderKeys])
 
   const remainingQuantity = Math.max(orderQuantity - totalCompletedQuantity, 0)
   const { dailyQuantity: estimatedDailyQuantity, matchingDays } = forecastDailyCapacity(capacityHistory, machineCount)
+  const todayDate = todayInTaipei()
+  const tomorrow = parseLocalDate(todayDate)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const scheduleStartDate = startDate || localDateValue(tomorrow)
   const forecastResult = useMemo(() => {
     if (estimatedDailyQuantity <= 0) return { requiredWorkDays: 0, estimatedDate: '', availableWorkDays: 0, availableQuantity: 0, canMeetDeadline: null as boolean | null, quantityDifference: null as number | null }
     let pending = remainingQuantity
     let requiredWorkDays = 0
-    let estimatedDate = remainingQuantity <= 0 ? today() : ''
-    const cursor = parseLocalDate(today())
+    let estimatedDate = remainingQuantity <= 0 ? todayDate : ''
+    // 指定上工日當天即可計入產能；未指定則維持從明天開始排程。
+    const cursor = parseLocalDate(scheduleStartDate)
+    cursor.setDate(cursor.getDate() - 1)
     for (let guard = 0; pending > 0 && guard < 3660; guard += 1) {
       cursor.setDate(cursor.getDate() + 1)
       if (!isForecastWorkDay(cursor)) continue
@@ -3610,8 +3619,9 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
       if (pending <= 0) estimatedDate = localDateValue(cursor)
     }
     let availableWorkDays = 0
-    if (dueDate && dueDate >= today()) {
-      const dueCursor = parseLocalDate(today())
+    if (dueDate && dueDate >= scheduleStartDate) {
+      const dueCursor = parseLocalDate(scheduleStartDate)
+      dueCursor.setDate(dueCursor.getDate() - 1)
       const due = parseLocalDate(dueDate)
       while (dueCursor < due) {
         dueCursor.setDate(dueCursor.getDate() + 1)
@@ -3622,13 +3632,13 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
     const canMeetDeadline = dueDate ? remainingQuantity <= availableQuantity : null
     const quantityDifference = dueDate ? Math.round(availableQuantity - remainingQuantity) : null
     return { requiredWorkDays, estimatedDate, availableWorkDays, availableQuantity, canMeetDeadline, quantityDifference }
-  }, [remainingQuantity, estimatedDailyQuantity, dueDate])
+  }, [remainingQuantity, estimatedDailyQuantity, dueDate, scheduleStartDate, todayDate])
   const historyRangeText = useHistoryRange ? `${formatDate(historyFrom)} ～ ${formatDate(historyTo)}` : '全部歷史日期'
   const overtimeScopeText = forecastOvertimeLabels[overtimeScope]
   const capacityBasisText = matchingDays
     ? `採用實際使用 ${machineCount} 台的 ${matchingDays} 個加工日`
     : `依每台平均產量換算為 ${machineCount} 台`
-  const holidayCalendarIncomplete = [dueDate, forecastResult.estimatedDate].some((value) => value && !hasTaiwanHolidayCalendar(value))
+  const holidayCalendarIncomplete = [scheduleStartDate, dueDate, forecastResult.estimatedDate].some((value) => value && !hasTaiwanHolidayCalendar(value))
   const holidayCalendarYears = `${TAIWAN_HOLIDAY_CALENDAR_YEARS[0]}～${TAIWAN_HOLIDAY_CALENDAR_YEARS[TAIWAN_HOLIDAY_CALENDAR_YEARS.length - 1]}`
   const resultMessage = historyRangeInvalid ? '歷史開始日期不能晚於歷史結束日期'
     : orderQuantity <= 0 ? '請先在訂單管理設定訂單總數量'
@@ -3655,6 +3665,10 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
           {Object.entries(forecastOvertimeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select></label>
         <label className="forecast-setting"><span>預計使用機台數</span><input type="number" inputMode="numeric" pattern="[0-9]*" min="1" step="1" value={machineCount || ''} onChange={(event) => setMachineCount(Math.max(0, Math.trunc(Number(event.target.value))))} /></label>
+        <div className="forecast-start-date">
+          <ForecastDateField label="上工日期（選填）" value={startDate} onChange={setStartDate} />
+          {startDate && <button type="button" className="button forecast-start-date-clear" onClick={() => setStartDate('')}>清除</button>}
+        </div>
       </div>
       {(referenceOrders.length > 0 || importControls) && <button className={`forecast-reference-link${desktopOnlyReferences}`} type="button" onClick={() => {
         if (referenceList.current) referenceList.current.open = true
@@ -3674,7 +3688,7 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
             {forecastResult.canMeetDeadline ? <ShieldCheck aria-hidden="true" /> : <Triangle aria-hidden="true" />}
             <div>
               <strong>{forecastResult.canMeetDeadline ? '預計可達交' : '預計逾期'}</strong>
-              <span>交期前還有 {formatNumber(forecastResult.availableWorkDays)} 個工作日 · {forecastResult.canMeetDeadline ? `產能餘裕 ${formatNumber(Math.max(forecastResult.quantityDifference || 0, 0))} 只` : `尚缺 ${formatNumber(Math.abs(Math.min(forecastResult.quantityDifference || 0, 0)))} 只`}</span>
+              <span>{startDate ? '上工日至交期有' : '交期前還有'} {formatNumber(forecastResult.availableWorkDays)} 個工作日 · {forecastResult.canMeetDeadline ? `產能餘裕 ${formatNumber(Math.max(forecastResult.quantityDifference || 0, 0))} 只` : `尚缺 ${formatNumber(Math.abs(Math.min(forecastResult.quantityDifference || 0, 0)))} 只`}</span>
             </div>
           </div> : <div className="forecast-deadline-assessment"><CalendarClock aria-hidden="true" /><strong>交期未設定</strong></div>}
         </div>
@@ -3688,10 +3702,11 @@ function OrderForecastPanel({ productCode, stage, records, referenceOrders, orde
             <div><dt>產能樣本</dt><dd>{capacityHistory.historyDays} 個加工日 · 總產量 {formatNumber(capacityHistory.capacitySampleQuantity)} 只</dd></div>
             <div><dt>歷史範圍</dt><dd>{historyRangeText} · {overtimeScopeText}</dd></div>
             <div><dt>機台產能</dt><dd>{capacityBasisText}</dd></div>
+            <div><dt>上工日期</dt><dd>{formatDate(scheduleStartDate)}{!startDate && '（預設明天）'}</dd></div>
             <div><dt>工作日</dt><dd>星期一至星期五，排除國定假日與補假</dd></div>
           </dl>
         </details>
-        {holidayCalendarIncomplete && <p className="forecast-placeholder warning">交期或完工日超出 {holidayCalendarYears} 年官方行事曆，假日可能未完整排除。</p>}
+        {holidayCalendarIncomplete && <p className="forecast-placeholder warning">上工日、交期或完工日超出 {holidayCalendarYears} 年官方行事曆，假日可能未完整排除。</p>}
       </>}
     </section>
     {(referenceOrders.length > 0 || importControls) && <details ref={referenceList} className={`forecast-reference-orders${desktopOnlyReferences}`}>
