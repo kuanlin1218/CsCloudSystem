@@ -67,7 +67,47 @@
   --accent-red: #ff795c; /* 共用｜出庫與警告狀態橘紅色 */
   --focus-ring: var(--accent-titanium); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 鍵盤操作時的焦點環顏色 */
 
-  /* 色彩管理｜各功能獨立色碼（下方畫面一律引用 var；原有色值及漸層不變） */
+  /* 加工管理系統｜深海藍核心色與衍生色；庫存、首頁與登入沿用下方原主題。 */
+  --color-dark: #1B262C;
+  --color-primary: #0F4C75;
+  --color-accent: #3282B8;
+  --color-light: #BBE1FA;
+  --ocean-page: #22343F; /* 加工管理系統｜主要頁面深海墨藍底，增加深色占比 */
+  --ocean-surface: #F4F8FB; /* 加工管理系統｜資料卡與表單採低亮度冷白，保留閱讀對比 */
+  --ocean-data-card: #2B4353; /* 加工總覽與看板｜機台資料卡、綜合資訊卡深藍灰底 */
+  --ocean-data-card-hover: #34566B; /* 加工總覽｜機台資料卡移入、聚焦及按壓 */
+  --ocean-data-card-border: #698A9D; /* 加工總覽｜深色資料卡邊框與內部分隔線 */
+  --ocean-data-card-muted: #C4D9E5; /* 加工總覽｜深色資料卡次要文字 */
+  --ocean-data-card-inset: #203541; /* 加工看板｜訂單明細深色內嵌區 */
+  --ocean-data-card-success: #86DF9B; /* 深色機台卡上的有效派工狀態綠 */
+  --color-machine-number-gradient-start: #F8FCFF; /* 加工總覽｜機台編號漸層上方銀白 */
+  --color-machine-number-gradient-middle: var(--color-light); /* 加工總覽｜機台編號漸層中段冰藍 */
+  --color-machine-number-gradient-end: #77B6DC; /* 加工總覽｜機台編號漸層下方銀藍 */
+  --color-machine-number-outline: var(--color-primary); /* 機台編號在淺色車床圖片上保留深藍描邊 */
+  --ocean-inset: #EDF4F9;
+  --ocean-hover: #E4EFF7;
+  --ocean-secondary: #526875;
+  --ocean-muted: #526875;
+  --ocean-border: #D5E3EC;
+  --ocean-control-border: #758D9F; /* 輸入框與互動控制項的高對比邊框 */
+  --ocean-primary-hover: #125D8D;
+  --ocean-success: #15803D;
+  --ocean-warning: #B45309;
+  --ocean-error: #B91C1C;
+  --ocean-success-bg: #EAF6EE;
+  --ocean-warning-bg: #FFF3E3;
+  --ocean-error-bg: #FDECEC;
+  --ocean-success-border: #82B89A;
+  --ocean-warning-border: #D6A36C;
+  --ocean-error-border: #E4A2A2;
+  --ocean-shadow: rgba(27, 38, 44, .10);
+  --ocean-overlay: rgba(27, 38, 44, .56);
+  --ocean-focus-shadow: rgba(50, 130, 184, .20);
+  --ocean-nav-hover: #293C47;
+  --ocean-nav-text: #E5F2FA;
+  --ocean-track: #526875;
+  --control-color-scheme: dark; /* 原生表單配色，進入加工系統時切換淺色 */
+  /* 色彩管理｜各功能獨立色碼（下方畫面一律引用 var） */
 
   /* 一、全站基礎設定｜功能色 */
   --color-transparent: transparent; /* 共用｜透明背景、邊框及漸層 */
@@ -246,305 +286,303 @@
   /* 六、加工管理系統｜功能色 */
   --color-tool-life-default-hue: 210; /* 換刀壽命分析｜刀片分組預設色相 */
   --color-tool-life-border-saturation: 68%; /* 換刀壽命分析｜刀片分組邊框飽和度 */
-  --color-tool-life-border-lightness: 47%; /* 換刀壽命分析｜刀片分組邊框亮度 */
+  --color-tool-life-border-lightness: 38%; /* 換刀壽命分析｜刀片分組邊框亮度 */
   --color-tool-life-heading-saturation: 78%; /* 換刀壽命分析｜刀片分組標題飽和度 */
-  --color-tool-life-heading-lightness: 78%; /* 換刀壽命分析｜刀片分組標題亮度 */
-  --color-production-card-box-shadow: rgba(0,0,0,.18); /* 共用｜.production-card｜手機與電腦共用｜加工管理系統 → 主要表單或查詢內容卡片 → 金屬高光與柔和陰影｜box-shadow */
-  --color-production-entry-latest-production-summary-accent: #7cc8ff; /* 共用｜.production-entry-latest｜綜合資訊的加工數量、稼動率數字與進度條共用淺藍色｜--production-summary-accent */
-  --color-production-entry-latest-is-time-small-p-text: #9fb7c4; /* 共用｜.production-entry-latest :is(time, small, p)｜加工日期、類型與空白狀態的輔助字色｜color */
-  --color-production-board-details-background: #101d26; /* 共用｜.production-board-details｜background */
-  --color-production-board-details-text: #a5c8db; /* 共用｜.production-board-details｜訂單資訊欄名的色彩｜color */
-  --color-production-board-detail-strong-text: #eef5fa; /* 共用｜.production-board-detail > strong｜color */
-  --color-production-machine-report-background-image-1: rgba(124, 200, 255, .38); /* 共用｜.production-machine-report｜所有機台共用四角青光與車床框後方光暈｜background-image */
-  --color-production-machine-report-background-image-2: #2d80a134; /* 共用｜.production-machine-report｜所有機台共用四角青光與車床框後方光暈｜background-image */
-  --color-production-machine-report-text: #eef5fa; /* 共用｜.production-machine-report｜機台圖塊主要文字色｜color */
-  --color-production-machine-dispatch-outline-stroke: rgba(113, 181, 155, .66); /* 共用｜.production-machine-dispatch-outline｜持續顯示的低飽和綠框｜stroke */
-  --color-production-machine-dispatch-light-stroke: #b8dcca; /* 共用｜.production-machine-dispatch-light｜較亮的低飽和綠光帶中心，和底框拉開亮度差｜stroke */
-  --color-production-machine-dispatch-light-filter: rgba(113, 181, 155, .82); /* 共用｜.production-machine-dispatch-light｜低飽和派工綠光暈｜filter */
-  --color-production-machine-tile-photo-border: #67a6be; /* 共用｜.production-machine-tile-photo｜車床周圍的青藍外框｜border */
-  --color-production-machine-tile-photo-background-1: #9ed5e423; /* 共用｜.production-machine-tile-photo｜車床後方的工程格線與深藍底｜background */
-  --color-production-machine-tile-photo-background-2: #79bfd327; /* 共用｜.production-machine-tile-photo｜車床後方的工程格線與深藍底｜background */
-  --color-production-machine-tile-photo-background-3: #2d4b5a; /* 共用｜.production-machine-tile-photo｜車床後方的工程格線與深藍底｜background */
-  --color-production-machine-tile-photo-background-4: #0d202e; /* 共用｜.production-machine-tile-photo｜車床後方的工程格線與深藍底｜background */
-  --color-production-machine-tile-photo-box-shadow-1: #254253; /* 共用｜.production-machine-tile-photo｜車床框的內框與外光｜box-shadow */
-  --color-production-machine-tile-photo-box-shadow-2: #57bbdc26; /* 共用｜.production-machine-tile-photo｜車床框的內框與外光｜box-shadow */
-  --color-production-machine-tile-photo-before-background-1: #a9deed; /* 共用｜.production-machine-tile-photo::before｜background */
-  --color-production-machine-tile-photo-before-background-2: #47859c; /* 共用｜.production-machine-tile-photo::before｜background */
-  --color-production-machine-tile-photo-before-background-3: #7ae3de; /* 共用｜.production-machine-tile-photo::before｜background */
-  --color-production-machine-tile-photo-before-background-4: #e5b48c; /* 共用｜.production-machine-tile-photo::before｜background */
-  --color-production-machine-tile-photo-after-border: #8eccdf; /* 共用｜.production-machine-tile-photo::after｜border */
-  --color-production-machine-tile-name-filter: #08121b; /* 共用｜.production-machine-tile-name｜金屬編號與車床間的暗部陰影｜filter */
-  --color-production-machine-tile-product-details-before-border-block: #49758a; /* 共用｜.production-machine-tile-product-details::before｜以細線框住右欄的青藍斜紋｜border-block */
-  --color-production-machine-tile-product-details-before-background: #69bcd0; /* 共用｜.production-machine-tile-product-details::before｜從左向右排列青藍斜紋｜background */
-  --color-is-production-machine-tile-name-production-machine-tile-product-background: #4f9fd6; /* 共用｜:is(.production-machine-tile-name, .production-machine-tile-product)｜background */
-  --color-production-machine-tile-product-machine-number-gradient: #4f9fd6; /* 共用｜.production-machine-tile-product｜第一行產品編號使用鈦藍金屬漸層｜--machine-number-gradient */
-  --color-production-machine-tile-product-production-machine-tile-product-machine-number-gradient: #d9e7f0; /* 共用｜.production-machine-tile-product + .production-machine-tile-product｜第二行訂單編號使用霧銀漸層｜--machine-number-gradient */
-  --color-production-machine-tile-status-text: #8cddff; /* 共用｜.production-machine-tile-status｜無派工狀態使用亮藍色｜color */
-  --color-production-machine-tile-stage-border-block-start: #49758a; /* 共用｜.production-machine-tile-stage｜分隔產品編號和下方工程類型｜border-block-start */
-  --color-production-machine-tile-stage-text: #a5c8db; /* 共用｜.production-machine-tile-stage｜右欄工程類型與鎖定狀態的淺藍色｜color */
-  --color-production-machine-tile-count-strong-background: #4f9fd6; /* 共用｜.production-machine-tile-count > strong｜本機累計的冷冽鈦藍金屬字面｜background */
-  --color-production-machine-tile-count-strong-filter: rgba(7, 23, 33, .84); /* 共用｜.production-machine-tile-count > strong｜filter */
-  --color-production-machine-tile-utilization-text: #a5c8db; /* 共用｜.production-machine-tile-utilization｜color */
-  --color-production-machine-tile-order-summary-text-shadow-1: #101d2a; /* 共用｜.production-machine-tile-order-summary｜文字直接疊在進度條上，以細字影襯出數量｜text-shadow */
-  --color-production-machine-tile-order-summary-text: #ffffff; /* 共用｜.production-machine-tile-order-summary｜進度條內的數量使用霧白文字｜color */
-  --color-production-machine-tile-data-order-completed-production-machine-tile-progress-box-shadow: rgba(124, 200, 255, .42); /* 共用｜.production-machine-tile[data-order-completed] .production-machine-tile-progress｜已完工進度軌道的鈦藍光框｜box-shadow */
-  --color-production-machine-tile-data-order-completed-production-machine-tile-progress-fill-background: #4f9fd6; /* 共用｜.production-machine-tile[data-order-completed] .production-machine-tile-progress-fill｜已完工進度以鈦藍漸層顯示實際比例｜background */
-  --color-production-machine-dialog-modal-head-h2-text: #edf6fa; /* 共用｜.production-machine-dialog > .modal-head > h2｜加工設定與登記的視窗標題色｜color */
-  --color-production-machine-dialog-production-machine-dialog-body-production-field-row-production-stage-label-text: #d9e7f0; /* 共用｜.production-machine-dialog .production-machine-dialog-body > .production-field-row > .production-stage-label｜類型欄標籤文字｜color */
-  --color-production-machine-dialog-body-duration-fields-entry-time-label-text: #d9e7f0; /* 共用｜.production-machine-dialog-body .duration-fields > .entry-time-label｜加工時間與類型欄名的文字色｜color */
-  --color-production-machine-dialog-button-danger-border-color: #a96065; /* 共用｜.production-machine-dialog .button.danger｜平時顯示刪除按鈕的柔紅描邊｜border-color */
-  --color-production-machine-dialog-button-danger-background: rgba(215, 127, 130, .08); /* 共用｜.production-machine-dialog .button.danger｜刪除紀錄使用淡柔紅底｜background */
-  --color-production-machine-dialog-button-danger-text: #e7a3a6; /* 共用｜.production-machine-dialog .button.danger｜刪除紀錄的垃圾桶圖示色｜color */
-  --color-production-record-form-button-production-machine-cancel-border-color: #718ca4; /* 共用｜.production-record-form .button.production-machine-cancel｜藍灰色外框勾勒取消按鈕｜border-color */
-  --color-production-record-form-button-production-machine-cancel-background: #33495c; /* 共用｜.production-record-form .button.production-machine-cancel｜取消使用藍灰底色｜background */
-  --color-production-record-form-button-production-machine-cancel-text: #f0f6fc; /* 共用｜.production-record-form .button.production-machine-cancel｜提高取消文字與底色的對比｜color */
-  --color-production-record-form-button-production-machine-cancel-not-disabled-is-hover-active-border-color: #9bb5cb; /* 共用｜.production-record-form .button.production-machine-cancel:not(:disabled):is(:hover, :active)｜操作取消時加亮外框｜border-color */
-  --color-production-record-form-button-production-machine-cancel-not-disabled-is-hover-active-background: #435e73; /* 共用｜.production-record-form .button.production-machine-cancel:not(:disabled):is(:hover, :active)｜操作取消時加亮底色｜background */
-  --color-production-machine-dialog-button-danger-not-disabled-is-hover-active-border-color: #ffb3a8; /* 共用｜.production-machine-dialog .button.danger:not(:disabled):is(:hover, :active)｜操作刪除按鈕時加亮外框｜border-color */
-  --color-production-machine-dialog-button-danger-not-disabled-is-hover-active-background: #482d35; /* 共用｜.production-machine-dialog .button.danger:not(:disabled):is(:hover, :active)｜滑鼠或觸控操作刪除時的提示底色｜background */
-  --color-production-machine-dialog-button-production-machine-new-dispatch-background: rgba(197, 162, 97, .10); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch｜「新派工」按鈕使用低飽和琥珀底色｜background */
-  --color-production-machine-dialog-button-production-machine-new-dispatch-text: #ddc99e; /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch｜「新派工」按鈕文字色｜color */
-  --color-production-machine-dialog-button-production-machine-new-dispatch-border-color: rgba(197, 162, 97, .58); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch｜「新派工」按鈕低飽和琥珀邊框｜border-color */
-  --color-production-machine-dialog-button-production-machine-new-dispatch-not-disabled-is-hover-active-background: rgba(197, 162, 97, .18); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch:not(:disabled):is(:hover, :active)｜滑入或按下「新派工」時的底色｜background */
-  --color-production-overtime-choice-data-overtime-none-overtime-border: #648eb8; /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」的藍框｜--overtime-border */
-  --color-production-overtime-choice-data-overtime-none-overtime-background: #192d44; /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」未選取時的深藍底｜--overtime-background */
-  --color-production-overtime-choice-data-overtime-none-overtime-text: #dceeff; /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」未選取時的淺藍文字｜--overtime-text */
-  --color-production-overtime-choice-data-overtime-none-overtime-hover: #254463; /* 共用｜.production-overtime-choice[data-overtime="none"]｜滑入或按下未選取的「無加班」底色｜--overtime-hover */
-  --color-production-overtime-choice-data-overtime-none-overtime-selected: #9cc9fa; /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」選取後的淺藍實底｜--overtime-selected */
-  --color-production-overtime-choice-data-overtime-none-overtime-selected-text: #102841; /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」選取後的深藍文字｜--overtime-selected-text */
-  --color-production-machine-dialog-button-production-overtime-choice-border-color: #947bbd; /* 共用｜.production-machine-dialog .button.production-overtime-choice｜未選取選項的描邊，時間預設紫色｜border-color */
-  --color-production-machine-dialog-button-production-overtime-choice-background: #282039; /* 共用｜.production-machine-dialog .button.production-overtime-choice｜未選取選項的深底色｜background */
-  --color-production-machine-dialog-button-production-overtime-choice-text: #e9daff; /* 共用｜.production-machine-dialog .button.production-overtime-choice｜未選取選項的淺色文字｜color */
-  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-false-not-disabled-is-hover-active-border-color: #bb9de5; /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="false"]:not(:disabled):is(:hover, :active)｜滑入或按下未選取加班選項時加亮邊框｜border-color */
-  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-false-not-disabled-is-hover-active-background: #403154; /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="false"]:not(:disabled):is(:hover, :active)｜滑入或按下未選取加班選項時加亮底色｜background */
-  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-true-border-color: #e9d6ff; /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"]｜已選取選項的淺色描邊｜border-color */
-  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-true-background: #c2a2ec; /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"]｜已選取選項的淺色實底｜background */
-  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-true-text: #251435; /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"]｜已選取選項的深色文字｜color */
-  --color-production-machine-report-context-background: #20323b; /* 共用｜.production-machine-report-context｜已設定產品與類型的底色｜background */
-  --color-production-machine-report-context-span-text: #76d1ff; /* 共用｜.production-machine-report-context > span｜報工視窗的加工類型識別色｜color */
-  --color-production-record-form-button-production-completion-toggle-border-color: #587586; /* 共用｜.production-record-form .button.production-completion-toggle｜未選取時顯示描邊｜border-color */
-  --color-production-record-form-button-production-completion-toggle-text: #dbe5ed; /* 共用｜.production-record-form .button.production-completion-toggle｜訂單完成按鈕的文字色｜color */
-  --color-production-record-form-button-production-completion-toggle-aria-pressed-true-border-color: #7cdcc7; /* 共用｜.production-record-form .button.production-completion-toggle[aria-pressed="true"]｜已選取的完工按鈕使用青綠外框｜border-color */
-  --color-production-record-form-button-production-completion-toggle-aria-pressed-true-background: #1e4942; /* 共用｜.production-record-form .button.production-completion-toggle[aria-pressed="true"]｜已選取的完工按鈕底色｜background */
-  --color-production-record-form-button-production-completion-toggle-aria-pressed-true-text: #d3fff2; /* 共用｜.production-record-form .button.production-completion-toggle[aria-pressed="true"]｜已選取的完工按鈕文字與勾號色｜color */
-  --color-production-entry-empty-text: #aab9c8; /* 共用｜.production-entry-empty｜沒有已登記紀錄的提示文字色｜color */
-  --color-production-field-row-background: #0c1114; /* 共用｜.production-field-row｜手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 背景｜background */
-  --color-production-field-row-is-label-first-child-production-stage-label-text: #f0bcd4; /* 共用｜.production-field-row > :is(label:first-child, .production-stage-label)｜手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 文字或圖示前景色｜color */
-  --color-production-field-row-is-label-first-child-production-stage-label-background: #151c20; /* 共用｜.production-field-row > :is(label:first-child, .production-stage-label)｜手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 背景｜background */
-  --color-production-field-row-select-background-image-1: #87959d; /* 共用｜.production-field-row > select｜手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 背景圖案或漸層｜background-image */
-  --color-production-field-row-focus-within-border-color: #687a84; /* 共用｜.production-field-row:focus-within｜手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框（輸入聚焦） → 邊框顏色｜border-color */
-  --color-production-field-row-focus-within-box-shadow: rgba(104,122,132,.12); /* 共用｜.production-field-row:focus-within｜手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框（輸入聚焦） → 外框陰影｜box-shadow */
-  --color-time-calculator-border: #3a474e; /* 共用｜.time-calculator｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時間計算區外框 → 邊框｜border */
-  --color-time-calculator-background: rgba(8,12,14,.55); /* 共用｜.time-calculator｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時間計算區外框 → 背景｜background */
-  --color-time-calculator-p-text: #80919b; /* 共用｜.time-calculator > p｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時間計算區外框 → 文字或圖示前景色｜color */
-  --color-duration-row-border: #313d44; /* 共用｜.duration-row｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」的一整列 → 邊框｜border */
-  --color-duration-row-background: #10171b; /* 共用｜.duration-row｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」的一整列 → 背景｜background */
-  --color-duration-row-strong-text: #b7c3c9; /* 共用｜.duration-row > strong｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」與「扣除工時」文字標題 → 文字或圖示前景色｜color */
-  --color-duration-row-label-text: #8f9da5; /* 共用｜.duration-row label｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」內的「時／分」輸入欄位 → 文字或圖示前景色｜color */
-  --color-duration-row-input-border: #3a464d; /* 共用｜.duration-row input｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」與「扣除工時」的數字輸入框 → 邊框｜border */
-  --color-time-range-label-text: #a8b6bd; /* 共用｜.time-range label｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區 → 文字或圖示前景色｜color */
-  --color-duration-fields-label-text: #a8b6bd; /* 共用｜.duration-fields label｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 「時」「分」單位文字顏色｜color */
-  --color-time-range-input-border: #354149; /* 共用｜.time-range input｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 邊框｜border */
-  --color-time-range-input-background: #10171b; /* 共用｜.time-range input｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 背景｜background */
-  --color-duration-fields-input-border: #354149; /* 共用｜.duration-fields input｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入框外框｜border */
-  --color-duration-fields-input-background: #10171b; /* 共用｜.duration-fields input｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入框底色｜background */
-  --color-calculator-button-border-color: #6b5521; /* 共用｜.calculator-button｜手機與電腦共用｜加工管理系統 → 「計算」按鈕內的按鈕 → 邊框顏色｜border-color */
-  --color-calculator-button-background: #1a1b17; /* 共用｜.calculator-button｜手機與電腦共用｜加工管理系統 → 「計算」按鈕內的按鈕 → 背景｜background */
-  --color-calculator-button-hover-background: rgba(124, 200, 255, .08); /* 共用｜.calculator-button:hover｜手機與電腦共用｜加工管理系統 → 「計算」按鈕內的按鈕（滑鼠移入狀態） → 背景｜background */
-  --color-duration-fields-entry-time-label-text: #f0bcd4; /* 共用｜.duration-fields > .entry-time-label｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列左側的「加工時間」標題 → 沿用欄位標題的粉色｜color */
-  --color-duration-fields-entry-time-label-background: #151c20; /* 共用｜.duration-fields > .entry-time-label｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列左側的「加工時間」標題 → 沿用欄位標題底色｜background */
-  --color-duration-fields-div-border: rgba(124, 200, 255, .25); /* 共用｜.duration-fields > div｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「實際總時間」結果列 → 合計列的暗金外框｜border */
-  --color-duration-fields-div-background: rgba(124, 200, 255, .05); /* 共用｜.duration-fields > div｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「實際總時間」結果列 → 合計列的暗金底色｜background */
-  --color-duration-fields-div-span-text: #899aa4df; /* 共用｜.duration-fields > div span｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「實際總時間」標題 → 合計標題文字顏色｜color */
-  --color-button-production-duplicate-create-border-color: #51bca9; /* 共用｜.button.production-duplicate-create｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 邊框顏色｜border-color */
-  --color-button-production-duplicate-create-background: #75e4ce; /* 共用｜.button.production-duplicate-create｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 背景｜background */
-  --color-button-production-duplicate-create-text: #0b2723; /* 共用｜.button.production-duplicate-create｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 文字或圖示前景色｜color */
-  --color-query-card-production-field-row-label-first-child-text: #09acbb; /* 共用｜.query-card .production-field-row > label:first-child｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 日期、產品編號、機台、數量或備註的欄位標題 → 文字或圖示前景色｜color */
-  --color-is-forecast-order-controls-forecast-order-details-forecast-conditions-forecast-results-forecast-reference-orders-background: #10171b; /* 共用｜:is(.forecast-order-controls, .forecast-order-details, .forecast-conditions, .forecast-results, .forecast-reference-orders)｜background */
-  --color-forecast-order-details-dt-text: #aab8c4; /* 共用｜.forecast-order-details dt, .forecast-grid span｜color */
-  --color-forecast-section-title-text: #e4ecef; /* 共用｜.forecast-section-title｜color */
-  --color-forecast-history-range-border-bottom: #303d45; /* 共用｜.forecast-history-range｜border-bottom */
-  --color-forecast-setting-text: #aab8c4; /* 共用｜.forecast-setting｜color */
-  --color-forecast-setting-is-input-select-border: #43525b; /* 共用｜.forecast-setting :is(input, select)｜border */
-  --color-forecast-setting-is-input-select-background-color: #090e11; /* 共用｜.forecast-setting :is(input, select)｜background-color */
-  --color-forecast-result-primary-border: #3b5b69; /* 共用｜.forecast-result-primary｜border */
-  --color-forecast-result-primary-background: #14242d; /* 共用｜.forecast-result-primary｜background */
-  --color-forecast-result-date-text: #b6d0de; /* 共用｜.forecast-result-date｜color */
-  --color-forecast-result-date-strong-text: #c8ebff; /* 共用｜.forecast-result-date > strong｜color */
-  --color-forecast-deadline-assessment-border-top: #3b5b69; /* 共用｜.forecast-deadline-assessment｜border-top */
-  --color-forecast-deadline-assessment-text: #c4d3db; /* 共用｜.forecast-deadline-assessment｜color */
-  --color-forecast-deadline-assessment-span-text: #b2c1cb; /* 共用｜.forecast-deadline-assessment span｜color */
-  --color-forecast-deadline-assessment-will-be-late-text: #ffad9a; /* 共用｜.forecast-deadline-assessment.will-be-late｜color */
-  --color-forecast-grid-strong-text: #e4ecef; /* 共用｜.forecast-grid strong｜color */
-  --color-forecast-placeholder-background: #2b2418; /* 共用｜.forecast-placeholder｜background */
-  --color-forecast-placeholder-text: #f0ce89; /* 共用｜.forecast-placeholder｜color */
-  --color-forecast-reference-link-border: #3c5759; /* 共用｜.forecast-reference-link｜border */
-  --color-forecast-reference-link-background: #162528; /* 共用｜.forecast-reference-link｜background */
-  --color-forecast-history-basis-border-top: #303d45; /* 共用｜.forecast-history-basis｜border-top */
-  --color-forecast-history-basis-summary-text: #dbe6eb; /* 共用｜.forecast-history-basis > summary, .forecast-reference-orders > summary｜color */
-  --color-forecast-history-basis-dt-text: #aab8c4; /* 共用｜.forecast-history-basis dt, .forecast-reference-content > small｜color */
-  --color-forecast-reference-content-border-top: #303d45; /* 共用｜.forecast-reference-content｜border-top */
-  --color-forecast-reference-import-forecast-reference-import-button-border: #bc8b4b; /* 共用｜.forecast-reference-import > .forecast-reference-import-button｜Excel 匯入按鈕的琥珀色外框｜border */
-  --color-forecast-reference-import-forecast-reference-import-button-background: #563814; /* 共用｜.forecast-reference-import > .forecast-reference-import-button｜Excel 匯入按鈕的深琥珀底色｜background */
-  --color-forecast-reference-import-forecast-reference-import-button-text: #ffe1ac; /* 共用｜.forecast-reference-import > .forecast-reference-import-button｜Excel 匯入按鈕的淡琥珀文字及圖示｜color */
-  --color-forecast-reference-import-forecast-reference-import-button-not-disabled-is-hover-active-border-color: #e8b96c; /* 共用｜.forecast-reference-import > .forecast-reference-import-button:not(:disabled):is(:hover, :active)｜滑入或按下匯入時加亮外框｜border-color */
-  --color-forecast-reference-import-forecast-reference-import-button-not-disabled-is-hover-active-background: #714b1b; /* 共用｜.forecast-reference-import > .forecast-reference-import-button:not(:disabled):is(:hover, :active)｜滑入或按下匯入時的底色｜background */
-  --color-forecast-reference-import-small-text: #aab8c4; /* 共用｜.forecast-reference-import > small｜支援格式與本機保留方式的文字色｜color */
-  --color-forecast-reference-order-forecast-reference-order-border-top: #303c44; /* 共用｜.forecast-reference-order + .forecast-reference-order｜標示下一筆歷史訂單的起點｜border-top */
-  --color-forecast-reference-order-heading-label-small-text: #aab8c4; /* 共用｜.forecast-reference-order-heading > label small｜整筆訂單加工日數的文字色｜color */
-  --color-forecast-reference-order-heading-forecast-reference-remove-border: #ad716d; /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove｜移除 Excel 參考訂單的紅色描邊｜border */
-  --color-forecast-reference-order-heading-forecast-reference-remove-background: #3d2325; /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove｜移除按鈕的深紅底色｜background */
-  --color-forecast-reference-order-heading-forecast-reference-remove-text: #ffcbca; /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove｜移除按鈕的淺紅文字｜color */
-  --color-forecast-reference-order-heading-forecast-reference-remove-not-disabled-is-hover-active-background: #693134; /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove:not(:disabled):is(:hover, :active)｜滑入或按下移除按鈕時加亮底色｜background */
-  --color-forecast-reference-capacities-div-background: #151e23; /* 共用｜.forecast-reference-capacities > div｜時段產能格底色｜background */
-  --color-forecast-reference-capacities-dt-text: #bac9d3; /* 共用｜.forecast-reference-capacities dt｜無加班及三個時間標籤的文字色｜color */
-  --color-forecast-reference-capacities-dd-text: #aab8c4; /* 共用｜.forecast-reference-capacities dd｜無資料或機台數提示的文字色｜color */
-  --color-forecast-reference-capacities-dd-strong-text: #d9f4eb; /* 共用｜.forecast-reference-capacities dd > strong｜各時段日產能數字的重點色｜color */
-  --color-forecast-reference-capacities-dd-small-text: #aab8c4; /* 共用｜.forecast-reference-capacities dd > small｜歷史樣本天數與機台數的文字色｜color */
-  --color-time-result-background: #101619; /* 共用｜.time-result｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果 → 背景｜background */
-  --color-time-result-span-text: #82919a; /* 共用｜.time-result span｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果內的標題或文字 → 文字或圖示前景色｜color */
-  --color-time-result-strong-text: #9aa8af; /* 共用｜.time-result strong｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果內的主要標題或數值 → 文字或圖示前景色｜color */
-  --color-time-result-has-result-border-color: rgba(113, 181, 155, .36); /* 共用｜.time-result.has-result｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果（已有計算結果狀態） → 邊框顏色｜border-color */
-  --color-time-result-has-result-background: rgba(113, 181, 155, .055); /* 共用｜.time-result.has-result｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果（已有計算結果狀態） → 背景｜background */
-  --color-query-button-border: #36434a; /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 邊框｜border */
-  --color-query-button-background: #151c20; /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 背景｜background */
-  --color-query-button-text: #dbe4e8; /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 文字或圖示前景色｜color */
-  --color-query-button-box-shadow: rgba(0,0,0,.14); /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 外框陰影｜box-shadow */
-  --color-query-button-not-disabled-hover-background: #1b2429; /* 共用｜.query-button:not(:disabled):hover｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） → 背景｜background */
-  --color-query-button-range-border-color: rgba(124, 200, 255, .58); /* 共用｜.query-button.range｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「日期查詢」按鈕 → 邊框顏色｜border-color */
-  --color-query-button-latest-border-color: rgba(124, 200, 255, .58); /* 共用｜.query-button.latest｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「查詢最後一筆」按鈕 → 邊框顏色｜border-color */
-  --color-query-button-all-border-color: rgba(124, 200, 255, .58); /* 共用｜.query-button.all｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「查詢全部」按鈕 → 邊框顏色｜border-color */
-  --color-query-button-export-border-color: #356f62; /* 共用｜.query-button.export｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「下載 EXCEL」按鈕 → 邊框顏色｜border-color */
-  --color-query-button-danger-border-color: rgba(215, 127, 130, .48); /* 共用｜.query-button.danger｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「永久刪除資料」按鈕 → 邊框顏色｜border-color */
-  --color-query-button-danger-background: rgba(215, 127, 130, .045); /* 共用｜.query-button.danger｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「永久刪除資料」按鈕 → 背景｜background */
-  --color-option-help-text: #82919a; /* 共用｜.option-help｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
-  --color-option-list-head-small-text: #82919a; /* 共用｜.option-list-head small｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
-  --color-option-list-item-background: #101619; /* 共用｜.option-list-item｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 背景｜background */
-  --color-option-list-item-span-text: #dce5e9; /* 共用｜.option-list-item > span｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
-  --color-option-list-item-button-text: #87949b; /* 共用｜.option-list-item button｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
-  --color-option-list-item-button-hover-background: rgba(215, 127, 130, .09); /* 共用｜.option-list-item button:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列（滑鼠移入） → 背景｜background */
-  --color-option-edit-input-background: #090e11; /* 共用｜.option-edit-input｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 背景｜background */
-  --color-option-edit-input-text: #fff; /* 共用｜.option-edit-input｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
-  --color-option-list-actions-option-start-edit-hover-background: rgba(124, 200, 255, .09); /* 共用｜.option-list-actions .option-start-edit:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列（滑鼠移入） → 背景｜background */
-  --color-option-list-actions-option-save-edit-hover-background: rgba(113, 181, 155, .09); /* 共用｜.option-list-actions .option-save-edit:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列（滑鼠移入） → 背景｜background */
-  --color-option-list-item-is-editing-border-color: rgba(124, 200, 255, .45); /* 共用｜.option-list-item.is-editing｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 邊框顏色｜border-color */
-  --color-production-order-summary-text: #93a3ab; /* 共用｜.production-order-summary｜訂單摘要文字顏色｜color */
-  --color-option-list-actions-production-order-lock-button-hover-background: rgba(124, 200, 255, .09); /* 共用｜.option-list-actions .production-order-lock-button:hover｜滑鼠移入時的按鈕底色｜background */
-  --color-production-order-due-date-clear-text: #abb8c1; /* 共用｜.production-order-due-date-clear｜清空圖示使用次要文字色｜color */
-  --color-machine-management-actions-machine-management-button-text: #6de0f4; /* 共用｜.machine-management-actions .machine-management-button｜機台資料入口的文字與圖示顏色｜color */
-  --color-option-empty-text: #74828a; /* 共用｜.option-empty｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
-  --color-production-results-border: #badef5; /* 共用｜.production-results｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢結果內容區 → 邊框｜border */
-  --color-production-results-background: #11171b; /* 共用｜.production-results｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢結果內容區 → 背景｜background */
-  --color-production-results-box-shadow: rgba(0,0,0,.2); /* 共用｜.production-results｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢結果內容區 → 外框陰影｜box-shadow */
-  --color-result-title-background: #18352c; /* 共用｜.result-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列 → 背景｜background */
-  --color-result-title-text: #d9eee7; /* 共用｜.result-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列 → 文字或圖示前景色｜color */
-  --color-result-title-span-text: #8fb6a9; /* 共用｜.result-title span｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列內的標題或文字 → 文字或圖示前景色｜color */
-  --color-result-title-strong-text: #fff; /* 共用｜.result-title strong｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列內的主要標題或數值 → 文字或圖示前景色｜color */
-  --color-result-title-small-text: #9ab8ad; /* 共用｜.result-title small｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列內的補充說明文字 → 文字或圖示前景色｜color */
-  --color-production-table-th-background: #176b94; /* 共用｜.production-table th｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 「日期、機台、時、分、數量、總時間、備註、操作」欄位標題 → 背景｜background */
-  --color-production-table-th-text: white; /* 共用｜.production-table th｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 「日期、機台、時、分、數量、總時間、備註、操作」欄位標題 → 文字或圖示前景色｜color */
-  --color-production-table-td-border-bottom: #2a3338; /* 共用｜.production-table td｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 每筆加工紀錄的資料內容 → 下邊框｜border-bottom */
-  --color-production-table-td-text: #dce6eb; /* 共用｜.production-table td｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 每筆加工紀錄的資料內容 → 文字或圖示前景色｜color */
-  --color-production-export-preview-table-tbody-tr-nth-child-even-background: #171e22; /* 共用｜.production-export-preview-table tbody tr:nth-child(even)｜匯出預覽按筆數交錯底色｜background */
-  --color-production-table-tbody-tr-data-date-band-production-date-band-color: #1c2b33; /* 共用｜.production-table tbody tr[data-date-band]｜查詢結果中每隔一天使用的整列及資料卡底色｜--production-date-band-color */
-  --color-production-table-tbody-tr-hover-background: #1d272c; /* 共用｜.production-table tbody tr:hover｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 滑鼠移入單筆加工紀錄列時的底色 → 背景｜background */
-  --color-production-row-delete-border: rgba(215, 127, 130, .42); /* 共用｜.production-row-delete｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「刪除」按鈕 → 邊框｜border */
-  --color-production-row-delete-background: rgba(215, 127, 130, .06); /* 共用｜.production-row-delete｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「刪除」按鈕 → 背景｜background */
-  --color-production-row-delete-hover-not-disabled-background: rgba(215, 127, 130, .13); /* 共用｜.production-row-delete:hover:not(:disabled)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「刪除」按鈕（滑鼠移入狀態、不可操作狀態） → 背景｜background */
-  --color-production-row-edit-border: #d0b76973; /* 共用｜.production-row-edit｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕 → 邊框｜border */
-  --color-production-row-edit-background: #97875939; /* 共用｜.production-row-edit｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕 → 背景｜background */
-  --color-production-row-edit-text: #fcc00a; /* 共用｜.production-row-edit｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕 → 文字或圖示前景色｜color */
-  --color-production-row-edit-hover-not-disabled-border-color: #ffd34d; /* 共用｜.production-row-edit:hover:not(:disabled)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕（滑鼠移入狀態、不可操作狀態） → 邊框顏色｜border-color */
-  --color-production-row-edit-hover-not-disabled-background: #97875939; /* 共用｜.production-row-edit:hover:not(:disabled)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕（滑鼠移入狀態、不可操作狀態） → 背景｜background */
-  --color-production-empty-text: #7e8c95; /* 共用｜.production-empty｜手機與電腦共用｜加工管理系統 → 沒有符合條件資料的提示 → 文字或圖示前景色｜color */
-  --color-production-totals-background: rgba(255,221,53,.10); /* 共用｜.production-totals｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡 → 背景｜background */
-  --color-production-totals-div-border-right: rgba(255,221,53,.13); /* 共用｜.production-totals > div｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡 → 右邊框｜border-right */
-  --color-production-totals-span-text: #d4bd65; /* 共用｜.production-totals span｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的標題或文字 → 文字或圖示前景色｜color */
-  --color-production-totals-strong-text: #d4bd65; /* 共用｜.production-totals strong｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 文字或圖示前景色｜color */
-  --color-production-totals-latest-production-latest-product-code-text: #d4bd65; /* 共用｜.production-totals-latest .production-latest-product-code｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 鈦藍強調色｜color */
-  --color-production-totals-latest-div-last-child-strong-text: #d4bd65; /* 共用｜.production-totals-latest > div:last-child strong｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 鈦藍強調色｜color */
-  --color-production-totals-small-text: #baa755; /* 共用｜.production-totals small｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的補充說明文字 → 文字或圖示前景色｜color */
-  --color-production-totals-production-total-quantity-border-top: rgba(255,221,53,.18); /* 共用｜.production-totals .production-total-quantity｜手機與電腦共用｜加工管理系統 → 最下方放大的「總數量」統計卡 → 上邊框｜border-top */
-  --color-production-machine-totals-title-border-top: #3c6971; /* 共用｜.production-machine-totals-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 →「各機台統計」標題 → 上邊框｜border-top */
-  --color-production-machine-totals-title-background: #16363d; /* 共用｜.production-machine-totals-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 →「各機台統計」標題 → 背景｜background */
-  --color-production-machine-totals-title-text: #b8f2ed; /* 共用｜.production-machine-totals-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 →「各機台統計」標題 → 文字或圖示前景色｜color */
-  --color-production-machine-totals-thead-background: #214b53; /* 共用｜.production-machine-totals thead｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 各機台統計的欄位名稱列 → 背景｜background */
-  --color-production-machine-totals-thead-text: #e0f7f5; /* 共用｜.production-machine-totals thead｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 各機台統計的欄位名稱列 → 文字或圖示前景色｜color */
-  --color-production-machine-totals-th-border-bottom: #2a484e; /* 共用｜.production-machine-totals th, .production-machine-totals td｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的表頭與數值 → 下邊框｜border-bottom */
-  --color-production-machine-totals-tbody-background: #13242a; /* 共用｜.production-machine-totals tbody｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的機台名稱與數值 → 背景｜background */
-  --color-production-machine-totals-tbody-text: #dbeeed; /* 共用｜.production-machine-totals tbody｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的機台名稱與數值 → 文字或圖示前景色｜color */
-  --color-production-machine-totals-tbody-tr-nth-child-even-background: #1a3037; /* 共用｜.production-machine-totals tbody tr:nth-child(even)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 各機台統計的偶數資料列 → 背景｜background */
-  --color-production-machine-totals-td-last-child-text: #dbeeed; /* 共用｜.production-machine-totals td:last-child｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 鈦藍強調色｜color */
-  --color-tool-position-option-border: #2e383e; /* 共用｜.tool-position-option｜刀具配置 → 選取刀號及其預設壽命、刀片與刀柄｜border */
-  --color-tool-position-option-background: #101619; /* 共用｜.tool-position-option｜刀具配置 → 選取刀號及其預設壽命、刀片與刀柄｜background */
-  --color-tool-position-option-text: #fff; /* 共用｜.tool-position-option｜刀具配置 → 選取刀號及其預設壽命、刀片與刀柄｜color */
-  --color-tool-position-option-aria-pressed-true-background: rgba(124, 200, 255, .09); /* 共用｜.tool-position-option[aria-pressed="true"]｜刀具配置 → 目前選取的刀位｜background */
-  --color-tool-change-positions-tool-position-delete-text: #ffc2ca; /* 共用｜.tool-change-positions .tool-position-delete｜刀位設定 → 刪除選取刀位的垃圾桶｜color */
-  --color-tool-change-positions-tool-position-delete-background: #371e24; /* 共用｜.tool-change-positions .tool-position-delete｜刀位設定 → 刪除選取刀位的垃圾桶｜background */
-  --color-tool-change-positions-tool-position-delete-border-color: #814953; /* 共用｜.tool-change-positions .tool-position-delete｜刀位設定 → 刪除選取刀位的垃圾桶｜border-color */
-  --color-tool-position-copy-target-text: #c3cdd3; /* 共用｜.tool-position-copy-target｜套用機台配置視窗 → 產品及目的機台｜color */
-  --color-tool-position-copy-overwrite-small-text: #c3cdd3; /* 共用｜.tool-position-copy-overwrite small｜套用機台配置視窗 → 規格或預設壽命不同的刀號｜color */
-  --color-tool-batch-remove-text: #ffb6bf; /* 共用｜.tool-batch-remove｜移除尚未儲存的這筆資料｜color */
-  --color-tool-batch-remove-border-color: #7a4650; /* 共用｜.tool-batch-remove｜移除尚未儲存的這筆資料｜border-color */
-  --color-tool-batch-remove-background: #302025; /* 共用｜.tool-batch-remove｜移除尚未儲存的這筆資料｜background */
-  --color-tool-batch-quick-actions-p-text: #a6b5c3; /* 共用｜.tool-batch-quick-actions p｜快速輸入欄位順序和代號說明｜color */
-  --color-tool-batch-list-item-background: #12191d; /* 共用｜.tool-batch-list-item｜可選取的待儲存紀錄摘要｜background */
-  --color-tool-batch-list-item-aria-pressed-true-background: rgba(124, 200, 255, .09); /* 共用｜.tool-batch-list-item[aria-pressed="true"]｜清單中帶入上方欄位的紀錄｜background */
-  --color-tool-history-table-text: #fff; /* 共用｜.tool-history-table｜歷史紀錄 → 篩選欄下方的換刀明細｜color */
-  --color-tool-history-table-is-th-td-border-bottom: #30383d; /* 共用｜.tool-history-table :is(th, td)｜歷史紀錄 → 欄名與資料列的間距｜border-bottom */
-  --color-mobile-tool-history-table-tbody-tr-border-bottom: #30383d; /* 手機版｜.tool-history-table tbody tr｜歷史紀錄 → 每筆資料分行排列｜border-bottom */
-  --color-tool-change-history-form-error-text: #e7a3a6; /* 共用｜.tool-change-history .form-error｜歷史紀錄 → 日期區間錯誤的提示｜color */
-  --color-tool-change-date-picker-text: #aec2c8; /* 共用｜.tool-change-date-picker｜日曆圖示前景色｜color */
-  --color-is-tool-change-reasons-production-stage-choices-border: #3b5056; /* 共用｜:is(.tool-change-reasons, .production-stage-choices)｜分隔換刀方式與原因｜border */
-  --color-tool-position-list-li-background: #101619; /* 共用｜.tool-position-list > li｜單筆紀錄與外卡色差｜background */
-  --color-tool-change-product-delete-border-color: #814953; /* 共用｜.tool-change-product-delete｜刪除按鈕邊框｜border-color */
-  --color-tool-change-product-delete-text: #ffc2ca; /* 共用｜.tool-change-product-delete｜刪除按鈕文字及圖示｜color */
-  --color-tool-change-product-delete-background: #371e24; /* 共用｜.tool-change-product-delete｜刪除按鈕底色｜background */
-  --color-tool-position-list-span-text: #aec2c8; /* 共用｜.tool-position-list span, .tool-change-specs > span｜次要資料文字顏色｜color */
-  --color-tool-change-specs-border-left: #51b9a9; /* 共用｜.tool-change-specs｜標出自動帶入的資料｜border-left */
-  --color-tool-change-specs-background: #122524; /* 共用｜.tool-change-specs｜規格摘要底色｜background */
-  --color-production-card-tool-life-analysis-border-color: #263038; /* 共用｜.production-card.tool-life-analysis｜壽命分析區的黑色背景與低對比外框｜border-color */
-  --color-tool-life-analysis-h3-text: #eef4f8; /* 共用｜.tool-life-analysis h3｜壽命分析標題｜color */
-  --color-tool-life-analysis-is-tool-life-scope-tool-life-empty-text: #a6b5c3; /* 共用｜.tool-life-analysis :is(.tool-life-scope, .tool-life-empty)｜統計範圍、單位及缺少資料的提示｜color */
-  --color-tool-life-insert-group-background: #101619; /* 共用｜.tool-life-insert-group｜同刀片規格下的機台與刀號｜background */
-  --color-tool-life-group-border-top: #263038; /* 共用｜.tool-life-group｜同一規格下各機台、刀號的顆數與差值｜border-top */
-  --color-tool-life-group-meta-text: #a6b5c3; /* 共用｜.tool-life-group-meta｜機台、刀號及樣本數｜color */
-  --color-tool-life-group-meta-strong-text: #eef4f8; /* 共用｜.tool-life-group-meta strong｜規格比較中各列的機台與刀號｜color */
-  --color-tool-life-chart-text: #a6b5c3; /* 共用｜.tool-life-chart｜每組以左側 0 到右側預設壽命為刻度｜color */
-  --color-tool-life-chart-strong-text: #edf7ff; /* 共用｜.tool-life-chart strong｜實際平均及預設壽命的顆數｜color */
-  --color-tool-life-track-background: #24313a; /* 共用｜.tool-life-track｜左側起點到右側鈦藍預設刻線的長條底色｜background */
-  --color-tool-life-comparison-text: #a6b5c3; /* 共用｜.tool-life-comparison｜維持右側顯示差值｜color */
-  --color-tool-life-difference-text: #edf7ff; /* 共用｜.tool-life-difference｜差值顆數對齊右側｜color */
-  --color-tool-life-difference-data-difference-1-text: #86df9b; /* 共用｜.tool-life-difference[data-difference="1"]｜高於預設的正差值｜color */
-  --color-tool-life-difference-data-difference-1-text-2: #ff8792; /* 共用｜.tool-life-difference[data-difference="-1"]｜低於預設的負差值｜color */
-  --color-production-setting-card-border: #354148; /* 共用｜.production-setting-card｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片 → 邊框｜border */
-  --color-production-setting-card-background: #12191d; /* 共用｜.production-setting-card｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片 → 背景｜background */
-  --color-production-setting-card-text: #e6eef1; /* 共用｜.production-setting-card｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片 → 文字或圖示前景色｜color */
-  --color-production-setting-card-hover-background: #172025; /* 共用｜.production-setting-card:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片（滑鼠移入狀態） → 背景｜background */
-  --color-production-setting-card-svg-last-child-text: #6f7e86; /* 共用｜.production-setting-card > svg:last-child｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片內的圖示 → 文字或圖示前景色｜color */
-  --color-production-setting-card-small-text: #8d9ca4; /* 共用｜.production-setting-card small｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片內的補充說明文字 → 文字或圖示前景色｜color */
-  --color-production-tool-placeholder-text: #7f9099; /* 共用｜.production-tool-placeholder｜手機與電腦共用｜加工管理系統 → 尚未選擇產品編號的提示 → 文字或圖示前景色｜color */
-  --color-production-tool-placeholder-svg-text: #586970; /* 共用｜.production-tool-placeholder svg｜手機與電腦共用｜加工管理系統 → 尚未選擇產品編號的提示內的圖示 → 文字或圖示前景色｜color */
-  --color-production-delete-warning-border: rgba(215, 127, 130, .35); /* 共用｜.production-delete-warning｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區 → 邊框｜border */
-  --color-production-delete-warning-background: rgba(215, 127, 130, .055); /* 共用｜.production-delete-warning｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區 → 背景｜background */
-  --color-production-delete-warning-strong-text: #ff9b86; /* 共用｜.production-delete-warning strong｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區內的主要標題或數值 → 文字或圖示前景色｜color */
-  --color-production-delete-warning-span-text: #a9847c; /* 共用｜.production-delete-warning span｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區內的標題或文字 → 文字或圖示前景色｜color */
-  --color-mobile-production-editor-page-h1-text: #edf6fa; /* 手機版｜.production-editor-page > h1｜加工登記及編輯加工紀錄的頁面標題色｜color */
-  --color-mobile-production-editor-card-background: #141e27; /* 手機版｜.production-editor-card｜加工表單欄位區的底色｜background */
-  --color-mobile-forecast-date-control-border: #39464d; /* 手機版｜.forecast-date-control｜日期框原有邊框色｜border */
-  --color-mobile-forecast-date-control-background-color: #090e11; /* 手機版｜.forecast-date-control｜日期框原有背景色｜background-color */
-  --color-mobile-forecast-date-icon-text: #aab8c4; /* 手機版｜.forecast-date-icon｜手機版｜訂單完工預估 → 日期框右側的行事曆圖示｜color */
-  --color-mobile-production-machine-totals-cards-background: #13242a; /* 手機版｜.production-machine-totals-cards｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片排列區 → 背景｜background */
-  --color-mobile-production-machine-totals-card-border: #2f5057; /* 手機版｜.production-machine-totals-card｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的外框與機台名稱 → 邊框｜border */
-  --color-mobile-production-machine-totals-card-text: #dbeeed; /* 手機版｜.production-machine-totals-card｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的外框與機台名稱 → 文字或圖示前景色｜color */
-  --color-mobile-production-machine-totals-card-background: #1a3037; /* 手機版｜.production-machine-totals-card｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的外框與機台名稱 → 背景｜background */
-  --color-mobile-production-machine-totals-card-h4-background: #214b53; /* 手機版｜.production-machine-totals-card h4｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的機台名稱 → 背景｜background */
-  --color-mobile-production-machine-totals-card-h4-text: #e0f7f5; /* 手機版｜.production-machine-totals-card h4｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的機台名稱 → 文字或圖示前景色｜color */
-  --color-mobile-production-table-not-compact-tbody-tr-border: #2c363b; /* 手機版｜.production-table:not(.compact) tbody tr｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的單筆加工紀錄手機資料卡外框 → 邊框｜border */
-  --color-mobile-production-table-not-compact-tbody-td-text: #dce6eb; /* 手機版｜.production-table:not(.compact) tbody td｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的加工紀錄手機資料卡之各欄內容 → 文字或圖示前景色｜color */
-  --color-mobile-production-table-not-compact-tbody-td-border-bottom: #252e33; /* 手機版｜.production-table:not(.compact) tbody td｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的加工紀錄手機資料卡之各欄內容 → 下邊框｜border-bottom */
-  --color-mobile-production-table-not-compact-tbody-td-before-text: #82929a; /* 手機版｜.production-table:not(.compact) tbody td::before｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的加工紀錄手機資料卡各欄位名稱文字 → 文字或圖示前景色｜color */
-  --color-mobile-latest-production-total-border: #2c363b; /* 手機版｜.latest-production-total｜手機版｜加工管理系統 → 加工數量查詢 → 最新日期的總數量摘要 → 邊框｜border */
+  --color-tool-life-heading-lightness: 32%; /* 換刀壽命分析｜刀片分組標題亮度 */
+  --color-production-card-box-shadow: var(--ocean-shadow); /* 共用｜.production-card｜手機與電腦共用｜加工管理系統 → 主要表單或查詢內容卡片 → 金屬高光與柔和陰影｜box-shadow */
+  --color-production-entry-latest-production-summary-accent: var(--color-light); /* 共用｜.production-entry-latest｜綜合資訊的加工數量、稼動率數字與進度條共用淺藍色｜--production-summary-accent */
+  --color-production-entry-latest-is-time-small-p-text: var(--ocean-data-card-muted); /* 共用｜.production-entry-latest :is(time, small, p)｜加工日期、類型與空白狀態的輔助字色｜color */
+  --color-production-board-details-background: var(--ocean-data-card-inset); /* 共用｜.production-board-details｜background */
+  --color-production-board-details-text: var(--ocean-data-card-muted); /* 共用｜.production-board-details｜訂單資訊欄名的色彩｜color */
+  --color-production-board-detail-strong-text: var(--color-light); /* 共用｜.production-board-detail > strong｜color */
+  --color-production-machine-report-text: var(--ocean-surface); /* 共用｜.production-machine-report｜機台圖塊主要文字色｜color */
+  --color-production-machine-dispatch-outline-stroke: var(--ocean-data-card-success); /* 共用｜.production-machine-dispatch-outline｜深底持續顯示的綠框｜stroke */
+  --color-production-machine-dispatch-light-stroke: var(--ocean-data-card-success); /* 共用｜.production-machine-dispatch-light｜深底高對比派工綠色光帶｜stroke */
+  --color-production-machine-dispatch-light-filter: var(--color-transparent); /* 共用｜.production-machine-dispatch-light｜低飽和派工綠光暈｜filter */
+  --color-production-machine-tile-photo-border: var(--ocean-data-card-border); /* 共用｜.production-machine-tile-photo｜深色車床圖框外緣｜border */
+  --color-production-machine-tile-photo-background-1: var(--color-transparent); /* 共用｜.production-machine-tile-photo｜車床後方的工程格線與深藍底｜background */
+  --color-production-machine-tile-photo-background-2: var(--color-transparent); /* 共用｜.production-machine-tile-photo｜車床後方的工程格線與深藍底｜background */
+  --color-production-machine-tile-photo-background-3: var(--ocean-data-card-inset); /* 共用｜.production-machine-tile-photo｜車床後方深墨海藍底｜background */
+  --color-production-machine-tile-photo-background-4: var(--color-dark); /* 共用｜.production-machine-tile-photo｜車床後方深墨藍黑底｜background */
+  --color-production-machine-tile-photo-box-shadow-1: var(--color-transparent); /* 共用｜.production-machine-tile-photo｜車床框的內框與外光｜box-shadow */
+  --color-production-machine-tile-photo-box-shadow-2: var(--color-transparent); /* 共用｜.production-machine-tile-photo｜車床框的內框與外光｜box-shadow */
+  --color-production-machine-tile-photo-before-background-1: var(--color-light); /* 共用｜.production-machine-tile-photo::before｜background */
+  --color-production-machine-tile-photo-before-background-2: var(--color-accent); /* 共用｜.production-machine-tile-photo::before｜background */
+  --color-production-machine-tile-photo-before-background-3: var(--color-primary); /* 共用｜.production-machine-tile-photo::before｜background */
+  --color-production-machine-tile-photo-before-background-4: var(--color-light); /* 共用｜.production-machine-tile-photo::before｜background */
+  --color-production-machine-tile-photo-after-border: var(--ocean-data-card-border); /* 共用｜.production-machine-tile-photo::after｜深色車床圖框內緣｜border */
+  --color-production-machine-tile-name-filter: var(--color-transparent); /* 共用｜.production-machine-tile-name｜金屬編號與車床間的暗部陰影｜filter */
+  --color-production-machine-tile-product-details-before-border-block: var(--ocean-data-card-border); /* 共用｜.production-machine-tile-product-details::before｜以細線框住右欄的青藍斜紋｜border-block */
+  --color-production-machine-tile-product-details-before-background: var(--ocean-inset); /* 共用｜.production-machine-tile-product-details::before｜從左向右排列青藍斜紋｜background */
+  --color-is-production-machine-tile-name-production-machine-tile-product-background: var(--color-primary); /* 共用｜:is(.production-machine-tile-name, .production-machine-tile-product)｜background */
+  --color-production-machine-tile-product-machine-number-gradient: var(--color-light); /* 共用｜.production-machine-tile-product｜第一行產品編號使用淺冰藍實色｜--machine-number-gradient */
+  --color-production-machine-tile-product-production-machine-tile-product-machine-number-gradient: var(--ocean-data-card-muted); /* 共用｜.production-machine-tile-product + .production-machine-tile-product｜第二行訂單編號使用淺藍灰實色｜--machine-number-gradient */
+  --color-production-machine-tile-status-text: var(--color-light); /* 共用｜.production-machine-tile-status｜無派工狀態使用亮藍色｜color */
+  --color-production-machine-tile-stage-border-block-start: var(--ocean-border); /* 共用｜.production-machine-tile-stage｜分隔產品編號和下方工程類型｜border-block-start */
+  --color-production-machine-tile-stage-text: var(--ocean-data-card-muted); /* 共用｜.production-machine-tile-stage｜右欄工程類型與鎖定狀態的淺藍色｜color */
+  --color-production-machine-tile-count-strong-background: var(--color-light); /* 共用｜.production-machine-tile-count > strong｜本機累計的淺冰藍字色｜background */
+  --color-production-machine-tile-count-strong-filter: var(--color-transparent); /* 共用｜.production-machine-tile-count > strong｜filter */
+  --color-production-machine-tile-utilization-text: var(--ocean-data-card-muted); /* 共用｜.production-machine-tile-utilization｜color */
+  --color-production-machine-tile-order-summary-text-shadow-1: var(--color-dark); /* 共用｜.production-machine-tile-order-summary｜文字直接疊在進度條上，以細字影襯出數量｜text-shadow */
+  --color-production-machine-tile-order-summary-text: var(--ocean-surface); /* 共用｜.production-machine-tile-order-summary｜進度條內的數量使用霧白文字｜color */
+  --color-production-machine-tile-data-order-completed-production-machine-tile-progress-box-shadow: var(--color-transparent); /* 共用｜.production-machine-tile[data-order-completed] .production-machine-tile-progress｜已完工進度軌道的鈦藍光框｜box-shadow */
+  --color-production-machine-tile-data-order-completed-production-machine-tile-progress-fill-background: var(--color-primary); /* 共用｜.production-machine-tile[data-order-completed] .production-machine-tile-progress-fill｜已完工進度以鈦藍漸層顯示實際比例｜background */
+  --color-production-machine-dialog-modal-head-h2-text: var(--color-dark); /* 共用｜.production-machine-dialog > .modal-head > h2｜加工設定與登記的視窗標題色｜color */
+  --color-production-machine-dialog-production-machine-dialog-body-production-field-row-production-stage-label-text: var(--ocean-secondary); /* 共用｜.production-machine-dialog .production-machine-dialog-body > .production-field-row > .production-stage-label｜類型欄標籤文字｜color */
+  --color-production-machine-dialog-body-duration-fields-entry-time-label-text: var(--ocean-secondary); /* 共用｜.production-machine-dialog-body .duration-fields > .entry-time-label｜加工時間與類型欄名的文字色｜color */
+  --color-production-machine-dialog-button-danger-border-color: var(--ocean-error-border); /* 共用｜.production-machine-dialog .button.danger｜平時顯示刪除按鈕的柔紅描邊｜border-color */
+  --color-production-machine-dialog-button-danger-background: var(--ocean-error-bg); /* 共用｜.production-machine-dialog .button.danger｜刪除紀錄使用淡柔紅底｜background */
+  --color-production-machine-dialog-button-danger-text: var(--ocean-error); /* 共用｜.production-machine-dialog .button.danger｜刪除紀錄的垃圾桶圖示色｜color */
+  --color-production-record-form-button-production-machine-cancel-border-color: var(--ocean-control-border); /* 共用｜.production-record-form .button.production-machine-cancel｜藍灰色外框勾勒取消按鈕｜border-color */
+  --color-production-record-form-button-production-machine-cancel-background: var(--ocean-inset); /* 共用｜.production-record-form .button.production-machine-cancel｜取消使用藍灰底色｜background */
+  --color-production-record-form-button-production-machine-cancel-text: var(--color-primary); /* 共用｜.production-record-form .button.production-machine-cancel｜提高取消文字與底色的對比｜color */
+  --color-production-record-form-button-production-machine-cancel-not-disabled-is-hover-active-border-color: var(--color-accent); /* 共用｜.production-record-form .button.production-machine-cancel:not(:disabled):is(:hover, :active)｜操作取消時加亮外框｜border-color */
+  --color-production-record-form-button-production-machine-cancel-not-disabled-is-hover-active-background: var(--ocean-hover); /* 共用｜.production-record-form .button.production-machine-cancel:not(:disabled):is(:hover, :active)｜操作取消時加亮底色｜background */
+  --color-production-machine-dialog-button-danger-not-disabled-is-hover-active-border-color: var(--ocean-error-border); /* 共用｜.production-machine-dialog .button.danger:not(:disabled):is(:hover, :active)｜操作刪除按鈕時加亮外框｜border-color */
+  --color-production-machine-dialog-button-danger-not-disabled-is-hover-active-background: var(--ocean-error-bg); /* 共用｜.production-machine-dialog .button.danger:not(:disabled):is(:hover, :active)｜滑鼠或觸控操作刪除時的提示底色｜background */
+  --color-production-machine-dialog-button-production-machine-new-dispatch-background: var(--ocean-surface); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch｜「新派工」按鈕使用低飽和琥珀底色｜background */
+  --color-production-machine-dialog-button-production-machine-new-dispatch-text: var(--color-dark); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch｜「新派工」按鈕文字色｜color */
+  --color-production-machine-dialog-button-production-machine-new-dispatch-border-color: var(--ocean-control-border); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch｜「新派工」按鈕低飽和琥珀邊框｜border-color */
+  --color-production-machine-dialog-button-production-machine-new-dispatch-not-disabled-is-hover-active-background: var(--ocean-hover); /* 共用｜.production-machine-dialog .button.production-machine-new-dispatch:not(:disabled):is(:hover, :active)｜滑入或按下「新派工」時的底色｜background */
+  --color-production-overtime-choice-data-overtime-none-overtime-border: var(--ocean-control-border); /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」的藍框｜--overtime-border */
+  --color-production-overtime-choice-data-overtime-none-overtime-background: var(--ocean-inset); /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」未選取時的深藍底｜--overtime-background */
+  --color-production-overtime-choice-data-overtime-none-overtime-text: var(--color-dark); /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」未選取時的淺藍文字｜--overtime-text */
+  --color-production-overtime-choice-data-overtime-none-overtime-hover: var(--ocean-hover); /* 共用｜.production-overtime-choice[data-overtime="none"]｜滑入或按下未選取的「無加班」底色｜--overtime-hover */
+  --color-production-overtime-choice-data-overtime-none-overtime-selected: var(--color-light); /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」選取後的淺藍實底｜--overtime-selected */
+  --color-production-overtime-choice-data-overtime-none-overtime-selected-text: var(--color-primary); /* 共用｜.production-overtime-choice[data-overtime="none"]｜「無加班」選取後的深藍文字｜--overtime-selected-text */
+  --color-production-machine-dialog-button-production-overtime-choice-border-color: var(--ocean-control-border); /* 共用｜.production-machine-dialog .button.production-overtime-choice｜未選取選項的描邊，時間預設紫色｜border-color */
+  --color-production-machine-dialog-button-production-overtime-choice-background: var(--ocean-surface); /* 共用｜.production-machine-dialog .button.production-overtime-choice｜未選取選項的深底色｜background */
+  --color-production-machine-dialog-button-production-overtime-choice-text: var(--color-dark); /* 共用｜.production-machine-dialog .button.production-overtime-choice｜未選取選項的淺色文字｜color */
+  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-false-not-disabled-is-hover-active-border-color: var(--color-accent); /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="false"]:not(:disabled):is(:hover, :active)｜滑入或按下未選取加班選項時加亮邊框｜border-color */
+  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-false-not-disabled-is-hover-active-background: var(--color-light); /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="false"]:not(:disabled):is(:hover, :active)｜滑入或按下未選取加班選項時加亮底色｜background */
+  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-true-border-color: var(--color-accent); /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"]｜已選取選項的淺色描邊｜border-color */
+  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-true-background: var(--color-light); /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"]｜已選取選項的淺色實底｜background */
+  --color-production-machine-dialog-button-production-overtime-choice-aria-pressed-true-text: var(--color-primary); /* 共用｜.production-machine-dialog .button.production-overtime-choice[aria-pressed="true"]｜已選取選項的深色文字｜color */
+  --color-production-machine-report-context-background: var(--ocean-inset); /* 共用｜.production-machine-report-context｜已設定產品與類型的底色｜background */
+  --color-production-machine-report-context-span-text: var(--ocean-secondary); /* 共用｜.production-machine-report-context > span｜報工視窗的加工類型識別色｜color */
+  --color-production-record-form-button-production-completion-toggle-border-color: var(--ocean-control-border); /* 共用｜.production-record-form .button.production-completion-toggle｜未選取時顯示描邊｜border-color */
+  --color-production-record-form-button-production-completion-toggle-text: var(--color-dark); /* 共用｜.production-record-form .button.production-completion-toggle｜訂單完成按鈕的文字色｜color */
+  --color-production-record-form-button-production-completion-toggle-aria-pressed-true-border-color: var(--ocean-success-border); /* 共用｜.production-record-form .button.production-completion-toggle[aria-pressed="true"]｜已選取的完工按鈕使用青綠外框｜border-color */
+  --color-production-record-form-button-production-completion-toggle-aria-pressed-true-background: var(--ocean-success-bg); /* 共用｜.production-record-form .button.production-completion-toggle[aria-pressed="true"]｜已選取的完工按鈕底色｜background */
+  --color-production-record-form-button-production-completion-toggle-aria-pressed-true-text: var(--ocean-success); /* 共用｜.production-record-form .button.production-completion-toggle[aria-pressed="true"]｜已選取的完工按鈕文字與勾號色｜color */
+  --color-production-entry-empty-text: var(--ocean-secondary); /* 共用｜.production-entry-empty｜沒有已登記紀錄的提示文字色｜color */
+  --color-production-field-row-background: var(--ocean-surface); /* 共用｜.production-field-row｜手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 背景｜background */
+  --color-production-field-row-is-label-first-child-production-stage-label-text: var(--ocean-secondary); /* 共用｜.production-field-row > :is(label:first-child, .production-stage-label)｜手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 文字或圖示前景色｜color */
+  --color-production-field-row-is-label-first-child-production-stage-label-background: var(--ocean-surface); /* 共用｜.production-field-row > :is(label:first-child, .production-stage-label)｜手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 背景｜background */
+  --color-production-field-row-select-background-image-1: var(--ocean-surface); /* 共用｜.production-field-row > select｜手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 背景圖案或漸層｜background-image */
+  --color-production-field-row-focus-within-border-color: var(--color-accent); /* 共用｜.production-field-row:focus-within｜手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框（輸入聚焦） → 邊框顏色｜border-color */
+  --color-production-field-row-focus-within-box-shadow: var(--ocean-focus-shadow); /* 共用｜.production-field-row:focus-within｜手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框（輸入聚焦） → 外框陰影｜box-shadow */
+  --color-time-calculator-border: var(--ocean-border); /* 共用｜.time-calculator｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時間計算區外框 → 邊框｜border */
+  --color-time-calculator-background: var(--ocean-inset); /* 共用｜.time-calculator｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時間計算區外框 → 背景｜background */
+  --color-time-calculator-p-text: var(--color-dark); /* 共用｜.time-calculator > p｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時間計算區外框 → 文字或圖示前景色｜color */
+  --color-duration-row-border: var(--ocean-border); /* 共用｜.duration-row｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」的一整列 → 邊框｜border */
+  --color-duration-row-background: var(--ocean-inset); /* 共用｜.duration-row｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」的一整列 → 背景｜background */
+  --color-duration-row-strong-text: var(--color-primary); /* 共用｜.duration-row > strong｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」與「扣除工時」文字標題 → 文字或圖示前景色｜color */
+  --color-duration-row-label-text: var(--ocean-secondary); /* 共用｜.duration-row label｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」或「扣除工時」內的「時／分」輸入欄位 → 文字或圖示前景色｜color */
+  --color-duration-row-input-border: var(--ocean-control-border); /* 共用｜.duration-row input｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 「總工時」與「扣除工時」的數字輸入框 → 邊框｜border */
+  --color-time-range-label-text: var(--ocean-secondary); /* 共用｜.time-range label｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區 → 文字或圖示前景色｜color */
+  --color-duration-fields-label-text: var(--ocean-secondary); /* 共用｜.duration-fields label｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 「時」「分」單位文字顏色｜color */
+  --color-time-range-input-border: var(--ocean-control-border); /* 共用｜.time-range input｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 邊框｜border */
+  --color-time-range-input-background: var(--ocean-surface); /* 共用｜.time-range input｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 背景｜background */
+  --color-duration-fields-input-border: var(--ocean-control-border); /* 共用｜.duration-fields input｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入框外框｜border */
+  --color-duration-fields-input-background: var(--ocean-surface); /* 共用｜.duration-fields input｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入框底色｜background */
+  --color-calculator-button-border-color: var(--ocean-control-border); /* 共用｜.calculator-button｜手機與電腦共用｜加工管理系統 → 「計算」按鈕內的按鈕 → 邊框顏色｜border-color */
+  --color-calculator-button-background: var(--ocean-surface); /* 共用｜.calculator-button｜手機與電腦共用｜加工管理系統 → 「計算」按鈕內的按鈕 → 背景｜background */
+  --color-calculator-button-hover-background: var(--ocean-hover); /* 共用｜.calculator-button:hover｜手機與電腦共用｜加工管理系統 → 「計算」按鈕內的按鈕（滑鼠移入狀態） → 背景｜background */
+  --color-duration-fields-entry-time-label-text: var(--ocean-secondary); /* 共用｜.duration-fields > .entry-time-label｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列左側的「加工時間」標題 → 沿用欄位標題的粉色｜color */
+  --color-duration-fields-entry-time-label-background: var(--ocean-inset); /* 共用｜.duration-fields > .entry-time-label｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列左側的「加工時間」標題 → 沿用欄位標題底色｜background */
+  --color-duration-fields-div-border: var(--ocean-border); /* 共用｜.duration-fields > div｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「實際總時間」結果列 → 合計列的暗金外框｜border */
+  --color-duration-fields-div-background: var(--ocean-inset); /* 共用｜.duration-fields > div｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「實際總時間」結果列 → 合計列的暗金底色｜background */
+  --color-duration-fields-div-span-text: var(--ocean-secondary); /* 共用｜.duration-fields > div span｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 「實際總時間」標題 → 合計標題文字顏色｜color */
+  --color-button-production-duplicate-create-border-color: var(--ocean-success); /* 共用｜.button.production-duplicate-create｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 邊框顏色｜border-color */
+  --color-button-production-duplicate-create-background: var(--ocean-success); /* 共用｜.button.production-duplicate-create｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 背景｜background */
+  --color-button-production-duplicate-create-text: var(--ocean-surface); /* 共用｜.button.production-duplicate-create｜手機與電腦共用｜加工管理系統 → 加工數量登記 → 重複登記提醒的「新增一筆」按鈕 → 文字或圖示前景色｜color */
+  --color-query-card-production-field-row-label-first-child-text: var(--ocean-secondary); /* 共用｜.query-card .production-field-row > label:first-child｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 日期、產品編號、機台、數量或備註的欄位標題 → 文字或圖示前景色｜color */
+  --color-is-forecast-order-controls-forecast-order-details-forecast-conditions-forecast-results-forecast-reference-orders-background: var(--ocean-inset); /* 共用｜:is(.forecast-order-controls, .forecast-order-details, .forecast-conditions, .forecast-results, .forecast-reference-orders)｜background */
+  --color-forecast-order-details-dt-text: var(--ocean-secondary); /* 共用｜.forecast-order-details dt, .forecast-grid span｜color */
+  --color-forecast-section-title-text: var(--color-primary); /* 共用｜.forecast-section-title｜color */
+  --color-forecast-history-range-border-bottom: var(--ocean-border); /* 共用｜.forecast-history-range｜border-bottom */
+  --color-forecast-setting-text: var(--ocean-secondary); /* 共用｜.forecast-setting｜color */
+  --color-forecast-setting-is-input-select-border: var(--ocean-control-border); /* 共用｜.forecast-setting :is(input, select)｜border */
+  --color-forecast-setting-is-input-select-background-color: var(--ocean-surface); /* 共用｜.forecast-setting :is(input, select)｜background-color */
+  --color-forecast-result-primary-border: var(--ocean-border); /* 共用｜.forecast-result-primary｜border */
+  --color-forecast-result-primary-background: var(--ocean-hover); /* 共用｜.forecast-result-primary｜background */
+  --color-forecast-result-date-text: var(--color-dark); /* 共用｜.forecast-result-date｜color */
+  --color-forecast-result-date-strong-text: var(--color-primary); /* 共用｜.forecast-result-date > strong｜color */
+  --color-forecast-deadline-assessment-border-top: var(--ocean-border); /* 共用｜.forecast-deadline-assessment｜border-top */
+  --color-forecast-deadline-assessment-text: var(--color-dark); /* 共用｜.forecast-deadline-assessment｜color */
+  --color-forecast-deadline-assessment-span-text: var(--ocean-secondary); /* 共用｜.forecast-deadline-assessment span｜color */
+  --color-forecast-deadline-assessment-will-be-late-text: var(--ocean-error); /* 共用｜.forecast-deadline-assessment.will-be-late｜color */
+  --color-forecast-grid-strong-text: var(--color-primary); /* 共用｜.forecast-grid strong｜color */
+  --color-forecast-placeholder-background: var(--ocean-warning-bg); /* 共用｜.forecast-placeholder｜background */
+  --color-forecast-placeholder-text: var(--ocean-warning); /* 共用｜.forecast-placeholder｜color */
+  --color-forecast-reference-link-border: var(--ocean-border); /* 共用｜.forecast-reference-link｜border */
+  --color-forecast-reference-link-background: var(--ocean-inset); /* 共用｜.forecast-reference-link｜background */
+  --color-forecast-history-basis-border-top: var(--ocean-border); /* 共用｜.forecast-history-basis｜border-top */
+  --color-forecast-history-basis-summary-text: var(--color-dark); /* 共用｜.forecast-history-basis > summary, .forecast-reference-orders > summary｜color */
+  --color-forecast-history-basis-dt-text: var(--ocean-secondary); /* 共用｜.forecast-history-basis dt, .forecast-reference-content > small｜color */
+  --color-forecast-reference-content-border-top: var(--ocean-border); /* 共用｜.forecast-reference-content｜border-top */
+  --color-forecast-reference-import-forecast-reference-import-button-border: var(--color-primary); /* 共用｜.forecast-reference-import > .forecast-reference-import-button｜Excel 匯入按鈕的琥珀色外框｜border */
+  --color-forecast-reference-import-forecast-reference-import-button-background: var(--color-primary); /* 共用｜.forecast-reference-import > .forecast-reference-import-button｜Excel 匯入按鈕的深琥珀底色｜background */
+  --color-forecast-reference-import-forecast-reference-import-button-text: var(--ocean-surface); /* 共用｜.forecast-reference-import > .forecast-reference-import-button｜Excel 匯入按鈕的淡琥珀文字及圖示｜color */
+  --color-forecast-reference-import-forecast-reference-import-button-not-disabled-is-hover-active-border-color: var(--ocean-primary-hover); /* 共用｜.forecast-reference-import > .forecast-reference-import-button:not(:disabled):is(:hover, :active)｜滑入或按下匯入時加亮外框｜border-color */
+  --color-forecast-reference-import-forecast-reference-import-button-not-disabled-is-hover-active-background: var(--ocean-primary-hover); /* 共用｜.forecast-reference-import > .forecast-reference-import-button:not(:disabled):is(:hover, :active)｜滑入或按下匯入時的底色｜background */
+  --color-forecast-reference-import-small-text: var(--ocean-secondary); /* 共用｜.forecast-reference-import > small｜支援格式與本機保留方式的文字色｜color */
+  --color-forecast-reference-order-forecast-reference-order-border-top: var(--ocean-border); /* 共用｜.forecast-reference-order + .forecast-reference-order｜標示下一筆歷史訂單的起點｜border-top */
+  --color-forecast-reference-order-heading-label-small-text: var(--ocean-secondary); /* 共用｜.forecast-reference-order-heading > label small｜整筆訂單加工日數的文字色｜color */
+  --color-forecast-reference-order-heading-forecast-reference-remove-border: var(--ocean-error-border); /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove｜移除 Excel 參考訂單的紅色描邊｜border */
+  --color-forecast-reference-order-heading-forecast-reference-remove-background: var(--ocean-error-bg); /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove｜移除按鈕的深紅底色｜background */
+  --color-forecast-reference-order-heading-forecast-reference-remove-text: var(--ocean-error); /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove｜移除按鈕的淺紅文字｜color */
+  --color-forecast-reference-order-heading-forecast-reference-remove-not-disabled-is-hover-active-background: var(--ocean-error-bg); /* 共用｜.forecast-reference-order-heading > .forecast-reference-remove:not(:disabled):is(:hover, :active)｜滑入或按下移除按鈕時加亮底色｜background */
+  --color-forecast-reference-capacities-div-background: var(--ocean-inset); /* 共用｜.forecast-reference-capacities > div｜時段產能格底色｜background */
+  --color-forecast-reference-capacities-dt-text: var(--ocean-secondary); /* 共用｜.forecast-reference-capacities dt｜無加班及三個時間標籤的文字色｜color */
+  --color-forecast-reference-capacities-dd-text: var(--color-dark); /* 共用｜.forecast-reference-capacities dd｜無資料或機台數提示的文字色｜color */
+  --color-forecast-reference-capacities-dd-strong-text: var(--color-primary); /* 共用｜.forecast-reference-capacities dd > strong｜各時段日產能數字的重點色｜color */
+  --color-forecast-reference-capacities-dd-small-text: var(--ocean-secondary); /* 共用｜.forecast-reference-capacities dd > small｜歷史樣本天數與機台數的文字色｜color */
+  --color-time-result-background: var(--ocean-inset); /* 共用｜.time-result｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果 → 背景｜background */
+  --color-time-result-span-text: var(--ocean-secondary); /* 共用｜.time-result span｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果內的標題或文字 → 文字或圖示前景色｜color */
+  --color-time-result-strong-text: var(--color-primary); /* 共用｜.time-result strong｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果內的主要標題或數值 → 文字或圖示前景色｜color */
+  --color-time-result-has-result-border-color: var(--ocean-success-border); /* 共用｜.time-result.has-result｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果（已有計算結果狀態） → 邊框顏色｜border-color */
+  --color-time-result-has-result-background: var(--ocean-success-bg); /* 共用｜.time-result.has-result｜手機與電腦共用｜加工管理系統 → 加工時間計算 → 計算後的實際工時結果（已有計算結果狀態） → 背景｜background */
+  --color-query-button-border: var(--ocean-control-border); /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 邊框｜border */
+  --color-query-button-background: var(--ocean-surface); /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 背景｜background */
+  --color-query-button-text: var(--color-dark); /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 文字或圖示前景色｜color */
+  --color-query-button-box-shadow: var(--ocean-shadow); /* 共用｜.query-button｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕 → 外框陰影｜box-shadow */
+  --color-query-button-not-disabled-hover-background: var(--ocean-hover); /* 共用｜.query-button:not(:disabled):hover｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢、下載或刪除按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） → 背景｜background */
+  --color-query-button-range-border-color: var(--ocean-control-border); /* 共用｜.query-button.range｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「日期查詢」按鈕 → 邊框顏色｜border-color */
+  --color-query-button-latest-border-color: var(--ocean-control-border); /* 共用｜.query-button.latest｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「查詢最後一筆」按鈕 → 邊框顏色｜border-color */
+  --color-query-button-all-border-color: var(--ocean-control-border); /* 共用｜.query-button.all｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「查詢全部」按鈕 → 邊框顏色｜border-color */
+  --color-query-button-export-border-color: var(--ocean-success-border); /* 共用｜.query-button.export｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「下載 EXCEL」按鈕 → 邊框顏色｜border-color */
+  --color-query-button-danger-border-color: var(--ocean-error-border); /* 共用｜.query-button.danger｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「永久刪除資料」按鈕 → 邊框顏色｜border-color */
+  --color-query-button-danger-background: var(--ocean-error-bg); /* 共用｜.query-button.danger｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 「永久刪除資料」按鈕 → 背景｜background */
+  --color-option-help-text: var(--ocean-secondary); /* 共用｜.option-help｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
+  --color-option-list-head-small-text: var(--ocean-secondary); /* 共用｜.option-list-head small｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
+  --color-option-list-item-background: var(--ocean-surface); /* 共用｜.option-list-item｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 背景｜background */
+  --color-option-list-item-span-text: var(--ocean-secondary); /* 共用｜.option-list-item > span｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
+  --color-option-list-item-button-text: var(--color-dark); /* 共用｜.option-list-item button｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
+  --color-option-list-item-button-hover-background: var(--ocean-hover); /* 共用｜.option-list-item button:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列（滑鼠移入） → 背景｜background */
+  --color-option-edit-input-background: var(--ocean-surface); /* 共用｜.option-edit-input｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 背景｜background */
+  --color-option-edit-input-text: var(--color-dark); /* 共用｜.option-edit-input｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
+  --color-option-list-actions-option-start-edit-hover-background: var(--ocean-hover); /* 共用｜.option-list-actions .option-start-edit:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列（滑鼠移入） → 背景｜background */
+  --color-option-list-actions-option-save-edit-hover-background: var(--ocean-success-bg); /* 共用｜.option-list-actions .option-save-edit:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列（滑鼠移入） → 背景｜background */
+  --color-option-list-item-is-editing-border-color: var(--color-accent); /* 共用｜.option-list-item.is-editing｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 邊框顏色｜border-color */
+  --color-production-order-summary-text: var(--color-dark); /* 共用｜.production-order-summary｜訂單摘要文字顏色｜color */
+  --color-option-list-actions-production-order-lock-button-hover-background: var(--ocean-hover); /* 共用｜.option-list-actions .production-order-lock-button:hover｜滑鼠移入時的按鈕底色｜background */
+  --color-production-order-due-date-clear-text: var(--color-dark); /* 共用｜.production-order-due-date-clear｜清空圖示使用次要文字色｜color */
+  --color-machine-management-actions-machine-management-button-text: var(--color-dark); /* 共用｜.machine-management-actions .machine-management-button｜機台資料入口的文字與圖示顏色｜color */
+  --color-option-empty-text: var(--ocean-secondary); /* 共用｜.option-empty｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 基礎資料設定的「產品編號」與「機台」新增、編輯或刪除列 → 文字或圖示前景色｜color */
+  --color-production-results-border: var(--ocean-border); /* 共用｜.production-results｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢結果內容區 → 邊框｜border */
+  --color-production-results-background: var(--ocean-inset); /* 共用｜.production-results｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢結果內容區 → 背景｜background */
+  --color-production-results-box-shadow: var(--ocean-shadow); /* 共用｜.production-results｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 查詢結果內容區 → 外框陰影｜box-shadow */
+  --color-result-title-background: var(--color-primary); /* 共用｜.result-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列 → 背景｜background */
+  --color-result-title-text: var(--ocean-surface); /* 共用｜.result-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列 → 文字或圖示前景色｜color */
+  --color-result-title-span-text: var(--color-light); /* 共用｜.result-title span｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列內的標題或文字 → 文字或圖示前景色｜color */
+  --color-result-title-strong-text: var(--ocean-surface); /* 共用｜.result-title strong｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列內的主要標題或數值 → 文字或圖示前景色｜color */
+  --color-result-title-small-text: var(--color-light); /* 共用｜.result-title small｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 產品編號、日期範圍與筆數標題列內的補充說明文字 → 文字或圖示前景色｜color */
+  --color-production-table-th-background: var(--color-primary); /* 共用｜.production-table th｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 「日期、機台、時、分、數量、總時間、備註、操作」欄位標題 → 背景｜background */
+  --color-production-table-th-text: var(--ocean-surface); /* 共用｜.production-table th｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 「日期、機台、時、分、數量、總時間、備註、操作」欄位標題 → 文字或圖示前景色｜color */
+  --color-production-table-td-border-bottom: var(--ocean-border); /* 共用｜.production-table td｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 每筆加工紀錄的資料內容 → 下邊框｜border-bottom */
+  --color-production-table-td-text: var(--color-dark); /* 共用｜.production-table td｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 每筆加工紀錄的資料內容 → 文字或圖示前景色｜color */
+  --color-production-export-preview-table-tbody-tr-nth-child-even-background: var(--ocean-hover); /* 共用｜.production-export-preview-table tbody tr:nth-child(even)｜匯出預覽按筆數交錯底色｜background */
+  --color-production-table-tbody-tr-data-date-band-production-date-band-color: var(--ocean-hover); /* 共用｜.production-table tbody tr[data-date-band]｜查詢結果中每隔一天使用的整列及資料卡底色｜--production-date-band-color */
+  --color-production-table-tbody-tr-hover-background: var(--ocean-hover); /* 共用｜.production-table tbody tr:hover｜手機與電腦共用｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 滑鼠移入單筆加工紀錄列時的底色 → 背景｜background */
+  --color-production-row-delete-border: var(--ocean-error-border); /* 共用｜.production-row-delete｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「刪除」按鈕 → 邊框｜border */
+  --color-production-row-delete-background: var(--ocean-error-bg); /* 共用｜.production-row-delete｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「刪除」按鈕 → 背景｜background */
+  --color-production-row-delete-hover-not-disabled-background: var(--ocean-error-bg); /* 共用｜.production-row-delete:hover:not(:disabled)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「刪除」按鈕（滑鼠移入狀態、不可操作狀態） → 背景｜background */
+  --color-production-row-edit-border: var(--ocean-border); /* 共用｜.production-row-edit｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕 → 邊框｜border */
+  --color-production-row-edit-background: var(--ocean-inset); /* 共用｜.production-row-edit｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕 → 背景｜background */
+  --color-production-row-edit-text: var(--color-primary); /* 共用｜.production-row-edit｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕 → 文字或圖示前景色｜color */
+  --color-production-row-edit-hover-not-disabled-border-color: var(--color-accent); /* 共用｜.production-row-edit:hover:not(:disabled)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕（滑鼠移入狀態、不可操作狀態） → 邊框顏色｜border-color */
+  --color-production-row-edit-hover-not-disabled-background: var(--ocean-hover); /* 共用｜.production-row-edit:hover:not(:disabled)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 單筆加工紀錄的「編輯」按鈕（滑鼠移入狀態、不可操作狀態） → 背景｜background */
+  --color-production-empty-text: var(--ocean-secondary); /* 共用｜.production-empty｜手機與電腦共用｜加工管理系統 → 沒有符合條件資料的提示 → 文字或圖示前景色｜color */
+  --color-production-totals-background: var(--ocean-hover); /* 共用｜.production-totals｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡 → 背景｜background */
+  --color-production-totals-div-border-right: var(--ocean-border); /* 共用｜.production-totals > div｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡 → 右邊框｜border-right */
+  --color-production-totals-span-text: var(--color-primary); /* 共用｜.production-totals span｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的標題或文字 → 文字或圖示前景色｜color */
+  --color-production-totals-strong-text: var(--color-primary); /* 共用｜.production-totals strong｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 文字或圖示前景色｜color */
+  --color-production-totals-latest-production-latest-product-code-text: var(--color-primary); /* 共用｜.production-totals-latest .production-latest-product-code｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 鈦藍強調色｜color */
+  --color-production-totals-latest-div-last-child-strong-text: var(--color-primary); /* 共用｜.production-totals-latest > div:last-child strong｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 鈦藍強調色｜color */
+  --color-production-totals-small-text: var(--ocean-secondary); /* 共用｜.production-totals small｜手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的補充說明文字 → 文字或圖示前景色｜color */
+  --color-production-totals-production-total-quantity-border-top: var(--ocean-border); /* 共用｜.production-totals .production-total-quantity｜手機與電腦共用｜加工管理系統 → 最下方放大的「總數量」統計卡 → 上邊框｜border-top */
+  --color-production-machine-totals-title-border-top: var(--ocean-border); /* 共用｜.production-machine-totals-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 →「各機台統計」標題 → 上邊框｜border-top */
+  --color-production-machine-totals-title-background: var(--color-primary); /* 共用｜.production-machine-totals-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 →「各機台統計」標題 → 背景｜background */
+  --color-production-machine-totals-title-text: var(--ocean-surface); /* 共用｜.production-machine-totals-title｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 →「各機台統計」標題 → 文字或圖示前景色｜color */
+  --color-production-machine-totals-thead-background: var(--ocean-primary-hover); /* 共用｜.production-machine-totals thead｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 各機台統計的欄位名稱列 → 背景｜background */
+  --color-production-machine-totals-thead-text: var(--ocean-surface); /* 共用｜.production-machine-totals thead｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 各機台統計的欄位名稱列 → 文字或圖示前景色｜color */
+  --color-production-machine-totals-th-border-bottom: var(--ocean-border); /* 共用｜.production-machine-totals th, .production-machine-totals td｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的表頭與數值 → 下邊框｜border-bottom */
+  --color-production-machine-totals-tbody-background: var(--ocean-surface); /* 共用｜.production-machine-totals tbody｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的機台名稱與數值 → 背景｜background */
+  --color-production-machine-totals-tbody-text: var(--color-dark); /* 共用｜.production-machine-totals tbody｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的機台名稱與數值 → 文字或圖示前景色｜color */
+  --color-production-machine-totals-tbody-tr-nth-child-even-background: var(--ocean-inset); /* 共用｜.production-machine-totals tbody tr:nth-child(even)｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 各機台統計的偶數資料列 → 背景｜background */
+  --color-production-machine-totals-td-last-child-text: var(--color-dark); /* 共用｜.production-machine-totals td:last-child｜手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 鈦藍強調色｜color */
+  --color-tool-position-option-border: var(--ocean-control-border); /* 共用｜.tool-position-option｜刀具配置 → 選取刀號及其預設壽命、刀片與刀柄｜border */
+  --color-tool-position-option-background: var(--ocean-surface); /* 共用｜.tool-position-option｜刀具配置 → 選取刀號及其預設壽命、刀片與刀柄｜background */
+  --color-tool-position-option-text: var(--color-dark); /* 共用｜.tool-position-option｜刀具配置 → 選取刀號及其預設壽命、刀片與刀柄｜color */
+  --color-tool-position-option-aria-pressed-true-background: var(--color-light); /* 共用｜.tool-position-option[aria-pressed="true"]｜刀具配置 → 目前選取的刀位｜background */
+  --color-tool-change-positions-tool-position-delete-text: var(--ocean-error); /* 共用｜.tool-change-positions .tool-position-delete｜刀位設定 → 刪除選取刀位的垃圾桶｜color */
+  --color-tool-change-positions-tool-position-delete-background: var(--ocean-error-bg); /* 共用｜.tool-change-positions .tool-position-delete｜刀位設定 → 刪除選取刀位的垃圾桶｜background */
+  --color-tool-change-positions-tool-position-delete-border-color: var(--ocean-error-border); /* 共用｜.tool-change-positions .tool-position-delete｜刀位設定 → 刪除選取刀位的垃圾桶｜border-color */
+  --color-tool-position-copy-target-text: var(--color-dark); /* 共用｜.tool-position-copy-target｜套用機台配置視窗 → 產品及目的機台｜color */
+  --color-tool-position-copy-overwrite-small-text: var(--ocean-secondary); /* 共用｜.tool-position-copy-overwrite small｜套用機台配置視窗 → 規格或預設壽命不同的刀號｜color */
+  --color-tool-batch-remove-text: var(--ocean-error); /* 共用｜.tool-batch-remove｜移除尚未儲存的這筆資料｜color */
+  --color-tool-batch-remove-border-color: var(--ocean-error-border); /* 共用｜.tool-batch-remove｜移除尚未儲存的這筆資料｜border-color */
+  --color-tool-batch-remove-background: var(--ocean-error-bg); /* 共用｜.tool-batch-remove｜移除尚未儲存的這筆資料｜background */
+  --color-tool-batch-quick-actions-p-text: var(--color-dark); /* 共用｜.tool-batch-quick-actions p｜快速輸入欄位順序和代號說明｜color */
+  --color-tool-batch-list-item-background: var(--ocean-inset); /* 共用｜.tool-batch-list-item｜可選取的待儲存紀錄摘要｜background */
+  --color-tool-batch-list-item-aria-pressed-true-background: var(--color-light); /* 共用｜.tool-batch-list-item[aria-pressed="true"]｜清單中帶入上方欄位的紀錄｜background */
+  --color-tool-history-table-text: var(--color-dark); /* 共用｜.tool-history-table｜歷史紀錄 → 篩選欄下方的換刀明細｜color */
+  --color-tool-history-table-is-th-td-border-bottom: var(--ocean-border); /* 共用｜.tool-history-table :is(th, td)｜歷史紀錄 → 欄名與資料列的間距｜border-bottom */
+  --color-mobile-tool-history-table-tbody-tr-border-bottom: var(--ocean-border); /* 手機版｜.tool-history-table tbody tr｜歷史紀錄 → 每筆資料分行排列｜border-bottom */
+  --color-tool-change-history-form-error-text: var(--ocean-error); /* 共用｜.tool-change-history .form-error｜歷史紀錄 → 日期區間錯誤的提示｜color */
+  --color-tool-change-date-picker-text: var(--color-primary); /* 共用｜.tool-change-date-picker｜日曆圖示前景色｜color */
+  --color-is-tool-change-reasons-production-stage-choices-border: var(--ocean-control-border); /* 共用｜:is(.tool-change-reasons, .production-stage-choices)｜分隔換刀方式與原因｜border */
+  --color-tool-position-list-li-background: var(--ocean-inset); /* 共用｜.tool-position-list > li｜單筆紀錄與外卡色差｜background */
+  --color-tool-change-product-delete-border-color: var(--ocean-error-border); /* 共用｜.tool-change-product-delete｜刪除按鈕邊框｜border-color */
+  --color-tool-change-product-delete-text: var(--ocean-error); /* 共用｜.tool-change-product-delete｜刪除按鈕文字及圖示｜color */
+  --color-tool-change-product-delete-background: var(--ocean-error-bg); /* 共用｜.tool-change-product-delete｜刪除按鈕底色｜background */
+  --color-tool-position-list-span-text: var(--ocean-secondary); /* 共用｜.tool-position-list span, .tool-change-specs > span｜次要資料文字顏色｜color */
+  --color-tool-change-specs-border-left: var(--color-accent); /* 共用｜.tool-change-specs｜標出自動帶入的資料｜border-left */
+  --color-tool-change-specs-background: var(--ocean-hover); /* 共用｜.tool-change-specs｜規格摘要底色｜background */
+  --color-production-card-tool-life-analysis-border-color: var(--ocean-border); /* 共用｜.production-card.tool-life-analysis｜壽命分析區的黑色背景與低對比外框｜border-color */
+  --color-tool-life-analysis-h3-text: var(--color-dark); /* 共用｜.tool-life-analysis h3｜壽命分析標題｜color */
+  --color-tool-life-analysis-is-tool-life-scope-tool-life-empty-text: var(--ocean-secondary); /* 共用｜.tool-life-analysis :is(.tool-life-scope, .tool-life-empty)｜統計範圍、單位及缺少資料的提示｜color */
+  --color-tool-life-insert-group-background: var(--ocean-inset); /* 共用｜.tool-life-insert-group｜同刀片規格下的機台與刀號｜background */
+  --color-tool-life-group-border-top: var(--ocean-border); /* 共用｜.tool-life-group｜同一規格下各機台、刀號的顆數與差值｜border-top */
+  --color-tool-life-group-meta-text: var(--ocean-secondary); /* 共用｜.tool-life-group-meta｜機台、刀號及樣本數｜color */
+  --color-tool-life-group-meta-strong-text: var(--ocean-secondary); /* 共用｜.tool-life-group-meta strong｜規格比較中各列的機台與刀號｜color */
+  --color-tool-life-chart-text: var(--color-dark); /* 共用｜.tool-life-chart｜每組以左側 0 到右側預設壽命為刻度｜color */
+  --color-tool-life-chart-strong-text: var(--color-primary); /* 共用｜.tool-life-chart strong｜實際平均及預設壽命的顆數｜color */
+  --color-tool-life-track-background: var(--ocean-border); /* 共用｜.tool-life-track｜左側起點到右側鈦藍預設刻線的長條底色｜background */
+  --color-tool-life-comparison-text: var(--ocean-secondary); /* 共用｜.tool-life-comparison｜維持右側顯示差值｜color */
+  --color-tool-life-difference-text: var(--color-dark); /* 共用｜.tool-life-difference｜差值顆數對齊右側｜color */
+  --color-tool-life-difference-data-difference-1-text: var(--ocean-success); /* 共用｜.tool-life-difference[data-difference="1"]｜高於預設的正差值｜color */
+  --color-tool-life-difference-data-difference-1-text-2: var(--ocean-error); /* 共用｜.tool-life-difference[data-difference="-1"]｜低於預設的負差值｜color */
+  --color-production-setting-card-border: var(--ocean-border); /* 共用｜.production-setting-card｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片 → 邊框｜border */
+  --color-production-setting-card-background: var(--ocean-surface); /* 共用｜.production-setting-card｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片 → 背景｜background */
+  --color-production-setting-card-text: var(--color-dark); /* 共用｜.production-setting-card｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片 → 文字或圖示前景色｜color */
+  --color-production-setting-card-hover-background: var(--ocean-hover); /* 共用｜.production-setting-card:hover｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片（滑鼠移入狀態） → 背景｜background */
+  --color-production-setting-card-svg-last-child-text: var(--ocean-secondary); /* 共用｜.production-setting-card > svg:last-child｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片內的圖示 → 文字或圖示前景色｜color */
+  --color-production-setting-card-small-text: var(--ocean-secondary); /* 共用｜.production-setting-card small｜手機與電腦共用｜加工管理系統 → 基礎資料設定 → 管理產品編號或管理機台功能卡片內的補充說明文字 → 文字或圖示前景色｜color */
+  --color-production-tool-placeholder-text: var(--ocean-secondary); /* 共用｜.production-tool-placeholder｜手機與電腦共用｜加工管理系統 → 尚未選擇產品編號的提示 → 文字或圖示前景色｜color */
+  --color-production-tool-placeholder-svg-text: var(--ocean-secondary); /* 共用｜.production-tool-placeholder svg｜手機與電腦共用｜加工管理系統 → 尚未選擇產品編號的提示內的圖示 → 文字或圖示前景色｜color */
+  --color-production-delete-warning-border: var(--ocean-error-border); /* 共用｜.production-delete-warning｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區 → 邊框｜border */
+  --color-production-delete-warning-background: var(--ocean-error-bg); /* 共用｜.production-delete-warning｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區 → 背景｜background */
+  --color-production-delete-warning-strong-text: var(--ocean-error); /* 共用｜.production-delete-warning strong｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區內的主要標題或數值 → 文字或圖示前景色｜color */
+  --color-production-delete-warning-span-text: var(--ocean-error); /* 共用｜.production-delete-warning span｜手機與電腦共用｜加工管理系統 → 資料匯出與刪除 → 永久刪除資料的警告區內的標題或文字 → 文字或圖示前景色｜color */
+  --color-mobile-production-editor-page-h1-text: var(--color-light); /* 手機版｜.production-editor-page > h1｜深色背景上加工登記及編輯加工紀錄的頁面標題色｜color */
+  --color-mobile-production-editor-card-background: var(--ocean-surface); /* 手機版｜.production-editor-card｜加工表單欄位區的底色｜background */
+  --color-mobile-forecast-date-control-border: var(--ocean-control-border); /* 手機版｜.forecast-date-control｜日期框原有邊框色｜border */
+  --color-mobile-forecast-date-control-background-color: var(--ocean-inset); /* 手機版｜.forecast-date-control｜日期框原有背景色｜background-color */
+  --color-mobile-forecast-date-icon-text: var(--ocean-secondary); /* 手機版｜.forecast-date-icon｜手機版｜訂單完工預估 → 日期框右側的行事曆圖示｜color */
+  --color-mobile-production-machine-totals-cards-background: var(--ocean-hover); /* 手機版｜.production-machine-totals-cards｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片排列區 → 背景｜background */
+  --color-mobile-production-machine-totals-card-border: var(--ocean-border); /* 手機版｜.production-machine-totals-card｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的外框與機台名稱 → 邊框｜border */
+  --color-mobile-production-machine-totals-card-text: var(--color-dark); /* 手機版｜.production-machine-totals-card｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的外框與機台名稱 → 文字或圖示前景色｜color */
+  --color-mobile-production-machine-totals-card-background: var(--ocean-hover); /* 手機版｜.production-machine-totals-card｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的外框與機台名稱 → 背景｜background */
+  --color-mobile-production-machine-totals-card-h4-background: var(--color-primary); /* 手機版｜.production-machine-totals-card h4｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的機台名稱 → 背景｜background */
+  --color-mobile-production-machine-totals-card-h4-text: var(--ocean-surface); /* 手機版｜.production-machine-totals-card h4｜手機版｜加工管理系統 → 加工數量查詢 → 各機台統計卡片的機台名稱 → 文字或圖示前景色｜color */
+  --color-mobile-production-table-not-compact-tbody-tr-border: var(--ocean-border); /* 手機版｜.production-table:not(.compact) tbody tr｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的單筆加工紀錄手機資料卡外框 → 邊框｜border */
+  --color-mobile-production-table-not-compact-tbody-td-text: var(--color-dark); /* 手機版｜.production-table:not(.compact) tbody td｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的加工紀錄手機資料卡之各欄內容 → 文字或圖示前景色｜color */
+  --color-mobile-production-table-not-compact-tbody-td-border-bottom: var(--ocean-border); /* 手機版｜.production-table:not(.compact) tbody td｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的加工紀錄手機資料卡之各欄內容 → 下邊框｜border-bottom */
+  --color-mobile-production-table-not-compact-tbody-td-before-text: var(--color-dark); /* 手機版｜.production-table:not(.compact) tbody td::before｜手機版｜加工管理系統 → 加工數量查詢／資料匯出與刪除 → 目前使用的加工紀錄手機資料卡各欄位名稱文字 → 文字或圖示前景色｜color */
+  --color-mobile-latest-production-total-border: var(--ocean-border); /* 手機版｜.latest-production-total｜手機版｜加工管理系統 → 加工數量查詢 → 最新日期的總數量摘要 → 邊框｜border */
 
   /* 七、庫存管理系統－共用結構｜功能色 */
   --color-table-card-scrollbar-color-1: #9c9c9c; /* 共用｜.table-card｜手機與電腦共用｜庫存管理系統－共用結構 → 表格外框與捲動區 → 捲軸滑塊與軌道顏色｜scrollbar-color */
@@ -746,12 +784,143 @@
   --color-admin-delete-warning-background: rgba(215, 127, 130, .07); /* 共用｜.admin-delete-warning｜手機與電腦共用｜永久刪除資料確認視窗 → 不可復原的警告說明 → 背景｜background */
   --color-admin-delete-warning-span-text: #aab5bb; /* 共用｜.admin-delete-warning span｜手機與電腦共用｜永久刪除資料確認視窗 → 不可復原的警告說明內的標題或文字 → 文字或圖示前景色｜color */
 
-  color-scheme: dark; /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 瀏覽器原生控制項的配色 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 瀏覽器原生控制項的配色 */
   font-family: var(--font-family-site); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 字型 */
   font-synthesis: none; /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 瀏覽器合成粗體或斜體的方式 */
   background: var(--page-bg); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 背景 */
   color: var(--text-primary); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 結束此區設定 */
+
+/* 加工管理系統｜進入加工頁面時切換共用元件色彩；其他系統維持原色。 */
+:root:has(.app-shell > .production-sidebar) {
+  --page-title-color: var(--color-light);
+  --surface-base: var(--ocean-page);
+  --surface-card: var(--ocean-surface);
+  --surface-inset: var(--ocean-inset);
+  --surface-raised: var(--ocean-hover);
+  --metal-border: var(--ocean-border);
+  --metal-border-strong: var(--ocean-control-border);
+  --metal-highlight: var(--color-transparent);
+  --page-bg: var(--surface-base);
+  --text-primary: var(--color-dark);
+  --text-secondary: var(--ocean-secondary);
+  --text-muted: var(--ocean-muted);
+  --text-subtle: var(--ocean-muted);
+  --accent-titanium: var(--color-primary);
+  --accent-titanium-solid: var(--color-primary);
+  --accent-titanium-highlight: var(--ocean-primary-hover);
+  --status-success: var(--ocean-success);
+  --status-warning: var(--ocean-warning);
+  --status-danger: var(--ocean-error);
+  --button-dark-text: var(--ocean-surface);
+  --accent-gold: var(--color-primary);
+  --accent-green: var(--ocean-success);
+  --accent-red: var(--ocean-error);
+  --focus-ring: var(--color-accent);
+  --control-color-scheme: light;
+  --color-time-entry-panel-background: var(--ocean-inset);
+  --color-yellow-text-text: var(--color-dark);
+  --color-total-preview-border: var(--ocean-border);
+  --color-total-preview-background: var(--ocean-inset);
+  --color-total-preview-span-text: var(--ocean-secondary);
+  --color-history-price-text: var(--color-dark);
+  --color-loader-border: var(--ocean-border);
+  --color-brand-mark-text: var(--color-light);
+  --color-brand-small-text: var(--color-light);
+  --color-nav-item-text: var(--ocean-nav-text);
+  --color-nav-item-svg-text: var(--color-light);
+  --color-nav-item-hover-background: var(--ocean-nav-hover);
+  --color-nav-item-active-background: var(--color-primary);
+  --color-sidebar-foot-border-top: var(--ocean-secondary);
+  --color-status-line-text: var(--ocean-nav-text);
+  --color-sidebar-passkey-text: var(--ocean-nav-text);
+  --color-sidebar-passkey-not-disabled-hover-background: var(--ocean-nav-hover);
+  --color-sidebar-passkey-not-disabled-hover-text: var(--ocean-surface);
+  --color-main-panel-background-image-1: var(--color-transparent);
+  --color-test-mode-sidebar-test-mode-border: var(--ocean-warning-border);
+  --color-test-mode-sidebar-test-mode-background: var(--ocean-nav-hover);
+  --color-test-mode-sidebar-test-mode-text: var(--ocean-warning-bg);
+  --color-test-mode-sidebar-test-mode-hover-background: var(--color-dark);
+  --color-test-mode-sidebar-test-mode-hover-text: var(--ocean-warning-bg);
+  --color-page-title-div-first-child-span-text: var(--ocean-nav-text);
+  --color-page-title-h1-text-shadow: var(--color-transparent);
+  --color-mobile-sidebar-box-shadow: var(--ocean-shadow);
+  --color-mobile-nav-scrim-background: var(--ocean-overlay);
+  --color-mobile-mobile-header-background: var(--color-primary);
+  --color-button-primary-box-shadow-1: var(--color-transparent);
+  --color-button-primary-box-shadow-2: var(--color-transparent);
+  --color-button-danger-border-color: var(--ocean-error-border);
+  --color-button-danger-background: var(--ocean-error-bg);
+  --color-button-danger-text: var(--ocean-error);
+  --color-demo-banner-border-bottom: var(--ocean-warning-border);
+  --color-demo-banner-background: var(--ocean-warning-bg);
+  --color-demo-banner-text: var(--ocean-warning);
+  --color-test-mode-banner-border-bottom: var(--ocean-warning-border);
+  --color-test-mode-banner-background: var(--ocean-warning-bg);
+  --color-test-mode-banner-text: var(--ocean-warning);
+  --color-button-test-mode-exit-border-color: var(--ocean-warning-border);
+  --color-button-test-mode-exit-background: var(--ocean-warning-bg);
+  --color-button-test-mode-exit-text: var(--ocean-warning);
+  --color-guest-banner-border-bottom: var(--ocean-success-border);
+  --color-guest-banner-background: var(--ocean-success-bg);
+  --color-guest-banner-text: var(--ocean-success);
+  --color-error-banner-border-bottom: var(--ocean-error-border);
+  --color-error-banner-text: var(--ocean-error);
+  --color-error-banner-background: var(--ocean-error-bg);
+  --color-error-banner-border-color: var(--ocean-error-border);
+  --color-modal-intro-text: var(--ocean-secondary);
+  --color-modal-calculation-border: var(--ocean-border);
+  --color-modal-calculation-background: var(--ocean-surface);
+  --color-modal-replacement-details-border: var(--ocean-border);
+  --color-modal-replacement-details-background: var(--ocean-surface);
+  --color-modal-replacement-original-background: var(--ocean-warning-bg);
+  --color-modal-replacement-original-text: var(--ocean-warning);
+  --color-modal-replacement-incoming-background: var(--ocean-success-bg);
+  --color-modal-replacement-incoming-text: var(--ocean-success);
+  --color-button-modal-replacement-cancel-border-color: var(--ocean-control-border);
+  --color-button-modal-replacement-cancel-background: var(--ocean-surface);
+  --color-button-modal-replacement-cancel-text: var(--color-dark);
+  --color-button-modal-replacement-confirm-border-color: var(--ocean-warning-border);
+  --color-button-modal-replacement-confirm-background: var(--ocean-warning-bg);
+  --color-button-modal-replacement-confirm-text: var(--color-dark);
+  --color-search-field-focus-within-box-shadow: var(--ocean-focus-shadow);
+  --color-select-wrap-focus-within-box-shadow: var(--ocean-focus-shadow);
+  --color-date-wrap-focus-within-box-shadow: var(--ocean-focus-shadow);
+  --color-search-field-input-placeholder-text: var(--ocean-secondary);
+  --color-search-field-button-text: var(--color-dark);
+  --color-select-wrap-svg-text: var(--ocean-secondary);
+  --color-empty-state-text: var(--ocean-secondary);
+  --color-modal-backdrop-background: var(--ocean-overlay);
+  --color-modal-box-shadow: var(--ocean-shadow);
+  --color-icon-button-text: var(--ocean-secondary);
+  --color-icon-button-hover-text: var(--color-primary);
+  --color-icon-button-hover-background: var(--ocean-hover);
+  --color-field-input-focus-border-color: var(--color-accent);
+  --color-field-select-focus-border-color: var(--color-accent);
+  --color-field-textarea-focus-border-color: var(--color-accent);
+  --color-field-input-disabled-text: var(--ocean-secondary);
+  --color-field-input-disabled-background: var(--ocean-inset);
+  --color-field-input-placeholder-text: var(--ocean-secondary);
+  --color-field-textarea-placeholder-text: var(--ocean-secondary);
+  --color-field-composed-name-text: var(--color-primary);
+  --color-editable-combo-svg-text: var(--ocean-secondary);
+  --color-form-error-background: var(--ocean-error-bg);
+  --color-form-error-text: var(--ocean-error);
+  --color-form-message-text: var(--color-primary);
+  --color-form-message-background: var(--ocean-hover);
+  --color-toast-border: var(--ocean-success-border);
+  --color-toast-background: var(--ocean-success-bg);
+  --color-toast-box-shadow: var(--ocean-shadow);
+  --color-skeleton-i-border: var(--ocean-border);
+  --color-skeleton-i-background-1: var(--ocean-hover);
+  --color-skeleton-i-background-2: var(--ocean-hover);
+  --color-mobile-modal-has-input-select-textarea-modal-input-dismiss-border: var(--ocean-control-border);
+  --color-mobile-modal-has-input-select-textarea-modal-input-dismiss-background: var(--ocean-surface);
+  --color-mobile-modal-has-input-select-textarea-modal-input-dismiss-box-shadow: var(--ocean-shadow);
+  --color-admin-delete-warning-border: var(--ocean-error-border);
+  --color-admin-delete-warning-background: var(--ocean-error-bg);
+  --color-admin-delete-warning-span-text: var(--ocean-error);
+}
 
 
 
@@ -1423,6 +1592,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 /* 網站共用版面｜英文小標、主標題與右側按鈕整列 */
 .page-title h1 { /* 手機與電腦共用｜網站共用版面 → 英文小標、主標題與右側按鈕整列 → 選取此元件 */
+  color: var(--page-title-color, inherit); /* 加工管理系統在深色頁面使用冰藍標題，其餘延續原本繼承色 */
   margin: 7px 0 0; /* 手機與電腦共用｜網站共用版面 → 英文小標、主標題與右側按鈕整列 → 外距 */
   font-size: clamp(32px, 4vw, 42px); /* 手機與電腦共用｜網站共用版面 → 英文小標、主標題與右側按鈕整列 → 字級 */
   line-height: 1; /* 手機與電腦共用｜網站共用版面 → 英文小標、主標題與右側按鈕整列 → 行高 */
@@ -1640,6 +1810,13 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   border-color: var(--accent-titanium-highlight); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 主動作按鈕 → 淺鈦藍高光邊框 */
   box-shadow: inset 0 1px 0 var(--color-button-primary-box-shadow-1), 0 7px 18px var(--color-button-primary-box-shadow-2); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 主動作按鈕 → 微金屬高光與低對比陰影 */
 } /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 一般操作按鈕 → 結束此區設定 */
+
+/* 加工管理系統｜主要按鈕移入及按壓。 */
+:root:has(.app-shell > .production-sidebar) .button.primary:not(:disabled):is(:hover, :active) {
+  background: var(--ocean-primary-hover);
+  border-color: var(--ocean-primary-hover);
+  filter: none;
+}
 
 /* 網站共用按鈕、表單與彈出視窗｜危險操作按鈕使用柔紅線框，避免與主動作混淆 */
 .button.danger { /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 刪除與永久移除按鈕 → 選取此元件 */
@@ -1963,7 +2140,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   background: var(--color-transparent); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示內的輸入框 → 使用透明背景 */
   border: 0; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示內的輸入框 → 邊框 */
   outline: 0; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示內的輸入框 → 外側輪廓線 */
-  color-scheme: dark; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示內的輸入框 → 瀏覽器原生控制項的配色 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示內的輸入框 → 瀏覽器原生控制項的配色 */
 } /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示內的輸入框 → 結束此區設定 */
 
 /* 網站共用按鈕、表單與彈出視窗｜出入庫日期輸入框的原生日曆點按區 */
@@ -2201,7 +2378,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   color: var(--text-primary); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 文字或圖示前景色 */
   padding: 10px 14px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 內距 */
   outline: 0; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 外側輪廓線 */
-  color-scheme: dark; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 瀏覽器原生控制項的配色 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 瀏覽器原生控制項的配色 */
   font-size: 16px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 字級 */
 } /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 結束此區設定 */
 
@@ -3825,7 +4002,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--production-summary-accent); /* 淺藍填色長度對應此機台的稼動率 */
+  background: var(--color-accent); /* 科技藍填色長度對應機台稼動率，數值文字使用較深的主色 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 機台圖塊 */
@@ -3837,6 +4014,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .production-machine-tiles > .production-entry-empty {
   grid-column: 1 / -1; /* 尚無機台時，提示占整列，最近加工數量另起一列 */
+  color: var(--color-light); /* 深色加工總覽背景的無機台提示 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 看板模式 → 暫時收起導覽列並使用全寬 */
@@ -3881,7 +4059,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-board-title:focus-visible {
-  outline: 2px solid var(--entry-accent); /* 鍵盤可看出標題是切換控制 */
+  outline: 2px solid var(--color-light); /* 深色頁面以淺冰藍標示看板切換焦點 */
   outline-offset: 3px;
 }
 
@@ -3967,11 +4145,17 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .production-machine-tile {
-  --machine-order-completed-color: var(--accent-titanium-highlight); /* 加工總覽機台圖塊的完工標記、數量與進度條統一淺鈦藍 */
+  --machine-order-completed-color: var(--color-light); /* 加工總覽機台圖塊的冰藍完工標記 */
   min-width: 0; /* 長產品編號保留在圖塊內 */
 }
 
 .production-machine-report {
+  --entry-accent: var(--color-light); /* 深色卡片上的統計數字 */
+  --entry-line: var(--ocean-data-card-border); /* 深色卡片內部分隔線 */
+  --text-primary: var(--ocean-surface); /* 電腦版圖卡工時、稼動率、平均產量與秒數 */
+  --text-muted: var(--ocean-data-card-muted); /* 深色卡片欄位名稱 */
+  --text-secondary: var(--ocean-data-card-muted);
+  --text-subtle: var(--ocean-data-card-muted);
   display: grid; /* 上方放車床與加工資訊，下方放訂單進度 */
   grid-template-columns: minmax(0, 1fr); /* 車床與底部進度上下排列 */
   align-content: start; /* 圖塊等高時，額外空間留在進度條下方 */
@@ -3980,16 +4164,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   height: 100%; /* 同一列的圖塊底部對齊 */
   min-height: 188px; /* 保留車床照片與觸控空間 */
   padding: 15px; /* 圖塊資訊與邊框增加呼吸感 */
-  border: 1px solid var(--metal-border); /* 機台圖塊的微金屬外框 */
-  border-top: 3px solid var(--accent-titanium); /* 機台圖塊的鈦藍識別線 */
+  border: 1px solid var(--ocean-data-card-border); /* 深藍灰機台圖卡邊框 */
+  border-top: 3px solid var(--color-accent); /* 科技藍識別線 */
   border-radius: 12px; /* 機台圖塊四角 */
-  background-color: var(--surface-card); /* 機台圖塊的霧面石墨卡片底色 */
-  background-image:
-    radial-gradient(circle at 7px 7px, var(--accent-titanium-highlight) 0 1px, var(--color-production-machine-report-background-image-1) 3px, var(--color-transparent) 10px),
-    radial-gradient(circle at calc(100% - 7px) 7px, var(--accent-titanium-highlight) 0 1px, var(--color-production-machine-report-background-image-1) 3px, var(--color-transparent) 10px),
-    radial-gradient(circle at 7px calc(100% - 7px), var(--accent-titanium-highlight) 0 1px, var(--color-production-machine-report-background-image-1) 3px, var(--color-transparent) 10px),
-    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), var(--accent-titanium-highlight) 0 1px, var(--color-production-machine-report-background-image-1) 3px, var(--color-transparent) 10px),
-    radial-gradient(ellipse at 28% 85%, var(--color-production-machine-report-background-image-2), var(--color-transparent) 72%); /* 所有機台共用四角青光與車床框後方光暈 */
+  background-color: var(--ocean-data-card); /* 深藍灰機台與綜合資訊卡底色 */
+  background-image: none; /* 加工總覽｜移除四角光暈，保留機台卡片邊線 */
   color: var(--color-production-machine-report-text); /* 機台圖塊主要文字色 */
   font: inherit; /* 圖塊沿用網站字型 */
   text-align: left; /* 右欄文字沿左緣閱讀 */
@@ -4000,8 +4179,8 @@ button.production-machine-report {
 }
 
 button.production-machine-report:is(:hover, :focus-visible, :active) {
-  border-color: var(--accent-titanium-highlight); /* 點按或聚焦圖塊時的淺鈦藍邊線 */
-  background-color: var(--surface-raised); /* 點按或聚焦圖塊時的亮階石墨底色 */
+  border-color: var(--color-light); /* 點按或聚焦圖塊時的冰藍邊線 */
+  background-color: var(--ocean-data-card-hover); /* 點按或聚焦圖塊時的深海藍亮階 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 已派工且未完工的機台圖塊邊框 */
@@ -4118,6 +4297,10 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 .production-machine-tile-name {
+  --machine-number-color: var(--color-transparent); /* 只讓機台編號顯示文字漸層 */
+  background-image: linear-gradient(180deg, var(--color-machine-number-gradient-start) 12%, var(--color-machine-number-gradient-middle) 50%, var(--color-machine-number-gradient-end) 94%); /* 機台編號銀白、冰藍、銀藍漸層 */
+  background-clip: text;
+  -webkit-text-stroke: 1px var(--color-machine-number-outline); /* 淺色編號在車床圖底上仍清楚可辨 */
   grid-area: 1 / 1;
   align-self: end;
   transform: translateY(-2px); /* 編號相對車床照片下移一點 */
@@ -4165,20 +4348,18 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 :is(.production-machine-tile-name, .production-machine-tile-product) {
-  background: var(--machine-number-gradient, linear-gradient(var(--text-primary) 10%, var(--accent-titanium-highlight) 45%, var(--accent-titanium) 76%, var(--color-is-production-machine-tile-name-production-machine-tile-product-background)));
-  background-clip: text;
-  color: var(--color-transparent);
+  color: var(--machine-number-color, var(--color-is-production-machine-tile-name-production-machine-tile-product-background)); /* 產品與訂單編號維持實色 */
 }
 
 .production-machine-tile-product {
-  --machine-number-gradient: linear-gradient(var(--text-primary) 10%, var(--accent-titanium-highlight) 45%, var(--accent-titanium) 76%, var(--color-production-machine-tile-product-machine-number-gradient)); /* 第一行產品編號使用鈦藍金屬漸層 */
+  --machine-number-color: var(--color-production-machine-tile-product-machine-number-gradient); /* 機台圖卡｜產品與訂單編號字色 */
   font-family: var(--font-family-monospace); /* 產品編號使用全站共用等寬字型 */
   font-size: clamp(10px, calc(155cqi / var(--machine-product-length, 1)), 21px); /* 依字數等比例縮小，讓完整編號盡量留在一列 */
   overflow-wrap: anywhere; /* 超長的產品或訂單編號可完整折行 */
 }
 
 .production-machine-tile-product + .production-machine-tile-product {
-  --machine-number-gradient: linear-gradient(var(--text-primary) 10%, var(--color-production-machine-tile-product-production-machine-tile-product-machine-number-gradient) 45%, var(--text-secondary) 76%, var(--text-muted)); /* 第二行訂單編號使用霧銀漸層 */
+  --machine-number-color: var(--color-production-machine-tile-product-production-machine-tile-product-machine-number-gradient); /* 機台圖卡｜產品與訂單編號字色 */
   font-size: clamp(9px, calc(125cqi / var(--machine-product-length, 1)), 14px); /* 第二行訂單編號使用較小字級 */
 }
 
@@ -4217,9 +4398,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 }
 
 .production-machine-tile-count > strong {
-  background: linear-gradient(var(--accent-titanium-highlight), var(--accent-titanium) 70%, var(--color-production-machine-tile-count-strong-background)); /* 本機累計的冷冽鈦藍金屬字面 */
-  background-clip: text;
-  color: var(--color-transparent);
+  color: var(--color-production-machine-tile-count-strong-background); /* 本機累計數量採深海藍實色 */
   filter: drop-shadow(0 2px 1px var(--color-production-machine-tile-count-strong-filter));
   min-width: 0; /* 特長累計數字可縮至右欄的可用寬度 */
   font-family: var(--font-family-monospace); /* 累計顆數沿用全站等寬字型 */
@@ -4277,7 +4456,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   padding: 2px; /* 勾號和圓形邊緣的距離 */
   border-radius: 50%; /* 已完工勾號的圓形底 */
   background: var(--machine-order-completed-color); /* 圓形勾號的淡紫色底 */
-  color: var(--button-dark-text); /* 勾號在淺鈦藍底上採深色 */
+  color: var(--color-dark); /* 勾號在淺冰藍底上採深墨藍 */
 }
 
 .production-machine-tile-progress {
@@ -4290,7 +4469,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   min-height: 14px; /* 較細的進度軌道仍容納單行數量 */
   overflow: hidden; /* 進度填色與軌道共用圓角 */
   border-radius: 99px; /* 進度條兩端的圓角 */
-  background: var(--entry-line); /* 尚未達成的進度區段 */
+  background: var(--ocean-track); /* 尚未達成的進度區段 */
 }
 
 .production-machine-tile-progress-fill {
@@ -4684,7 +4863,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   color: var(--text-primary); /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 文字或圖示前景色 */
   outline: 0; /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 外側輪廓線 */
   padding: 13px 18px; /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 內距 */
-  color-scheme: dark; /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 瀏覽器原生控制項的配色 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 瀏覽器原生控制項的配色 */
   text-align: center; /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 文字對齊 */
   font-size: 24px; /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 字級 */
 } /* 手機與電腦共用｜加工管理系統 → 表單欄位及其輸入框 → 結束此區設定 */
@@ -4705,7 +4884,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   outline: 0; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 外側輪廓線 */
   padding: 13px 18px; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 內距 */
   appearance: none; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 瀏覽器的原生控制項外觀 */
-  color-scheme: dark; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 瀏覽器原生控制項的配色 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 瀏覽器原生控制項的配色 */
   text-align: center; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 文字對齊 */
   text-align-last: center; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 最後一行的文字對齊 */
   font-size: 24px; /* 手機與電腦共用｜加工管理系統 → 表單下拉選單與輸入框 → 字級 */
@@ -5085,7 +5264,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 邊角圓弧 */
   background: var(--color-time-range-input-background); /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 背景 */
   color: var(--text-primary); /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 文字或圖示前景色 */
-  color-scheme: dark; /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 瀏覽器原生控制項的配色 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 瀏覽器原生控制項的配色 */
   text-align: center; /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 文字對齊 */
   outline: 0; /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 外側輪廓線 */
 } /* 手機與電腦共用｜加工管理系統 → 加工時間計算 → 時與分輸入欄位排列區內的輸入框 → 結束此區設定 */
@@ -5099,7 +5278,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   border-radius: 6px; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入框圓角 */
   background: var(--color-duration-fields-input-background); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入框底色 */
   color: var(--text-primary); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 工時數字顏色 */
-  color-scheme: dark; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 沿用深色表單樣式 */
+  color-scheme: var(--control-color-scheme); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 依目前主題切換原生表單配色 */
   text-align: center; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入數字置中 */
   font-size: 20px; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 輸入數字字級 */
   outline: 0; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 「加工時間」的時數與分鐘輸入框 → 沿用全站輸入焦點樣式 */
@@ -6488,18 +6667,38 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 } /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 手機用的各機台統計卡片 → 結束此區設定 */
 
 /* 加工管理系統｜左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） */
+/* 加工管理系統｜深墨藍側邊導覽與深海藍手機標題列。 */
+.production-sidebar {
+  background: var(--color-dark);
+  color: var(--ocean-nav-text);
+  border-color: var(--ocean-nav-hover);
+}
+
+.production-mobile-header {
+  color: var(--ocean-surface);
+}
+
+:is(.production-sidebar, .production-mobile-header) .icon-button {
+  color: var(--color-light);
+}
+
+:is(.production-sidebar, .production-mobile-header) .icon-button:hover {
+  background: var(--ocean-nav-hover);
+  color: var(--ocean-surface);
+}
+
 .production-sidebar .brand-mark { /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 選取此元件 */
-  color: var(--accent-titanium); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 鈦藍識別色 */
+  color: var(--color-light); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 冰藍識別色 */
 } /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 結束此區設定 */
 
 /* 加工管理系統｜左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） */
 .production-sidebar .nav-item.active::before { /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 選取此元件 */
-  background: var(--accent-titanium); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 鈦藍選取指示 */
+  background: var(--color-light); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 冰藍選取指示 */
 } /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 結束此區設定 */
 
 /* 加工管理系統｜加工系統名稱與狀態點 */
 .production-mobile-header .mobile-dot { /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 加工系統名稱與狀態點 → 選取此元件 */
-  background: var(--accent-titanium); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 加工系統名稱與狀態點 → 鈦藍識別色 */
+  background: var(--color-light); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 加工系統名稱與狀態點 → 冰藍識別色 */
 } /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 加工系統名稱與狀態點 → 結束此區設定 */
 
 /* 加工管理系統｜側邊選單與內容的完整頁面 */

@@ -125,10 +125,13 @@
 
 ## 六、CSS 與響應式設計架構
 
+- **加工總覽資料卡**：機台資料卡、綜合資訊卡及唯讀看板使用 `--ocean-data-card`（`#2B4353`）與 `--ocean-data-card-hover`（`#34566B`）管理較深色的表面，局部欄位採較亮色以保持可讀性；不影響加工登記等淺色表單。
 - **單一檔案**：全站只使用 `src/styles.css`，禁止拆檔或在檔尾隨意追加覆蓋規則。
 - **兩種裝置斷點**：僅允許 `@media (min-width: 621px)`（電腦版）與 `@media (max-width: 620px)`（手機版），嚴禁新增平板專用斷點。
 - **字型集中管理**：一般文字 `--font-family-site`、等寬數字 `--font-family-monospace` 與斜線 0 `--font-feature-slashed-zero` 集中於 `:root`。
+- **色彩集中管理**：`src/styles.css` 最上方 `:root` 保留原共同配色，並依十三個功能區新增 `--color-*` 功能色，名稱包含元件、用途及適用裝置，繁體中文註解標明畫面位置。下方固定 HEX、RGB／RGBA、透明色與漸層色階改以 `var(...)` 引用，維持原本的色值。`currentColor`、`color-mix()`、壽命分析動態色相及既有區域變數保留原行為；動態色相的預設值、飽和度、亮度集中於上方。
 - **庫存三表獨立控制**：`.movement-table`、`.stocktake-table`、`.product-table` 分開維護每欄 `th:nth-child(...)` 與 `td:nth-child(...)` 的欄寬、字級、顏色、粗細與對齊，並由 `npm run css:check` 自動驗證。
+- **加工管理深海藍主題（2026-12-21）**：在 CSS 根層集中 `--color-dark`、`--color-primary`、`--color-accent`、`--color-light` 及 `--ocean-*` 衍生色；加工專屬功能色改為引用這些變數，利用 `:root:has(.app-shell > .production-sidebar)` 切換加工系統的共用色及原生表單 `--control-color-scheme`。現行頁面背景 `--ocean-page` 為深墨海藍 `#22343F`，卡片／表單 `--ocean-surface` 為冷白 `#F4F8FB`，深色占比高於初版主題。登入、首頁及庫存沿用原本深色主題。既有 React、資料流程、路由、雙裝置斷點不變。
 
 ## 七、已確認的操作與計算方式
 
