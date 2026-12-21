@@ -9942,6 +9942,17 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
       white-space: normal; /* 手機版｜庫存管理系統 → 刀具資料 → 購入紀錄 → 歷史價格表格 → 空白與換行方式 */
     } /* 手機版｜庫存管理系統 → 刀具資料 → 購入紀錄 → 歷史價格表格 → 結束此區設定 */
 
+  .editable-price-history .data-table th:nth-child(5), .editable-price-history .data-table td:nth-child(5) { /* 手機版｜刀具資料 → 歷史價格 → 更正按鈕欄 */
+    width: 42px;
+    padding-inline: 2px;
+  }
+  .editable-price-history .row-actions button { /* 手機版｜刀具資料 → 歷史價格 → 更正按鈕 */
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    padding: 4px;
+  }
+
   /* 庫存管理系統－刀具資料｜「未設定價格」文字 */
   .data-table .unknown-price { /* 手機版｜庫存管理系統－刀具資料 → 「未設定價格」文字 → 選取此元件 */
       min-height: 30px; /* 手機版｜庫存管理系統－刀具資料 → 「未設定價格」文字 → 最小高度 */
@@ -10301,6 +10312,14 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
     width: 30%; /* 電腦版｜庫存管理系統 → 刀具資料 → 購入紀錄 → 歷史價格表格－第 4 欄「供應商」的欄寬與對齊 → 寬度 */
     text-align: left; /* 電腦版｜庫存管理系統 → 刀具資料 → 購入紀錄 → 歷史價格表格－第 4 欄「供應商」的欄寬與對齊 → 文字對齊 */
   } /* 電腦版｜庫存管理系統 → 刀具資料 → 購入紀錄 → 歷史價格表格－第 4 欄「供應商」的欄寬與對齊 → 結束此區設定 */
+
+  .editable-price-history .data-table th:nth-child(4), .editable-price-history .data-table td:nth-child(4) { /* 電腦版｜刀具資料 → 歷史價格 → 管理員供應商欄，保留更正按鈕空間 */
+    width: 20%;
+  }
+  .editable-price-history .data-table th:nth-child(5), .editable-price-history .data-table td:nth-child(5) { /* 電腦版｜刀具資料 → 歷史價格 → 更正按鈕欄 */
+    width: 10%;
+    text-align: center;
+  }
 
   /* 庫存管理系統－刀具資料｜欄位標題列 */
   .product-table th { /* 電腦版｜庫存管理系統 → 刀具資料 → 欄位標題列 → 選取此元件 */

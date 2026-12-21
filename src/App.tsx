@@ -15,7 +15,7 @@ import { exportAllAdminData, importAllAdminData } from './lib/adminData'
 import { createQrCodeDataUrl, generateUniqueToolBarcode } from './lib/barcode'
 import { LoginFeedback, PhoneLoginPanel, PhoneLoginScanner } from './PhoneLogin'
 import type { WorkbookPreview } from './lib/adminDataWorkbook'
-import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMachineDailyOrderRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
+import { createProduct, createProductionOption, createProductionRecord, deleteMovement, deleteProduct, deleteProductionOption, deleteProductionProductData, deleteProductionRecord, findMachineDailyOrderRecord, loadMachineProfile, loadMachineServiceRecords, loadOperationLog, loadProductChanges, loadProductMovements, loadProducts, loadProductionOptions, loadProductionRecords, loadStockMovements, registerMovement, saveCompletedProductionRecord, saveMachineProfile, saveMachineServiceRecord, saveProductionOrderSequence, setProductionOrderLocked, setStocktakeQuantity, updateInboundMovement, updateProduct, updateProductBarcode, updateProductionOrder, updateProductionRecord } from './lib/repository'
 import type { ForecastCapacityRecord, MachineProfile, MachineServiceInput, MachineServiceRecord } from './types'
 import { copyToolPositions, createToolChangeProduct, deleteToolChange, deleteToolChangeProduct, deleteToolPosition, loadForecastExcelRecords, loadToolChanges, saveForecastExcelOrders, saveMachineDispatch, saveToolChange, saveToolPosition, updateToolChange } from './lib/repository'
 import { cleanToolChange, compareToolChangeHistory, formatToolChangeDate, formatToolChangeTime, parseToolChangeQuickLine, sameToolPositionConfig, summarizeToolLife, toolChangeCode } from './lib/toolChanges'
@@ -833,7 +833,10 @@ function AuthenticatedApp({ session, guestMode = false, exitGuest, canScanPhoneL
         }
         setProductModal(null); setPendingBarcode(''); await afterSave(message, refreshProducts, refreshMovements)
       }} />}
-      {priceHistoryProduct && <PriceHistoryModal product={priceHistoryProduct} movements={movements} close={() => setPriceHistoryProduct(null)} />}
+      {priceHistoryProduct && <PriceHistoryModal product={products.find((p) => p.id === priceHistoryProduct.id) ?? priceHistoryProduct} movements={movements} close={() => setPriceHistoryProduct(null)} onSave={guestMode ? undefined : async (entry, quantity, price) => {
+        await updateInboundMovement(entry, quantity, price)
+        await afterSave('購入紀錄已更正', refreshProducts, refreshMovements)
+      }} />}
       {!guestMode && productionOptionModal && <ProductionOptionModal type={productionOptionModal} values={productionOptionModal === 'product' ? productionOrderListCodes : productionMachines} orders={productionOrders} machines={machineOptions} close={() => setProductionOptionModal(null)} onMachineSaved={() => afterSave('機台資料已更新', refreshProductionOptions)} save={async (value, settings) => {
         await createProductionOption(productionOptionModal, value, settings); await afterSave(productionOptionModal === 'product' ? '訂單已新增' : '機台已新增', refreshProductionOptions)
       }} remove={async (value) => {
@@ -4265,6 +4268,8 @@ const priceEntriesFor = (productId: string, movements: Movement[]) => movements
   .filter((movement) => movement.product_id === productId && movement.movement_type === 'in' && movement.unit_price !== null)
   .sort((a, b) => `${b.movement_date}-${b.created_at}`.localeCompare(`${a.movement_date}-${a.created_at}`))
 
+const isPurchaseEntry = (movement: Movement) => !/^庫存盤點調整[：:]/.test(movement.notes || '')
+
 function parseStocktakeQuantity(value: string) {
   if (!/^[0-9]+$/.test(value.trim())) return null
   const quantity = Number(value)
@@ -4512,8 +4517,8 @@ function ProductsPage({ products, movements, loading, add, edit, copy, openStock
     <div className="filter-card product-filter"><SearchField value={query} setValue={setQuery} placeholder={inventorySearchPlaceholder} scanProducts={products}/><label className="select-wrap"><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((c) => <option key={c}>{c}</option>)}</select><ChevronDown /></label></div>
     {loading ? <PageSkeleton /> : <div className="table-card"><table className="data-table product-table"><thead><tr><th>編號</th><th>品名</th><th>廠牌</th><th>供應商</th><th>分類</th><th className="number">數量</th><th className="number">單價</th><th className="number" aria-label="漲幅" /><th>購入日期</th><th aria-label="操作" /></tr></thead><tbody>
       {filtered.length === 0 ? <EmptyRow colSpan={10} label="沒有符合條件的刀具"/> : filtered.map((p) => {
-        const prices = priceEntriesFor(p.id, movements)
-        const latest = prices[0]?.unit_price || p.unit_price
+        const prices = priceEntriesFor(p.id, movements).filter(isPurchaseEntry)
+        const latest = prices[0]?.unit_price ?? p.unit_price
         const previous = prices[1]?.unit_price
         const percent = previous ? Math.round(((latest - previous) / previous) * 100) : null
         const percentClass = percent === null || percent === 0 ? 'price-flat' : percent > 0 ? 'price-up' : 'price-down'
@@ -5409,23 +5414,49 @@ function EditableCombo({ options, value, onChange, placeholder, required = false
   </span>
 }
 
-function PriceHistoryModal({ product, movements, close }: { product: Product; movements: Movement[]; close: () => void }) {
+function PriceHistoryModal({ product, movements, close, onSave }: { product: Product; movements: Movement[]; close: () => void; onSave?: (entry: Movement, quantity: number, price: number) => Promise<void> }) {
+  const [editing, setEditing] = useState<Movement | null>(null)
+  const [quantity, setQuantity] = useState('')
+  const [price, setPrice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const entries = priceEntriesFor(product.id, movements)
-  const prices = entries.map((entry) => entry.unit_price || 0)
-  const latest = prices[0] ?? product.unit_price
+  const prices = entries.filter(isPurchaseEntry).map((entry) => entry.unit_price || 0)
+  const latest = product.unit_price
   const minimum = prices.length ? Math.min(...prices) : product.unit_price
   const maximum = prices.length ? Math.max(...prices) : product.unit_price
+  const startEdit = (entry: Movement) => {
+    setEditing(entry); setQuantity(String(entry.quantity)); setPrice(String(entry.unit_price ?? 0)); setError('')
+  }
+  if (editing && onSave) return <Modal close={() => { if (!busy) setEditing(null) }} title={`更正購入紀錄 ${product.code}`} size="price-history">
+    <form className="modal-form" onSubmit={async (event) => {
+      event.preventDefault(); setError(''); setBusy(true)
+      try { await onSave(editing, Number(quantity), Number(price)); setEditing(null) }
+      catch (err) { setError(messageFor(err)) }
+      finally { setBusy(false) }
+    }}>
+      <Field label="購入日期"><span>{formatDate(editing.movement_date)}</span></Field>
+      <Field label="數量"><input required type="number" inputMode="numeric" min="1" max="2147483647" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} disabled={busy}/></Field>
+      <Field label="單價"><input required type="number" inputMode="decimal" min="0" max="999999999999.99" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} disabled={busy}/></Field>
+      <TotalPreview quantity={Number(quantity)} unitPrice={Number(price)} total={Number(quantity) * Number(price)} alignWithFields/>
+      <p className="muted">目前庫存 {formatNumber(product.stock_quantity)} → {formatNumber(product.stock_quantity + Number(quantity) - editing.quantity)} {product.unit}</p>
+      <p className="muted">數量更正將重算歷史庫存餘額，其他出入庫及盤點差額維持原紀錄。</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button type="submit" className="button modal-submit primary" disabled={busy}>{busy ? '儲存中…' : '儲存更正'}</button>
+      <button type="button" className="button modal-submit" disabled={busy} onClick={() => setEditing(null)}>取消</button>
+    </form>
+  </Modal>
   return <Modal close={close} title={`歷史價格 ${product.code}`} size="price-history">
     <div className="price-stats">
       <StatCard label="最新" value={formatMoney(latest)} note="目前採購單價" tone="yellow" />
       <StatCard label="最低" value={formatMoney(minimum)} note="歷史最低" />
       <StatCard label="最高" value={formatMoney(maximum)} note="歷史最高" />
     </div>
-    <div className="price-history-table"><table className="data-table"><thead><tr><th>購入日期</th><th className="number">單價</th><th className="number">數量</th><th>供應商</th></tr></thead><tbody>
-      {entries.length === 0 ? <EmptyRow colSpan={4} label="尚無入庫價格紀錄"/> : entries.map((entry, index) => {
-        const olderPrice = entries[index + 1]?.unit_price
+    <div className={`price-history-table${onSave ? ' editable-price-history' : ''}`}><table className="data-table"><thead><tr><th>購入日期</th><th className="number">單價</th><th className="number">數量</th><th>供應商</th>{onSave && <th aria-label="操作"/>}</tr></thead><tbody>
+      {entries.length === 0 ? <EmptyRow colSpan={onSave ? 5 : 4} label="尚無入庫價格紀錄"/> : entries.map((entry, index) => {
+        const olderPrice = isPurchaseEntry(entry) ? entries.slice(index + 1).find(isPurchaseEntry)?.unit_price : null
         const difference = olderPrice === null || olderPrice === undefined ? null : (entry.unit_price || 0) - olderPrice
-        return <tr key={entry.id}><td className="nowrap">{formatDate(entry.movement_date)}</td><td className="number history-price">{formatMoney(entry.unit_price || 0)}{difference !== null && difference !== 0 && <small className={difference > 0 ? 'price-up' : 'price-down'}>{difference > 0 ? '▲' : '▼'}{formatMoney(Math.abs(difference))}</small>}</td><td className="number muted">{formatNumber(entry.quantity)}</td><td>{entry.supplier || product.supplier || '—'}</td></tr>
+        return <tr key={entry.id}><td className="nowrap">{formatDate(entry.movement_date)}</td><td className="number history-price">{formatMoney(entry.unit_price || 0)}{difference !== null && difference !== 0 && <small className={difference > 0 ? 'price-up' : 'price-down'}>{difference > 0 ? '▲' : '▼'}{formatMoney(Math.abs(difference))}</small>}</td><td className="number muted">{formatNumber(entry.quantity)}</td><td>{isPurchaseEntry(entry) ? entry.supplier || product.supplier || '—' : '盤點調整'}</td>{onSave && <td>{isPurchaseEntry(entry) && <div className="row-actions"><button type="button" title="更正購入紀錄" aria-label={`更正 ${formatDate(entry.movement_date)} 購入紀錄`} onClick={() => startEdit(entry)}><Pencil/></button></div>}</td>}</tr>
       })}
     </tbody></table></div>
   </Modal>

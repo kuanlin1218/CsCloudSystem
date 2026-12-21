@@ -858,6 +858,41 @@ export async function setStocktakeQuantity(input: StocktakeInput): Promise<void>
   if (error) throw error
 }
 
+// 更正購入流水，不新增出入庫紀錄，也不修改盤點的原始差額。
+export async function updateInboundMovement(entry: Movement, quantity: number, unitPrice: number): Promise<void> {
+  if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 2147483647) throw new Error('數量必須是有效的正整數')
+  if (!Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice >= 1e12 || Math.abs(unitPrice * 100 - Math.round(unitPrice * 100)) > 0.001) throw new Error('單價須為非負數，最多兩位小數')
+  const price = Math.round(unitPrice * 100) / 100
+  if (isLocalDataMode) {
+    const products = readLocal(PRODUCT_KEY, seedProducts)
+    const movements = readLocal(MOVEMENT_KEY, seedMovements).map((m) => ({ ...m }))
+    const target = movements.find((m) => m.id === entry.id && m.movement_type === 'in' && !/^庫存盤點調整[：:]/.test(m.notes || ''))
+    const product = products.find((p) => p.id === target?.product_id)
+    if (!target || !product || target.quantity !== entry.quantity || target.unit_price !== entry.unit_price) throw new Error('購入紀錄已變更，請重新開啟後再修改')
+    const ordered = movements.filter((m) => m.product_id === product.id).sort((a, b) => `${a.movement_date}-${a.created_at}-${a.id}`.localeCompare(`${b.movement_date}-${b.created_at}-${b.id}`))
+    const currentPurchase = [...ordered].reverse().find((m) => m.movement_type === 'in' && m.movement_date === product.purchased_at && !/^庫存盤點調整[：:]/.test(m.notes || ''))
+    const delta = quantity - target.quantity
+    if (delta !== 0) {
+      let balance = 0
+      for (const m of ordered) {
+        balance += m.movement_type === 'in' ? (m.id === target.id ? quantity : m.quantity) : -m.quantity
+        if (balance < 0 || balance > 2147483647) throw new Error('無法修改：歷史庫存將變成負數或超出範圍')
+        m.stock_after = balance
+      }
+      if (balance !== product.stock_quantity + delta) throw new Error('原始庫存與流水不一致，請先核對庫存')
+    }
+    target.quantity = quantity; target.unit_price = price
+    writeLocal(MOVEMENT_KEY, movements)
+    writeLocal(PRODUCT_KEY, products.map((p) => p.id === product.id ? { ...p, stock_quantity: p.stock_quantity + delta, unit_price: currentPurchase?.id === target.id ? price : p.unit_price, updated_at: new Date().toISOString() } : p))
+    return
+  }
+  const { error } = await supabase!.rpc('correct_inbound_movement', {
+    p_movement_id: entry.id, p_quantity: quantity, p_unit_price: price,
+    p_expected_quantity: entry.quantity, p_expected_unit_price: entry.unit_price,
+  })
+  if (error) throw error
+}
+
 export async function deleteMovement(movementId: string): Promise<void> {
   if (isLocalDataMode) {
     const products = readLocal(PRODUCT_KEY, seedProducts)

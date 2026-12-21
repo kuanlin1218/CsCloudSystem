@@ -3829,6 +3829,21 @@ SQL：不需要執行。
 遠端：尚未上傳或部署；首次同步需提交根目錄入口及 docs，並同步處理舊根目錄文件移出。
 GitHub Summary：集中專案文件至 docs 資料夾並更新 AI 接續路徑。
 
+2026-12-21
+修改內容：歷史價格新增管理員購入更正功能，可修改原入庫數量及單價、預覽總價和庫存變化；重算歷史餘額並拒絕負庫存，盤點差額維持原紀錄。購入日期與供應商不變，訪客唯讀。
+修改檔案：
+- src/App.tsx：PriceHistoryModal（第 5417 行起），購入更正表單及資料刷新。
+- src/lib/repository.ts：updateInboundMovement（第 862 行起），測試模式及安全 RPC 呼叫。
+- src/styles.css：editable-price-history（第 9945、10319 行附近），手機與電腦更正欄。
+- supabase/enable-inbound-movement-edit.sql：新增安全購入更正 RPC，不修改表結構。
+- docs/系統操作手冊.md、PROJECT.md、PROGRESS.md、CHANGELOG.md、工作交接紀錄.md、專案修改紀錄.txt。
+驗證：npm run css:check、npm run typecheck、npm run build 通過；Vite 兩個超過 500 kB 的 chunk 警告。本機資料邏輯測試通過歷史與最新購入更正、庫存重算、負庫存拒絕、原值衝突、非法值及盤點保護。
+手機瀏覽器：待實機確認更正、數字鍵盤、儲存、取消及橫向溢位；購入日期為唯讀文字。
+主畫面 PWA：待實機確認同樣項目。
+SQL：需先備份並執行 supabase/enable-inbound-movement-edit.sql；尚未遠端執行或驗證。
+尚未解決：未上傳 GitHub 或部署，無入庫紀錄的刀具沒有此更正入口。
+GitHub Summary：新增刀具購入紀錄數量及單價更正與安全庫存重算。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：

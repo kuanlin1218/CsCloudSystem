@@ -26,6 +26,17 @@
 
 ---
 
+## 2026-12-21｜刀具購入紀錄支援數量及單價更正
+
+- **修改內容**：管理員在歷史價格點鉛筆，編輯該筆購入數量、單價；顯示採購總價及預計庫存，透過安全 RPC 同步流水、主檔及操作紀錄。購入日期、供應商、其他流水與盤點差額不變，盤點列唯讀，訪客無入口。
+- **修改檔案**：`src/App.tsx`、`src/styles.css`、`src/lib/repository.ts`、`supabase/enable-inbound-movement-edit.sql`、`docs/系統操作手冊.md`、`docs/PROJECT.md`、`docs/PROGRESS.md`、`docs/CHANGELOG.md`、`docs/工作交接紀錄.md`、`docs/專案修改紀錄.txt`。
+- **驗證與測試結果**：`npm run css:check`、`npm run typecheck`、`npm run build` 通過；兩個超過 500 kB 的 JavaScript chunk 警告。本機資料邏輯測試通過歷史與最新購入更正、重算餘額、負庫存拒絕、原值衝突、非法數量及單價、盤點保護。
+  - 手機瀏覽器：待實機確認更正窗口、數字鍵盤、儲存、取消及無橫向溢位；日期為唯讀文字。
+  - 主畫面 PWA：待實機確認同樣項目。
+- **SQL 狀態**：需先備份並執行 `supabase/enable-inbound-movement-edit.sql`，新增安全 RPC；未遠端執行。
+- **尚未解決的問題**：尚未於 Supabase 驗證 RPC／權限、尚未上傳或部署。無入庫紀錄的刀具沒有此更正入口。
+- **GitHub Summary**：新增刀具購入紀錄數量及單價更正與安全庫存重算。
+
 ## 2026-12-17｜集中專案說明文件至 docs
 
 - **修改內容**：將常用說明及歷史文件集中至 `docs/`，原完整 README 搬至 `docs/系統操作手冊.md`。根目錄保留 `AGENTS.md`、簡短 `README.md`，同步更新相對連結和開發交接入口，保留歷史資料。
