@@ -185,7 +185,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 /* 全站基本元件｜黃色強調文字 */
 .yellow-text { /* 手機與電腦共用｜全站基本元件 → 黃色強調文字 → 選取此元件 */
-  color: var(--accent-titanium); /* 手機與電腦共用｜全站基本元件 → 黃色強調文字 → 文字或圖示前景色 */
+  color: #fcc00a; /* 手機與電腦共用｜全站基本元件 → 黃色強調文字 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜全站基本元件 → 黃色強調文字 → 結束此區設定 */
 
 /* 全站基本元件｜綠色強調文字 */
@@ -5706,14 +5706,14 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 /* 加工管理系統｜總天數、總數量、總時間與平均值統計卡內的主要標題或數值 */
 .production-totals strong { /* 手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 選取此元件 */
   margin-top: 7px; /* 手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 上外距 */
-  color: var(--accent-titanium); /* 手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 文字或圖示前景色 */
+  color: #d4bd65; /* 手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 文字或圖示前景色 */
   font: 800 23px var(--font-family-monospace); /* 手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 字級、字重、行高與字型的合併設定 */
 } /* 手機與電腦共用｜加工管理系統 → 總天數、總數量、總時間與平均值統計卡內的主要標題或數值 → 結束此區設定 */
 
 /* 加工管理系統｜加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 */
 .production-totals-latest .production-latest-product-code { /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 選取此元件 */
   margin-bottom: 3px; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 下外距 */
-  color: var(--accent-titanium-highlight); /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 鈦藍強調色 */
+  color: #d4bd65; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 鈦藍強調色 */
   font-family: var(--font-family-monospace); /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 字型 */
   font-weight: 800; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 字重 */
   text-align: center; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果「總數量」上方的產品編號 → 文字對齊 */
@@ -5722,7 +5722,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 加工管理系統｜加工數量查詢 → 最後一筆結果右側的「總數量」數字 */
 .production-totals-latest > div:last-child strong { /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 選取此元件 */
-  color: var(--accent-titanium-highlight); /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 鈦藍強調色 */
+  color: #d4bd65; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 鈦藍強調色 */
   font-size: clamp(27px, 4vw, 36px); /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 字級 */
 } /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 最後一筆結果右側的「總數量」數字 → 結束此區設定 */
 
@@ -5806,7 +5806,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 加工管理系統｜加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 */
 .production-machine-totals td:last-child { /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 選取此元件 */
-  color: var(--accent-titanium-highlight); /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 鈦藍強調色 */
+  color: #dbeeed; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 鈦藍強調色 */
   font-weight: 800; /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 字重 */
 } /* 手機與電腦共用｜加工管理系統 → 加工數量查詢 → 加工數量查詢 → 查詢全部 → 各機台統計的「總數量」數字 → 結束此區設定 */
 
@@ -7969,7 +7969,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 庫存管理系統－共用結構｜刀具資料列的「歷史價格」圖示按鈕 */
 .row-actions .history-icon { /* 手機與電腦共用｜庫存管理系統－共用結構 → 刀具資料列的「歷史價格」圖示按鈕 → 選取此元件 */
-  color: var(--accent-titanium); /* 手機與電腦共用｜庫存管理系統－共用結構 → 刀具資料列的「歷史價格」圖示按鈕 → 文字或圖示前景色 */
+  color: #fcc00a; /* 手機與電腦共用｜庫存管理系統－共用結構 → 刀具資料列的「歷史價格」圖示按鈕 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜庫存管理系統－共用結構 → 刀具資料列的「歷史價格」圖示按鈕 → 結束此區設定 */
 
 /* 庫存管理系統－共用結構｜入庫、出庫、歷史、編輯與刪除按鈕區內的圖示 */
@@ -8165,7 +8165,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 庫存管理系統－庫存總覽｜庫存總數、總值、本月入庫或出庫統計卡內的主要標題或數值 */
 .stat-card.yellow strong { /* 手機與電腦共用｜庫存管理系統 → 庫存總覽 → 庫存總數、總值、本月入庫或出庫統計卡內的主要標題或數值 → 選取此元件 */
-  color: var(--accent-titanium); /* 手機與電腦共用｜庫存管理系統 → 庫存總覽 → 庫存總數、總值、本月入庫或出庫統計卡內的主要標題或數值 → 文字或圖示前景色 */
+  color: #fcc00a; /* 手機與電腦共用｜庫存管理系統 → 庫存總覽 → 庫存總數、總值、本月入庫或出庫統計卡內的主要標題或數值 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜庫存管理系統 → 庫存總覽 → 庫存總數、總值、本月入庫或出庫統計卡內的主要標題或數值 → 結束此區設定 */
 
 /* 庫存管理系統－庫存總覽｜庫存總數、總值、本月入庫或出庫統計卡內的主要標題或數值 */
@@ -8302,7 +8302,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 庫存管理系統－出入庫｜刀具編號文字 */
 .movement-table .code { /* 手機與電腦共用｜庫存管理系統 → 出入庫 → 刀具編號文字 → 選取此元件 */
-  color: var(--accent-titanium) !important; /* 手機與電腦共用｜庫存管理系統 → 出入庫 → 刀具編號文字 → 文字或圖示前景色 */
+  color: #fcc00a !important; /* 手機與電腦共用｜庫存管理系統 → 出入庫 → 刀具編號文字 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜庫存管理系統 → 出入庫 → 刀具編號文字 → 結束此區設定 */
 
 /* 庫存管理系統－出入庫｜數量狀態色優先於第 5 欄的一般文字顏色。 */
@@ -8792,7 +8792,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 庫存管理系統－庫存盤點｜刀具編號文字 */
 .stocktake-table .code { /* 手機與電腦共用｜庫存管理系統 → 庫存盤點 → 刀具編號文字 → 選取此元件 */
-  color: var(--accent-titanium) !important; /* 手機與電腦共用｜庫存管理系統 → 庫存盤點 → 刀具編號文字 → 文字或圖示前景色 */
+  color: #fcc00a !important; /* 手機與電腦共用｜庫存管理系統 → 庫存盤點 → 刀具編號文字 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜庫存管理系統 → 庫存盤點 → 刀具編號文字 → 結束此區設定 */
 
 /* 庫存管理系統－庫存盤點｜整張表格的尺寸與排列 */
@@ -9981,7 +9981,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   .product-table td:nth-child(1) { /* 手機版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 選取此元件 */
       grid-column: 1 / 4; /* 手機版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 網格中的欄位置 */
       grid-row: 1; /* 手機版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 網格中的列位置 */
-      font-size: 20px; color: var(--accent-titanium); font-weight: 700; line-height: 1.35; text-align: left; /* 手機版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 字級、文字或圖示前景色、字重、行高、文字對齊 */
+      font-size: 20px; color: #fcc00a; font-weight: 700; line-height: 1.35; text-align: left; /* 手機版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 字級、文字或圖示前景色、字重、行高、文字對齊 */
     } /* 手機版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 結束此區設定 */
 
   /* 庫存管理系統－刀具資料｜「分類」欄內容 */
@@ -10226,7 +10226,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
   /* 搜尋關鍵字：電腦版 + 庫存管理系統 + 刀具資料表格 + 第 1 欄「編號」。 */
   .product-table th:nth-child(1) { width: 8%; font-size: 13px; color: var(--text-muted); font-weight: 700; text-align: left; } /* 電腦版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」表頭 → 寬度、字級、文字或圖示前景色、字重、文字對齊 */
-  .product-table td:nth-child(1) { width: 8%; font-size: 16px; color: var(--accent-titanium); font-weight: 700; text-align: left; } /* 電腦版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 寬度、字級、文字或圖示前景色、字重、文字對齊 */
+  .product-table td:nth-child(1) { width: 8%; font-size: 16px; color: #fcc00a; font-weight: 700; text-align: left; } /* 電腦版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 1 欄「編號」欄位內容 → 寬度、字級、文字或圖示前景色、字重、文字對齊 */
 
   /* 搜尋關鍵字：電腦版 + 庫存管理系統 + 刀具資料表格 + 第 2 欄「品名」。 */
   .product-table th:nth-child(2) { width: 26%; font-size: 13px; color: var(--text-muted); font-weight: 700; text-align: left; } /* 電腦版｜庫存管理系統 → 刀具資料 → 刀具資料表格第 2 欄「品名」表頭 → 寬度、字級、文字或圖示前景色、字重、文字對齊 */
