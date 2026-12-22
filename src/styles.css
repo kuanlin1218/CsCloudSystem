@@ -74,7 +74,8 @@
   --color-light: #BBE1FA;
   --ocean-page: #22343F; /* 加工管理系統｜主要頁面深海墨藍底，增加深色占比 */
   --ocean-surface: #F4F8FB; /* 加工管理系統｜資料卡與表單採低亮度冷白，保留閱讀對比 */
-  --ocean-data-card: #2B4353; /* 加工總覽與看板｜機台資料卡、綜合資訊卡深藍灰底 */
+  --ocean-data-card: #232323; /* 加工總覽與看板｜機台資料卡、綜合資訊卡深藍灰底 */
+  /*--ocean-data-card: #2B4353; /* 加工總覽與看板｜機台資料卡、綜合資訊卡深藍灰底 */
   --ocean-data-card-hover: #34566B; /* 加工總覽｜機台資料卡移入、聚焦及按壓 */
   --ocean-data-card-border: #698A9D; /* 加工總覽｜深色資料卡邊框與內部分隔線 */
   --ocean-data-card-muted: #C4D9E5; /* 加工總覽｜深色資料卡次要文字 */
@@ -4558,7 +4559,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   padding: 0; /* 類型標籤沿用一般欄位的對齊位置 */
   border: 0; /* 類型標籤不附帶左欄分隔線 */
   background: var(--color-transparent); /* 類型標籤沿用內容區背景 */
-  color: var(--color-production-machine-dialog-production-machine-dialog-body-production-field-row-production-stage-label-text); /* 類型欄標籤文字 */
+  color: var(--color-dark); /* 類型欄標籤文字 */
   font-size: 16px; /* 類型欄標籤與產品欄一致 */
 }
 
@@ -4587,7 +4588,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   padding: 0; /* 加工時間標題與加工日期同一左緣 */
   border: 0; /* 加工時間標題使用一般欄名樣式 */
   background: var(--color-transparent); /* 加工時間標題使用內容底色 */
-  color: var(--color-production-machine-dialog-body-duration-fields-entry-time-label-text); /* 加工時間與類型欄名的文字色 */
+  color: var(--color-dark); /* 加工時間與類型欄名的文字色 */
   font-size: 16px; /* 加工時間與其他欄位的標題字級 */
 }
 
@@ -4836,7 +4837,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   justify-content: center; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 整組內容的主軸分布 */
   padding: 10px 16px; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 內距 */
   border-right: 1px solid var(--metal-border); /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 右邊框 */
-  color: var(--color-production-field-row-is-label-first-child-production-stage-label-text); /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 文字或圖示前景色 */
+  color: var(--color-dark); /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 文字或圖示前景色 */
   background: var(--color-production-field-row-is-label-first-child-production-stage-label-background); /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 背景 */
   font-size: 20px; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 字級 */
   font-weight: 850; /* 手機與電腦共用｜加工管理系統 → 日期、產品編號、機台、數量或備註的欄位標題 → 字重 */
@@ -5248,7 +5249,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   align-items: center; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 輸入框和單位垂直置中 */
   gap: clamp(2px, 5%, 5px); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 窄畫面縮短輸入框與單位的間距 */
   padding-block: 2px; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 輸入框與工時區外框的上下間距 */
-  color: var(--color-duration-fields-label-text); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 「時」「分」單位文字顏色 */
+  color: var(--color-dark); /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 「時」「分」單位文字顏色 */
   font-size: 20px; /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 「時」「分」單位字級 */
 } /* 手機與電腦共用｜加工管理系統 → 加工數量登記 → 工時列右側的時數與分鐘欄 → 結束此區設定 */
 
