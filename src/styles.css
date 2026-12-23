@@ -67,7 +67,7 @@
   --accent-red: #ff795c; /* 共用｜出庫與警告狀態橘紅色 */
   --focus-ring: var(--accent-titanium); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 鍵盤操作時的焦點環顏色 */
 
-  /* 加工管理系統｜深海藍核心色與衍生色；庫存、首頁與登入沿用下方原主題。 */
+  /* 加工管理系統｜深海藍核心色與衍生色；不影響庫存、首頁與登入。 */
   --color-dark: #1B262C;
   --color-primary: #0F4C75;
   --color-accent: #3282B8;
@@ -703,7 +703,7 @@
   --color-mobile-data-table-product-table-tbody-tr-border: #badef5; /* 手機版｜.data-table.product-table tbody tr｜手機版｜庫存管理系統 → 刀具資料 → 每一筆資料列或手機資料卡外框 → 邊框｜border */
   --color-mobile-data-table-product-table-tbody-td-border-bottom: #252e33; /* 手機版｜.data-table.product-table tbody td｜手機版｜庫存管理系統 → 刀具資料 → 每筆資料列中的文字、數字、單位與狀態內容 → 下邊框｜border-bottom */
   --color-mobile-data-table-product-table-tbody-td-before-text: #82929a; /* 手機版｜.data-table.product-table tbody td::before｜手機版｜庫存管理系統 → 刀具資料 → 每個欄位左側的欄位名稱 手機版刀具資料標題 → 文字或圖示前景色｜color */
-  --color-desktop-product-table-td-column-1-text: #fcc00a; /* 電腦版｜.product-table td:nth-child(1)｜color */
+  --color-desktop-product-table-td-column-1-text: var(--kelp-gold); /* 電腦版｜.product-table td:nth-child(1)｜color */
 
   /* 十二、庫存管理系統－條碼掃描與產生｜功能色 */
   --color-search-scan-status-background: #101719; /* 共用｜.search-scan-status｜手機與電腦共用｜庫存管理系統－條碼掃描與產生 → 條碼掃描成功或失敗提示 → 背景｜background */
@@ -792,7 +792,7 @@
   color: var(--text-primary); /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜全站基礎設定 → 預設字型與色彩主題 → 結束此區設定 */
 
-/* 加工管理系統｜進入加工頁面時切換共用元件色彩；其他系統維持原色。 */
+/* 加工管理系統｜進入加工頁面時切換共用元件色彩；不影響其他系統。 */
 :root:has(.app-shell > .production-sidebar) {
   --page-title-color: var(--color-light);
   --surface-base: var(--ocean-page);
@@ -921,6 +921,360 @@
   --color-admin-delete-warning-border: var(--ocean-error-border);
   --color-admin-delete-warning-background: var(--ocean-error-bg);
   --color-admin-delete-warning-span-text: var(--ocean-error);
+}
+
+/* 庫存管理系統｜柔霧綠淺色主題（原深海墨綠專屬色彩）；利用既有 inventory-shell 隔離加工、首頁及登入。 */
+:root:has(.app-shell.inventory-shell) {
+  --kelp-sidebar: #123B36; /* 庫存管理系統｜側邊欄與手機標題列深海墨綠 */
+  --kelp-accent: #3E8E7E; /* 庫存管理系統｜主操作按鈕及互動識別科技青綠 */
+  --kelp-light: #A9CDB8; /* 庫存管理系統｜柔霧綠主色，主要頁面淺色背景 */
+  --kelp-text: #18372F; /* 庫存管理系統｜淺底表單與資料主要深墨綠文字 */
+  --kelp-page: var(--kelp-light); /* 庫存管理系統｜主要頁面柔霧綠底 */
+  --kelp-card: #C5DCCD; /* 庫存管理系統｜總覽、資料表與彈窗較淺柔霧綠底 */
+  --kelp-inset: #E4EEEA; /* 庫存管理系統｜表單輸入、選單及內嵌區淺冰霧綠 */
+  --kelp-raised: #B2CEBC; /* 庫存管理系統｜滑入與浮起區背景 */
+  --kelp-selected: #96BCA5; /* 庫存管理系統｜淺底下拉選取背景 */
+  --kelp-muted: #345448; /* 庫存管理系統｜淺色底的輔助、提示與欄名文字 */
+  --kelp-border: #789D87; /* 庫存管理系統｜卡片及表格分隔線 */
+  --kelp-control-border: #527866; /* 庫存管理系統｜表單、手機資料卡及操作外框 */
+  --kelp-ink: #04100E; /* 庫存管理系統｜實心按鈕深色文字 */
+  --kelp-primary-hover: #61A997; /* 庫存管理系統｜主要按鈕移入／按壓 */
+  --kelp-success: #17623D; /* 庫存管理系統｜成功、入庫及正常狀態的深綠文字 */
+  --kelp-inbound: #70CF9A; /* 庫存管理系統｜入庫實心按鈕底色 */
+  --kelp-danger: #9B3039; /* 庫存管理系統｜錯誤、出庫及負差異的深柔紅文字 */
+  --kelp-outbound: #EE9A94; /* 庫存管理系統｜出庫實心按鈕底色 */
+  --kelp-warning: #795311; /* 庫存管理系統｜警告、未設定與待確認深琥珀文字 */
+  --kelp-success-bg: #DCEFE1; /* 庫存管理系統｜成功標籤與提示淺綠 */
+  --kelp-success-hover: #B8DCC3; /* 庫存管理系統｜成功操作移入底色 */
+  --kelp-success-border: #4D8B64; /* 庫存管理系統｜成功與入庫邊框 */
+  --kelp-danger-bg: #F8DCDC; /* 庫存管理系統｜錯誤與出庫提示淺柔紅 */
+  --kelp-danger-border: #B96970; /* 庫存管理系統｜錯誤與危險操作邊框 */
+  --kelp-warning-bg: #F7E6C3; /* 庫存管理系統｜警告與備註淺琥珀 */
+  --kelp-warning-border: #99742C; /* 庫存管理系統｜警告與待確認邊框 */
+  --kelp-difference: #D6E4C5; /* 庫存管理系統｜盤點待更新資料列底 */
+  --kelp-difference-hover: #C8D9B7; /* 庫存管理系統｜盤點待更新資料列移入 */
+  --kelp-shadow: rgba(4, 16, 14, .24); /* 庫存管理系統｜彈窗和選單低調陰影 */
+  --kelp-overlay: rgba(4, 16, 14, .70); /* 庫存管理系統｜彈窗及手機選單遮罩 */
+  --kelp-focus-shadow: rgba(62, 142, 126, .24); /* 庫存管理系統｜表單聚焦環 */
+  --kelp-heading: var(--kelp-sidebar); /* 庫存管理系統｜淺底標題、重點數值及焦點深墨綠 */
+  --kelp-nav-text: var(--kelp-inset); /* 庫存管理系統｜深色導覽的淺冰霧綠文字 */
+  --kelp-nav-hover: #285A4E; /* 庫存管理系統｜深色導覽移入背景 */
+  --kelp-nav-selected: #34675A; /* 庫存管理系統｜深色導覽選取背景 */
+  --kelp-gold: #f5ad05; /* 庫存管理系統｜系統名稱旁的識別圖示與刀具編號原本金黃色 */
+  --kelp-scan-icon: #71B59B; /* 庫存管理系統｜掃描條碼按鈕原本的青綠圖示 */
+  --kelp-gold-deep: #765000; /* 庫存管理系統｜淺底金色輔助文字及選取邊框 */
+  --kelp-light-text: #08ab33; /* 庫存管理系統｜掃描條碼按鈕原本的青綠圖示 */
+
+  /* 庫存管理系統｜共用主題及原生日期／表單採淺色模式 */
+  --page-title-color: var(--kelp-heading);
+  --sidebar-background: var(--kelp-sidebar);
+  --inventory-field-border: var(--kelp-control-border);
+  --surface-base: var(--kelp-page);
+  --surface-card: var(--kelp-card);
+  --surface-inset: var(--kelp-inset);
+  --surface-raised: var(--kelp-raised);
+  --metal-border: var(--kelp-border);
+  --metal-border-strong: var(--kelp-control-border);
+  --metal-highlight: var(--color-transparent);
+  --text-primary: var(--kelp-text);
+  --text-secondary: var(--kelp-muted);
+  --text-muted: var(--kelp-muted);
+  --text-subtle: var(--kelp-muted);
+  --accent-titanium: var(--kelp-heading);
+  --accent-titanium-solid: var(--kelp-accent);
+  --accent-titanium-highlight: var(--kelp-heading);
+  --status-success: var(--kelp-success);
+  --status-warning: var(--kelp-warning);
+  --status-danger: var(--kelp-danger);
+  --button-dark-text: var(--kelp-ink);
+  --accent-gold: var(--kelp-gold-deep);
+  --accent-green: var(--kelp-inbound);
+  --accent-red: var(--kelp-outbound);
+  --focus-ring: var(--kelp-heading);
+  --control-color-scheme: light;
+
+  /* 庫存管理系統｜共用導覽、搜尋、表單、彈窗與提示 */
+  --color-yellow-text-text: var(--kelp-heading);
+  --color-brand-mark-text: var(--kelp-gold);
+  --color-brand-small-text: var(--kelp-nav-text);
+  --color-page-title-div-first-child-span-text: var(--kelp-heading);
+  --color-segmented-button-text: var(--kelp-heading);
+  --color-field-composed-name-text: var(--kelp-heading);
+  --color-form-message-text: var(--kelp-heading);
+  --color-history-price-text: var(--kelp-text);
+  --color-nav-item-text: var(--kelp-nav-text);
+  --color-status-line-text: var(--kelp-nav-text);
+  --color-sidebar-passkey-text: var(--kelp-nav-text);
+  --color-sidebar-passkey-not-disabled-hover-text: var(--kelp-nav-text);
+  --color-button-modal-replacement-cancel-text: var(--kelp-text);
+  --color-icon-button-hover-text: var(--kelp-text);
+  --color-total-preview-span-text: var(--kelp-muted);
+  --color-modal-intro-text: var(--kelp-muted);
+  --color-search-field-input-placeholder-text: var(--kelp-muted);
+  --color-search-field-button-text: var(--kelp-muted);
+  --color-select-wrap-svg-text: var(--kelp-muted);
+  --color-empty-state-text: var(--kelp-muted);
+  --color-icon-button-text: var(--kelp-muted);
+  --color-field-input-disabled-text: var(--kelp-muted);
+  --color-field-input-placeholder-text: var(--kelp-muted);
+  --color-field-textarea-placeholder-text: var(--kelp-muted);
+  --color-editable-combo-svg-text: var(--kelp-muted);
+  --color-total-preview-border: var(--kelp-border);
+  --color-loader-border: var(--kelp-border);
+  --color-sidebar-foot-border-top: var(--kelp-nav-hover);
+  --color-modal-calculation-border: var(--kelp-border);
+  --color-modal-replacement-details-border: var(--kelp-border);
+  --color-skeleton-i-border: var(--kelp-border);
+  --color-button-modal-replacement-cancel-border-color: var(--kelp-control-border);
+  --color-field-input-focus-border-color: var(--kelp-heading);
+  --color-field-select-focus-border-color: var(--kelp-heading);
+  --color-field-textarea-focus-border-color: var(--kelp-heading);
+  --color-mobile-modal-has-input-select-textarea-modal-input-dismiss-border: var(--kelp-control-border);
+  --color-total-preview-background: var(--kelp-inset);
+  --color-brand-mark-i-background: var(--kelp-sidebar);
+  --color-modal-calculation-background: var(--kelp-inset);
+  --color-modal-replacement-details-background: var(--kelp-inset);
+  --color-segmented-background: var(--kelp-inset);
+  --color-field-input-disabled-background: var(--kelp-inset);
+  --color-skeleton-i-background-1: var(--kelp-inset);
+  --color-nav-item-hover-background: var(--kelp-nav-hover);
+  --color-sidebar-passkey-not-disabled-hover-background: var(--kelp-nav-hover);
+  --color-button-modal-replacement-cancel-background: var(--kelp-raised);
+  --color-icon-button-hover-background: var(--kelp-raised);
+  --color-form-message-background: var(--kelp-raised);
+  --color-skeleton-i-background-2: var(--kelp-raised);
+  --color-mobile-modal-has-input-select-textarea-modal-input-dismiss-background: var(--kelp-raised);
+  --color-nav-item-active-background: var(--kelp-nav-selected);
+  --color-mobile-mobile-header-background: var(--kelp-sidebar);
+  --color-page-title-h1-text-shadow: var(--color-transparent);
+  --color-main-panel-background-image-1: var(--color-transparent);
+  --color-button-primary-box-shadow-1: var(--color-transparent);
+  --color-button-primary-box-shadow-2: var(--color-transparent);
+  --color-mobile-sidebar-box-shadow: var(--kelp-shadow);
+  --color-modal-box-shadow: var(--kelp-shadow);
+  --color-toast-box-shadow: var(--kelp-shadow);
+  --color-mobile-modal-has-input-select-textarea-modal-input-dismiss-box-shadow: var(--kelp-shadow);
+  --color-mobile-nav-scrim-background: var(--kelp-overlay);
+  --color-modal-backdrop-background: var(--kelp-overlay);
+  --color-search-field-focus-within-box-shadow: var(--kelp-focus-shadow);
+  --color-select-wrap-focus-within-box-shadow: var(--kelp-focus-shadow);
+  --color-date-wrap-focus-within-box-shadow: var(--kelp-focus-shadow);
+  --color-guest-banner-text: var(--kelp-success);
+  --color-modal-replacement-incoming-text: var(--kelp-success);
+  --color-guest-banner-background: var(--kelp-success-bg);
+  --color-modal-replacement-incoming-background: var(--kelp-success-bg);
+  --color-toast-background: var(--kelp-success-bg);
+  --color-guest-banner-border-bottom: var(--kelp-success-border);
+  --color-toast-border: var(--kelp-success-border);
+  --color-demo-banner-text: var(--kelp-warning);
+  --color-test-mode-banner-text: var(--kelp-warning);
+  --color-button-test-mode-exit-text: var(--kelp-warning);
+  --color-test-mode-sidebar-test-mode-text: var(--kelp-warning);
+  --color-test-mode-sidebar-test-mode-hover-text: var(--kelp-warning);
+  --color-modal-replacement-original-text: var(--kelp-warning);
+  --color-button-modal-replacement-confirm-text: var(--kelp-warning);
+  --color-demo-banner-background: var(--kelp-warning-bg);
+  --color-test-mode-banner-background: var(--kelp-warning-bg);
+  --color-button-test-mode-exit-background: var(--kelp-warning-bg);
+  --color-test-mode-sidebar-test-mode-background: var(--kelp-warning-bg);
+  --color-test-mode-sidebar-test-mode-hover-background: var(--kelp-warning-bg);
+  --color-modal-replacement-original-background: var(--kelp-warning-bg);
+  --color-button-modal-replacement-confirm-background: var(--kelp-warning-bg);
+  --color-demo-banner-border-bottom: var(--kelp-warning-border);
+  --color-test-mode-banner-border-bottom: var(--kelp-warning-border);
+  --color-button-test-mode-exit-border-color: var(--kelp-warning-border);
+  --color-test-mode-sidebar-test-mode-border: var(--kelp-warning-border);
+  --color-button-modal-replacement-confirm-border-color: var(--kelp-warning-border);
+  --color-button-danger-text: var(--kelp-danger);
+  --color-error-banner-text: var(--kelp-danger);
+  --color-form-error-text: var(--kelp-danger);
+  --color-button-danger-background: var(--kelp-danger-bg);
+  --color-error-banner-background: var(--kelp-danger-bg);
+  --color-form-error-background: var(--kelp-danger-bg);
+  --color-button-danger-border-color: var(--kelp-danger-border);
+  --color-error-banner-border-bottom: var(--kelp-danger-border);
+  --color-error-banner-border-color: var(--kelp-danger-border);
+
+  /* 庫存管理系統｜表格與共用操作 */
+  --color-table-card-scrollbar-color-1: var(--kelp-control-border);
+  --color-table-card-scrollbar-color-2: var(--kelp-inset);
+  --color-data-table-th-text: var(--kelp-heading);
+  --color-data-table-tbody-tr-hover-background: var(--kelp-raised);
+  --color-data-table-muted-text: var(--kelp-muted);
+  --color-tag-in-background: var(--kelp-success-bg);
+  --color-tag-out-background: var(--kelp-danger-bg);
+  --color-tag-neutral-background: var(--kelp-inset);
+  --color-tag-neutral-text: var(--kelp-muted);
+  --color-row-actions-button-text: var(--kelp-heading);
+  --color-row-actions-button-hover-background: var(--kelp-raised);
+  --color-row-actions-button-hover-text: var(--kelp-text);
+  --color-row-actions-history-icon-text: var(--kelp-heading);
+  --color-stock-hint-text: var(--kelp-muted);
+  --color-table-scroll-controls-button-border: var(--kelp-control-border);
+  --color-table-scroll-controls-button-background: var(--kelp-inset);
+  --color-table-scroll-controls-button-text: var(--kelp-heading);
+  --color-table-scroll-controls-button-box-shadow: var(--kelp-shadow);
+  --color-desktop-table-scroll-controls-button-hover-background: var(--kelp-raised);
+
+  /* 庫存管理系統｜庫存總覽 */
+  --color-stat-card-box-shadow: var(--color-transparent);
+  --color-stat-card-span-text: var(--kelp-heading);
+  --color-stat-card-small-text: var(--kelp-muted);
+  --color-stat-card-yellow-strong-text: var(--kelp-heading);
+  --color-chart-head-text: var(--kelp-heading);
+  --color-chart-wrap-line-stroke: var(--kelp-border);
+  --color-chart-wrap-text-fill: var(--kelp-muted);
+
+  /* 庫存管理系統｜出入庫 */
+  --color-movement-summary-text: var(--kelp-muted);
+  --color-movement-table-code-text: var(--kelp-gold);
+  --color-mobile-movement-table-td-column-4-text: var(--kelp-text);
+  --color-mobile-movement-table-td-column-8-text: var(--kelp-text);
+  --color-mobile-movement-table-td-column-6-text: var(--kelp-text);
+  --color-mobile-movement-table-td-column-7-text: var(--kelp-text);
+  --color-mobile-movement-table-td-column-5-text: var(--kelp-text);
+  --color-mobile-movement-table-td-column-9-text: var(--kelp-text);
+  --color-mobile-movement-table-td-muted-text: var(--kelp-text);
+  --color-mobile-movement-table-tbody-td-before-text: var(--kelp-muted);
+  --color-mobile-data-table-movement-table-tbody-tr-border: var(--kelp-control-border);
+  --color-mobile-data-table-movement-table-tbody-td-border-bottom: var(--kelp-border);
+  --color-mobile-data-table-movement-table-tbody-td-before-text: var(--kelp-muted);
+  --color-movement-table-movement-record-time-text: var(--kelp-muted);
+  --color-desktop-movement-table-td-muted-text: var(--kelp-text);
+
+  /* 庫存管理系統｜庫存盤點 */
+  --color-stocktake-summary-span-text: var(--kelp-muted);
+  --color-stocktake-summary-strong-text: var(--kelp-heading);
+  --color-stocktake-summary-small-text: var(--kelp-muted);
+  --color-stocktake-summary-attention-border-color: var(--kelp-warning-border);
+  --color-stocktake-summary-attention-background: var(--kelp-warning-bg);
+  --color-stocktake-table-code-text: var(--kelp-gold);
+  --color-stocktake-table-tbody-tr-has-stocktake-difference-background: var(--kelp-difference);
+  --color-stocktake-table-tbody-tr-has-stocktake-difference-hover-background: var(--kelp-difference-hover);
+  --color-stocktake-quantity-border: var(--kelp-control-border);
+  --color-stocktake-quantity-focus-within-box-shadow: var(--kelp-focus-shadow);
+  --color-stocktake-quantity-input-text: var(--kelp-text);
+  --color-stocktake-quantity-span-text: var(--kelp-muted);
+  --color-stocktake-save-border: var(--kelp-success-border);
+  --color-stocktake-save-background: var(--kelp-success-bg);
+  --color-stocktake-save-hover-not-disabled-background: var(--kelp-success-hover);
+  --color-button-stocktake-confirm-button-border-color: var(--kelp-success-border);
+  --color-button-stocktake-confirm-button-background: var(--kelp-success-bg);
+  --color-button-stocktake-confirm-button-text: var(--kelp-success);
+  --color-mobile-stocktake-table-td-column-3-text: var(--kelp-text);
+  --color-mobile-stocktake-table-td-column-2-text: var(--kelp-text);
+  --color-mobile-stocktake-table-td-column-5-text: var(--kelp-text);
+  --color-mobile-stocktake-table-td-column-4-text: var(--kelp-text);
+  --color-mobile-stocktake-table-td-column-6-text: var(--kelp-text);
+  --color-mobile-stocktake-table-tbody-td-before-text: var(--kelp-muted);
+  --color-mobile-data-table-stocktake-table-tbody-tr-border: var(--kelp-control-border);
+  --color-mobile-data-table-stocktake-table-tbody-td-border-bottom: var(--kelp-border);
+  --color-mobile-data-table-stocktake-table-tbody-td-before-text: var(--kelp-muted);
+  --color-button-stocktake-note-button-border-color: var(--kelp-warning-border);
+  --color-button-stocktake-note-button-background: var(--kelp-warning-bg);
+  --color-button-stocktake-note-button-text: var(--kelp-warning);
+  --color-button-stocktake-note-button-has-note-border-color: var(--kelp-warning);
+  --color-button-stocktake-history-button-border-color: var(--kelp-control-border);
+  --color-button-stocktake-history-button-background: var(--kelp-inset);
+  --color-button-stocktake-history-button-text: var(--kelp-heading);
+  --color-stocktake-history-h3-text: var(--kelp-text);
+  --color-stocktake-history-card-border: var(--kelp-control-border);
+  --color-stocktake-history-card-background: var(--kelp-inset);
+  --color-stocktake-history-card-p-text: var(--kelp-muted);
+  --color-stocktake-history-card-time-text: var(--kelp-muted);
+
+  /* 庫存管理系統｜刀具資料 */
+  --color-product-table-td-muted-text: var(--kelp-text);
+  --color-known-price-text: var(--kelp-muted);
+  --color-unknown-price-border: var(--kelp-warning-border);
+  --color-unknown-price-background: var(--kelp-warning-bg);
+  --color-unknown-price-text: var(--kelp-warning);
+  --color-price-cell-span-text: var(--kelp-text);
+  --color-product-picker-menu-border: var(--kelp-control-border);
+  --color-product-picker-menu-box-shadow: var(--kelp-shadow);
+  --color-product-picker-menu-button-hover-background: var(--kelp-raised);
+  --color-product-picker-menu-button-aria-selected-true-background: var(--kelp-selected);
+  --color-product-picker-menu-button-small-text: var(--kelp-muted);
+  --color-product-qr-preview-border: var(--kelp-border);
+  --color-product-qr-preview-background-1: var(--kelp-inset);
+  --color-product-qr-preview-background-2: var(--kelp-inset);
+  --color-product-qr-preview-figcaption-span-text: var(--kelp-text);
+  --color-product-qr-preview-figcaption-small-text: var(--kelp-muted);
+  --color-mobile-product-table-td-column-1-text: var(--kelp-gold);
+  --color-mobile-product-table-td-column-5-text: var(--kelp-text);
+  --color-mobile-product-table-td-column-2-text: var(--kelp-text);
+  --color-mobile-product-table-td-column-3-text: var(--kelp-text);
+  --color-mobile-product-table-td-column-4-text: var(--kelp-text);
+  --color-mobile-product-table-td-column-7-text: var(--kelp-text);
+  --color-mobile-product-table-td-column-6-text: var(--kelp-text);
+  --color-mobile-data-table-product-table-tbody-td-column-9-text: var(--kelp-text);
+  --color-mobile-data-table-product-table-tbody-tr-border: var(--kelp-control-border);
+  --color-mobile-data-table-product-table-tbody-td-border-bottom: var(--kelp-border);
+  --color-mobile-data-table-product-table-tbody-td-before-text: var(--kelp-muted);
+  --color-desktop-product-table-td-column-1-text: var(--kelp-gold);
+
+  /* 庫存管理系統｜條碼掃描與掃描槍設定（QR 圖片白底及相機黑底保留） */
+  --inventory-scan-action-text: var(--kelp-heading); /* 掃描／查詢按鈕深墨綠文字，掃描條碼圖示保留原本青綠 */
+  --inventory-scanner-selection-bg: var(--kelp-selected); /* 掃描槍設定目前選取的淺青綠底 */
+  --color-search-scan-status-background: var(--kelp-inset);
+  --color-search-scan-status-box-shadow: var(--kelp-shadow);
+  --color-search-scan-status-strong-text: var(--kelp-text);
+  --color-search-scan-status-small-text: var(--kelp-muted);
+  --color-search-scan-status-success-border-color: var(--kelp-success-border);
+  --color-search-scan-status-failure-border-color: var(--kelp-danger-border);
+  --color-scan-button-border-color: var(--kelp-control-border);
+  --color-scan-button-background: var(--kelp-inset);
+  --color-scan-button-hover-not-disabled-background: var(--kelp-raised);
+  --color-product-barcode-text: var(--kelp-muted);
+  --color-barcode-input-svg-text: var(--kelp-text);
+  --color-barcode-regenerate-button-text: var(--kelp-heading);
+  --color-barcode-rescan-button-text: var(--kelp-heading);
+  --color-scanner-settings-card-border: var(--kelp-control-border);
+  --color-scanner-settings-buttons-button-border-color: var(--kelp-control-border);
+  --color-scanner-settings-buttons-button-background: var(--kelp-inset);
+  --color-scanner-pairing-steps-text: var(--kelp-muted);
+  --color-scanner-settings-code-small-text: var(--kelp-muted);
+  --color-barcode-scanner-surface-background: var(--kelp-card);
+  --color-barcode-scan-area-background: var(--kelp-inset);
+  --color-barcode-camera-button-text: var(--kelp-heading);
+  --color-barcode-settings-button-text: var(--kelp-heading);
+  --color-barcode-camera-border: var(--kelp-control-border);
+  --color-barcode-camera-is-active-border-color: var(--kelp-accent);
+  --color-barcode-target-after-background: var(--kelp-light);
+  --color-barcode-target-after-box-shadow: var(--color-transparent);
+  --color-barcode-scanning-label-border: var(--kelp-control-border);
+  --color-barcode-scanning-label-background: var(--kelp-inset);
+  --color-barcode-manual-test-label-text: var(--kelp-muted);
+  --color-barcode-manual-test-input-border: var(--kelp-control-border);
+  --color-barcode-manual-test-input-background: var(--kelp-inset);
+  --color-barcode-result-matched-border-color: var(--kelp-success-border);
+  --color-barcode-result-unmatched-border-color: var(--kelp-warning-border);
+  --color-barcode-result-code-border-bottom: var(--kelp-border);
+  --color-barcode-result-code-span-text: var(--kelp-muted);
+  --color-barcode-product-card-strong-text: var(--kelp-text);
+  --color-barcode-product-card-small-text: var(--kelp-muted);
+  --color-barcode-product-card-p-text: var(--kelp-muted);
+  --color-stocktake-barcode-action-border-color: var(--kelp-control-border);
+  --color-stocktake-barcode-action-background: var(--kelp-raised);
+  --color-edit-barcode-action-border-color: var(--kelp-control-border);
+  --color-edit-barcode-action-background: var(--kelp-inset);
+  --color-edit-barcode-action-text: var(--kelp-muted);
+  --color-barcode-unmatched-message-strong-text: var(--kelp-text);
+  --color-barcode-unmatched-message-span-text: var(--kelp-muted);
+  --color-button-barcode-stocktake-return-border-color: var(--kelp-control-border);
+  --color-button-barcode-stocktake-return-background: var(--kelp-inset);
+  --color-button-barcode-stocktake-return-text: var(--kelp-heading);
+  --color-barcode-binding-selection-background: var(--kelp-inset);
+  --color-product-picker-toggle-text: var(--kelp-muted);
+  --color-barcode-binding-actions-button-first-child-border-color: var(--kelp-control-border);
+  --color-barcode-binding-actions-button-first-child-background: var(--kelp-inset);
+  --color-barcode-binding-actions-button-first-child-text: var(--kelp-heading);
+  --color-ios-keyboard-toggle-intro-text: var(--kelp-muted);
+
+  /* 庫存管理系統｜永久刪除安全提示 */
+  --color-admin-delete-warning-border: var(--kelp-danger-border);
+  --color-admin-delete-warning-background: var(--kelp-danger-bg);
+  --color-admin-delete-warning-span-text: var(--kelp-danger);
 }
 
 
@@ -1292,9 +1646,17 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   width: calc(292px + var(--safe-left)); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 寬度 */
   display: flex; /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 顯示與排版方式 */
   flex-direction: column; /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 彈性排列方向 */
-  background: var(--surface-inset); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 與右側底層協調的凹陷石墨灰 */
+  background: var(--sidebar-background, var(--surface-inset)); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 側欄背景：庫存採專屬墨綠，其餘維持既有配色 */
   border-right: 1px solid var(--metal-border); /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 微金屬分隔線 */
 } /* 手機與電腦共用｜加工與庫存管理系統 → 導覽列 → 左側選單（系統首頁、總覽、功能分頁、雲端同步、使用者與登出） → 結束此區設定 */
+
+/* 庫存管理系統｜深墨綠側欄及手機標題列：保留淺色文字、柔霧綠選取標記及清楚焦點。 */
+.inventory-shell :is(.sidebar, .mobile-header) {
+  color: var(--kelp-nav-text);
+  --accent-titanium: var(--kelp-light);
+  --focus-ring: var(--kelp-light);
+  --color-icon-button-text: var(--kelp-nav-text);
+}
 
 /* 網站共用版面｜系統名稱與英文副標題區 */
 .brand { /* 手機與電腦共用｜網站共用版面 → 系統名稱與英文副標題區 → 選取此元件 */
@@ -1819,6 +2181,13 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   filter: none;
 }
 
+/* 庫存管理系統｜主要操作按鈕移入／按壓時保持深字與科技青綠底的對比。 */
+:root:has(.app-shell.inventory-shell) .button.primary:not(:disabled):is(:hover, :active) {
+  background: var(--kelp-primary-hover);
+  border-color: var(--kelp-heading);
+  filter: none;
+}
+
 /* 網站共用按鈕、表單與彈出視窗｜危險操作按鈕使用柔紅線框，避免與主動作混淆 */
 .button.danger { /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 刪除與永久移除按鈕 → 選取此元件 */
   border-color: var(--color-button-danger-border-color);
@@ -2011,7 +2380,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   display: flex; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 顯示與排版方式 */
   align-items: center; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 各子項目的交叉軸對齊 */
   gap: 10px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 項目間距 */
-  border: 1px solid var(--metal-border); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位 → 微金屬細邊框 */
+  border: 1px solid var(--inventory-field-border, var(--metal-border)); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位 → 微金屬細邊框 */
   border-radius: 6px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊角圓弧 */
   background: var(--surface-inset); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位 → 內嵌凹陷層 */
   color: var(--text-muted); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位 → 輔助文字色 */
@@ -2086,7 +2455,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   display: flex; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框內的下拉選單 → 顯示與排版方式 */
   align-items: center; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框內的下拉選單 → 各子項目的交叉軸對齊 */
   gap: 10px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框內的下拉選單 → 項目間距 */
-  border: 1px solid var(--metal-border); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框 → 微金屬細邊框 */
+  border: 1px solid var(--inventory-field-border, var(--metal-border)); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框 → 微金屬細邊框 */
   border-radius: 6px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框內的下拉選單 → 邊角圓弧 */
   background: var(--surface-inset); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框 → 內嵌凹陷層 */
   padding: 0 13px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 分類或類型下拉選單外框內的下拉選單 → 內距 */
@@ -2121,7 +2490,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   display: flex; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 顯示與排版方式 */
   align-items: center; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 各子項目的交叉軸對齊 */
   gap: 10px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 項目間距 */
-  border: 1px solid var(--metal-border); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 微金屬細邊框 */
+  border: 1px solid var(--inventory-field-border, var(--metal-border)); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 微金屬細邊框 */
   border-radius: 6px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 邊角圓弧 */
   background: var(--surface-inset); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 內嵌凹陷層 */
   padding: 0 13px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 日期輸入框與日曆圖示 → 內距 */
@@ -2325,7 +2694,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 .field input { /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 選取此元件 */
   width: 100%; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 寬度 */
   min-height: 46px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 最小高度 */
-  border: 1px solid var(--metal-border); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊框 */
+  border: 1px solid var(--inventory-field-border, var(--metal-border)); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊框 */
   border-radius: 5px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊角圓弧 */
   background: var(--surface-inset); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 背景 */
   color: var(--text-primary); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 文字或圖示前景色 */
@@ -2359,7 +2728,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 /* 網站共用按鈕、表單與彈出視窗｜共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） */
 .field textarea { /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 選取此元件 */
   width: 100%; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 寬度 */
-  border: 1px solid var(--metal-border); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊框 */
+  border: 1px solid var(--inventory-field-border, var(--metal-border)); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊框 */
   border-radius: 5px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊角圓弧 */
   background: var(--surface-inset); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 背景 */
   color: var(--text-primary); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 文字或圖示前景色 */
@@ -2373,7 +2742,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 .field select { /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 選取此元件 */
   width: 100%; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 寬度 */
   min-height: 46px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 最小高度 */
-  border: 1px solid var(--metal-border); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊框 */
+  border: 1px solid var(--inventory-field-border, var(--metal-border)); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊框 */
   border-radius: 5px; /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 邊角圓弧 */
   background: var(--surface-inset); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 背景 */
   color: var(--text-primary); /* 手機與電腦共用｜網站共用按鈕、表單與彈出視窗 → 共用表單欄位（欄位名稱、輸入框、下拉選單、文字區或搜尋列） → 文字或圖示前景色 */
@@ -2905,7 +3274,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 .product-form-modal .product-identity-field input { /* 手機與電腦共用｜庫存管理系統 → 新增品項與編輯刀具 → 編號、條碼及品名的輸入框 */
   border-color: var(--product-identity-border-color); /* 手機與電腦共用｜庫存管理系統 → 新增品項與編輯刀具 → 套用自訂輸入框邊框色 */
-  color: var(--accent-titanium-highlight); /* 手機與電腦共用｜庫存管理系統 → 新增品項與編輯刀具 → 主要識別資料使用鈦藍文字 */
+  color: var(--kelp-light-text); /* 手機與電腦共用｜庫存管理系統 → 新增品項與編輯刀具 → 主要識別資料使用鈦藍文字 */
 } /* 手機與電腦共用｜庫存管理系統 → 新增品項與編輯刀具 → 編號、條碼及品名的輸入框 */
 
 .product-form-modal .product-identity-field input:disabled { /* 手機與電腦共用｜庫存管理系統 → 新增品項與編輯刀具 → 不可編輯的編號及品名 */
@@ -2942,11 +3311,11 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 } /* 手機與電腦共用｜庫存管理系統 → 出入庫登記視窗 → 庫存管理系統 → 出入庫登記與新增品項 → 總金額預覽 → 結束此區設定 */
 
 .stock-movement-modal:has(.segmented .selected-in) { /* 手機與電腦共用｜庫存管理系統 → 登記入庫視窗的標題配色 */
-  --inventory-entry-label-color: var(--accent-green); /* 手機與電腦共用｜庫存管理系統 → 登記入庫 → 主標題與欄位標題採入庫按鈕的青綠色 */
+  --inventory-entry-label-color: var(--status-success); /* 手機與電腦共用｜庫存管理系統 → 登記入庫 → 淺底主標題與欄位標題採深綠語意色 */
 } /* 手機與電腦共用｜庫存管理系統 → 登記入庫視窗的標題配色 */
 
 .stock-movement-modal:has(.segmented .selected-out) { /* 手機與電腦共用｜庫存管理系統 → 登記出庫視窗的標題配色 */
-  --inventory-entry-label-color: var(--accent-red); /* 手機與電腦共用｜庫存管理系統 → 登記出庫 → 主標題與欄位標題採出庫按鈕的橘紅色 */
+  --inventory-entry-label-color: var(--status-danger); /* 手機與電腦共用｜庫存管理系統 → 登記出庫 → 淺底主標題與欄位標題採深柔紅語意色 */
 } /* 手機與電腦共用｜庫存管理系統 → 登記出庫視窗的標題配色 */
 
 .stock-movement-modal .modal-head h2 { /* 手機與電腦共用｜庫存管理系統 → 出入庫登記視窗 → 主標題 */
@@ -10508,6 +10877,11 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   margin-right: 10px; /* 手機與電腦共用｜庫存管理系統－刀具資料 → 商品候選清單的刀具名稱 → 右外距 */
 } /* 手機與電腦共用｜庫存管理系統－刀具資料 → 商品候選清單的刀具名稱 → 結束此區設定 */
 
+/* 庫存管理系統｜刀具候選清單中的編號沿用純金黃色，不加描邊。 */
+.inventory-shell .product-picker-menu button b {
+  color: var(--kelp-gold);
+}
+
 /* 庫存管理系統－刀具資料｜商品候選清單的庫存補充資訊 */
 .product-picker-menu button small { /* 手機與電腦共用｜庫存管理系統－刀具資料 → 商品候選清單的庫存補充資訊 → 選取此元件 */
   flex: 0 0 auto; /* 手機與電腦共用｜庫存管理系統－刀具資料 → 商品候選清單的庫存補充資訊 → 彈性項目的伸縮比例與基準尺寸 */
@@ -11341,12 +11715,17 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 .scan-button { /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕 → 選取此元件 */
   border-color: var(--color-scan-button-border-color); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕 → 邊框顏色 */
   background: var(--color-scan-button-background); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕 → 背景 */
-  color: var(--status-success); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕 → 文字或圖示前景色 */
+  color: var(--inventory-scan-action-text, var(--status-success)); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 掃描按鈕的品牌文字／圖示色 */
 } /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕 → 結束此區設定 */
+
+/* 庫存管理系統｜出入庫、盤點、刀具資料的掃描條碼按鈕：圖示保留原本青綠，按鈕文字沿用淺底深色文字。 */
+.inventory-shell .scan-button > svg {
+  color: var(--kelp-scan-icon);
+}
 
 /* 庫存管理系統－條碼掃描與產生｜「掃描條碼」按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） */
 .scan-button:hover:not(:disabled) { /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） → 選取此元件 */
-  border-color: var(--status-success); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） → 邊框顏色 */
+  border-color: var(--inventory-scan-action-text, var(--status-success)); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 掃描按鈕移入時的品牌邊框色 */
   background: var(--color-scan-button-hover-not-disabled-background); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） → 背景 */
 } /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 「掃描條碼」按鈕內的按鈕（滑鼠移入狀態、不可操作狀態） → 結束此區設定 */
 
@@ -11496,6 +11875,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 .scanner-settings-buttons > .button[aria-pressed="true"] { /* 手機與電腦共用｜庫存管理系統 → 掃描槍設定／iPhone 鍵盤切換 → 掃描槍設定的選項按鈕 → 選取此元件 */
   border-color: var(--accent-gold); /* 手機與電腦共用｜庫存管理系統 → 掃描槍設定／iPhone 鍵盤切換 → 掃描槍設定的選項按鈕 → 邊框顏色 */
+  background: var(--inventory-scanner-selection-bg, var(--color-scanner-settings-buttons-button-background)); /* 庫存管理系統 → 掃描槍設定 → 目前選取的選項背景 */
   color: var(--accent-gold); /* 手機與電腦共用｜庫存管理系統 → 掃描槍設定／iPhone 鍵盤切換 → 掃描槍設定的選項按鈕 → 文字或圖示前景色 */
 } /* 手機與電腦共用｜庫存管理系統 → 掃描槍設定／iPhone 鍵盤切換 → 掃描槍設定的選項按鈕 → 結束此區設定 */
 
@@ -11621,7 +12001,7 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
 
 /* 手機與電腦共用｜庫存管理系統 → 掃描條碼 → 查詢、條碼槍、相機與停止相機的圖示色 */
 .barcode-query-button {
-  color: var(--status-success);
+  color: var(--inventory-scan-action-text, var(--status-success)); /* 庫存管理系統 → 掃描條碼 → 查詢圖示採品牌色，成功狀態保留語意綠 */
 }
 
 .barcode-reader-button {
@@ -11699,6 +12079,11 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   box-shadow: 0 0 0 999px var(--color-barcode-target-box-shadow); /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 相機預覽中央的黃色正方形掃描框 → 外框陰影 */
   pointer-events: none; /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 相機預覽中央的黃色正方形掃描框 → 滑鼠與觸控可穿透此元件 */
 } /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 相機預覽中央的黃色正方形掃描框 → 結束此區設定 */
+
+/* 庫存管理系統｜相機黑底掃描框採高辨識柔霧綠。 */
+.inventory-shell .barcode-target {
+  border-color: var(--kelp-light);
+}
 
 /* 庫存管理系統－條碼掃描與產生｜掃描時上下移動的鈦藍掃描線 */
 .barcode-target::after { /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 掃描時上下移動的黃色掃描線 → 選取此元件 */
@@ -11814,6 +12199,11 @@ button.production-machine-report:is(:hover, :focus-visible, :active) {
   overflow-wrap: anywhere; /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 剛掃描到的條碼號碼文字 → 過長文字的換行方式 */
   text-align: right; /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 剛掃描到的條碼號碼文字 → 文字對齊 */
 } /* 手機與電腦共用｜庫存管理系統 → 掃描刀具條碼 → 剛掃描到的條碼號碼文字 → 結束此區設定 */
+
+/* 庫存管理系統｜掃描到的條碼編號維持純金黃色，不加描邊。 */
+.inventory-shell .barcode-result-code strong {
+  color: var(--kelp-gold);
+}
 
 /* 庫存管理系統－條碼掃描與產生｜找到已綁定刀具時的刀具資料卡 */
 .barcode-product-card { /* 手機與電腦共用｜庫存管理系統－條碼掃描與產生 → 找到已綁定刀具時的刀具資料卡 → 選取此元件 */

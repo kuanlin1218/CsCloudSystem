@@ -125,13 +125,14 @@
 
 ## 六、CSS 與響應式設計架構
 
-- **加工總覽資料卡**：機台資料卡、綜合資訊卡及唯讀看板使用 `--ocean-data-card`（`#2B4353`）與 `--ocean-data-card-hover`（`#34566B`）管理較深色的表面，局部欄位採較亮色以保持可讀性；不影響加工登記等淺色表單。
+- **加工總覽資料卡**：機台資料卡、綜合資訊卡及唯讀看板使用 `--ocean-data-card`（12/22 查核實際 CSS 為 `#232323`，12/21 歷史紀錄為 `#2B4353`）與 `--ocean-data-card-hover`（`#34566B`）管理較深色的表面，局部欄位採較亮色以保持可讀性；不影響加工登記等淺色表單。本次庫存改版保留實際加工配色，未恢復歷史色碼。
 - **單一檔案**：全站只使用 `src/styles.css`，禁止拆檔或在檔尾隨意追加覆蓋規則。
 - **兩種裝置斷點**：僅允許 `@media (min-width: 621px)`（電腦版）與 `@media (max-width: 620px)`（手機版），嚴禁新增平板專用斷點。
 - **字型集中管理**：一般文字 `--font-family-site`、等寬數字 `--font-family-monospace` 與斜線 0 `--font-feature-slashed-zero` 集中於 `:root`。
 - **色彩集中管理**：`src/styles.css` 最上方 `:root` 保留原共同配色，並依十三個功能區新增 `--color-*` 功能色，名稱包含元件、用途及適用裝置，繁體中文註解標明畫面位置。下方固定 HEX、RGB／RGBA、透明色與漸層色階改以 `var(...)` 引用，維持原本的色值。`currentColor`、`color-mix()`、壽命分析動態色相及既有區域變數保留原行為；動態色相的預設值、飽和度、亮度集中於上方。
 - **庫存三表獨立控制**：`.movement-table`、`.stocktake-table`、`.product-table` 分開維護每欄 `th:nth-child(...)` 與 `td:nth-child(...)` 的欄寬、字級、顏色、粗細與對齊，並由 `npm run css:check` 自動驗證。
-- **加工管理深海藍主題（2026-12-21）**：在 CSS 根層集中 `--color-dark`、`--color-primary`、`--color-accent`、`--color-light` 及 `--ocean-*` 衍生色；加工專屬功能色改為引用這些變數，利用 `:root:has(.app-shell > .production-sidebar)` 切換加工系統的共用色及原生表單 `--control-color-scheme`。現行頁面背景 `--ocean-page` 為深墨海藍 `#22343F`，卡片／表單 `--ocean-surface` 為冷白 `#F4F8FB`，深色占比高於初版主題。登入、首頁及庫存沿用原本深色主題。既有 React、資料流程、路由、雙裝置斷點不變。
+- **加工管理深海藍主題（2026-12-21）**：在 CSS 根層集中 `--color-dark`、`--color-primary`、`--color-accent`、`--color-light` 及 `--ocean-*` 衍生色；加工專屬功能色改為引用這些變數，利用 `:root:has(.app-shell > .production-sidebar)` 切換加工系統的共用色及原生表單 `--control-color-scheme`。現行頁面背景 `--ocean-page` 為深墨海藍 `#22343F`，卡片／表單 `--ocean-surface` 為冷白 `#F4F8FB`，深色占比高於初版主題。登入、首頁維持原本深色主題，庫存自 12/22 使用獨立墨綠色系。既有 React、資料流程、路由、雙裝置斷點不變。
+- **庫存管理柔霧綠淺色主題（2026-12-23，取代 12/22 深色背景）**：沿用 `App.tsx` 既有 `inventory-shell`，在樣式檔頂部以 `:root:has(.app-shell.inventory-shell)` 集中 `--kelp-*` 核心／衍生色與各功能色。側欄與手機標題列 `#123B36`、主按鈕 `#3E8E7E`、頁面 `#A9CDB8`、卡片／表格／彈窗 `#C5DCCD`、內嵌表單 `#E4EEEA`、主要文字 `#18372F`。系統名稱旁識別圖示及編號保留原金黃 `#FCC00A`，編號不描邊，各表的編號色仍獨立；一般圖示不統一染金，掃描條碼按鈕圖示保留原青綠 `#71B59B`。獨立管理共用導覽、表單、彈窗、庫存三表、圖表、掃描和掃描槍設定，維持入庫、出庫、警告等語意色、淺色原生表單及黑白 QR Code；加工、首頁、登入使用原有色彩。只修改 CSS，所有版面、欄寬、字級、掃描、權限及資料流程不變。
 
 ## 七、已確認的操作與計算方式
 
