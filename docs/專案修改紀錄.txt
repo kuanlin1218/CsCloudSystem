@@ -3905,6 +3905,24 @@ GitHub Summary：庫存管理系統導入獨立深海墨綠科技簡約主題並
 主畫面 PWA：待同版本獨立實機確認相同項目。
 SQL：不需要執行；前次購入更正 SQL 待辦不變。未上傳 GitHub 或部署。
 GitHub Summary：庫存管理改為柔霧綠淺色主題並保留金黃識別圖示、無描邊編號及原掃描圖示色。
+後續使用者實機驗收（2026-12-23）：回報「實機確認OK」，未分列兩種手機模式及日期／掃描專項操作結果。
+
+2026-12-23
+修改內容：系統首頁與登入獨立石板藍灰主題，深色背景 #2C3E50、深色卡片／表單 #34495E、主要入口與登入按鈕 #ECF0F1、次要按鈕及輔助文字 #BDC3C7；既有 Logo、功能、權限、版面與加工／庫存主題不變。操作紀錄頁、全站 PWA 系統外框維持原設定。
+修改檔案：src/styles.css、docs/PROJECT.md、docs/系統操作手冊.md、docs/PROGRESS.md、docs/工作交接紀錄.md、docs/CHANGELOG.md、docs/專案修改紀錄.txt。
+驗證：npm run css:check、npm run typecheck、npm run build 通過；Vite 兩個既有大型 JS chunk 警告。Edge 本機模擬／示範模式 1440×900、390×844 確認首頁、帳密／重設欄位、空白提示、訪客進出、卡片停用／移入、桌面模擬 QR 白底、加工／庫存主題恢復；無橫向溢位及執行期錯誤，核心色文字對比良好。未實際驗證雲端帳號、Face ID、寄信及相機。
+手機瀏覽器：待實機確認（登入鍵盤、Face ID、掃碼、訪客與模式切換）。
+主畫面 PWA：待同版本獨立實機確認相同項目；首頁與登入無日期欄。
+SQL：不需要執行；前次購入更正 SQL 待辦不變。未上傳 GitHub 或部署。
+GitHub Summary：系統首頁與登入頁面導入獨立石板藍灰深色背景及淺色按鈕主題。
+
+2026-12-23
+修改內容：掃碼及訪客登入按鈕改為 #ECF0F1，統一四個登入入口及登入／重設密碼送出鈕的淺銀白背景，文字 #2C3E50；返回、文字連結、首頁及其他系統不變。
+修改檔案：src/styles.css、docs/PROJECT.md、docs/系統操作手冊.md、docs/PROGRESS.md、docs/工作交接紀錄.md、docs/CHANGELOG.md、docs/專案修改紀錄.txt。
+驗證：npm run css:check、npm run typecheck、npm run build 皆通過，Vite 兩個既有大型 JS chunk 警告。Edge 本機隔離模擬 1440×900、390×844 四個登入入口、帳密與重設密碼展開後操作鈕皆為相同淺銀白背景與深色文字，無橫向溢位及執行期錯誤。登入頁無日期欄；未真實登入、使用 Face ID、相機或寄信。
+手機瀏覽器：待實機確認；主畫面 PWA：待同版本獨立實機確認。
+SQL：不需要執行；未上傳 GitHub 或部署。
+GitHub Summary：統一登入按鈕為淺銀白色並保留深色文字。
 
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。

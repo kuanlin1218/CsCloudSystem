@@ -1280,6 +1280,97 @@
 
 
 
+/* 系統首頁與登入頁面｜石板藍灰專屬主題：登入掃碼畫面也獨立套用，不影響原庫存與加工主題。 */
+:root:has(.app-shell.portal-shell, .auth-screen, .loading-screen):not(:has(.app-shell.inventory-shell, .app-shell > .production-sidebar)),
+:where(.auth-screen) {
+  --slate-page: #212a32; /* 首頁與登入｜深石板藍灰整頁背景 */
+  --slate-panel: #2e3f4f; /* 首頁與登入｜主視覺卡片、表單及內嵌區 */
+  --slate-light: #ECF0F1; /* 首頁與登入｜首頁主要入口、所有登入方式按鈕及深底主要文字 */
+  --slate-silver: #BDC3C7; /* 首頁與登入｜次要返回按鈕、外框及深底輔助文字 */
+  --slate-hover: #D9E0E4; /* 首頁與登入｜淺色按鈕移入及按壓 */
+  --slate-border: #8798A8; /* 首頁與登入｜深色卡片與表單分隔線 */
+  --slate-grid: rgba(189, 195, 199, .055); /* 首頁與登入｜背景低對比格線 */
+  --slate-shadow: rgba(12, 22, 32, .18); /* 首頁與登入｜低調陰影 */
+  --slate-success: #71B59B; /* 登入頁面｜深色背景成功提示，保留原語意綠 */
+
+  --surface-base: var(--slate-page);
+  --page-bg: var(--slate-page);
+  --surface-card: var(--slate-panel);
+  --surface-inset: var(--slate-panel);
+  --surface-raised: var(--slate-panel);
+  --metal-border: var(--slate-border);
+  --metal-border-strong: var(--slate-silver);
+  --metal-highlight: var(--color-transparent);
+  --text-primary: var(--slate-light);
+  --text-secondary: var(--slate-silver);
+  --text-muted: var(--slate-silver);
+  --text-subtle: var(--slate-silver);
+  --accent-titanium: var(--slate-silver);
+  --accent-titanium-solid: var(--slate-light);
+  --accent-titanium-highlight: var(--slate-light);
+  --button-dark-text: var(--slate-page);
+  --status-success: var(--slate-success);
+  --focus-ring: var(--slate-light);
+  --control-color-scheme: dark;
+
+  /* 系統首頁｜背景、主視覺及功能入口卡片 */
+  --color-main-panel-background-image-1: var(--slate-grid);
+  --color-portal-shell-background: var(--color-transparent);
+  --color-home-hero-background: var(--color-transparent);
+  --color-home-hero-box-shadow: var(--slate-shadow);
+  --color-home-eyebrow-text: var(--slate-silver);
+  --color-home-hero-h1-text-shadow: var(--color-transparent);
+  --color-function-card-box-shadow: var(--slate-shadow);
+  --color-function-card-not-disabled-hover-box-shadow-1: var(--color-transparent);
+  --color-function-card-not-disabled-hover-box-shadow-2: var(--slate-shadow);
+  --color-function-copy-small-text: var(--slate-panel);
+  --color-function-arrow-text: var(--slate-panel);
+  --color-future-head-text: var(--slate-silver);
+  --color-future-head-small-border: var(--slate-border);
+  --color-future-head-small-text: var(--slate-silver);
+  --color-function-card-is-future-em-background: var(--slate-silver);
+  --color-function-card-is-future-em-text: var(--slate-page);
+  --color-portal-logout-border: var(--slate-silver);
+  --color-portal-logout-background: var(--slate-silver);
+  --color-portal-logout-text: var(--slate-page);
+  --color-portal-logout-hover-border-color: var(--slate-light);
+  --color-portal-logout-hover-text: var(--slate-page);
+
+  /* 登入頁面｜帳密、通行密鑰、掃碼、重設密碼及訪客按鈕與說明文字 */
+  --color-auth-grid-background-image-1: var(--slate-grid);
+  --color-loader-border: var(--slate-border); /* 登入畫面｜安全登入狀態確認中的載入圓環 */
+  --color-auth-card-background: var(--slate-panel);
+  --color-auth-card-box-shadow: var(--slate-shadow);
+  --color-auth-eyebrow-text: var(--slate-silver);
+  --color-auth-copy-text: var(--slate-silver);
+  --color-auth-passkey-button-border-color: var(--slate-silver);
+  --color-auth-passkey-button-background: var(--slate-light);
+  --color-auth-password-submit-background: var(--slate-light);
+  --color-auth-password-submit-border-color: var(--slate-silver);
+  --color-auth-login-submit-auth-reset-submit-border-color: var(--slate-silver);
+  --color-auth-login-submit-auth-reset-submit-background: var(--slate-light);
+  --color-auth-login-submit-auth-reset-submit-text: var(--slate-page);
+  --color-auth-qr-button-border-color: var(--slate-silver);
+  --color-auth-qr-button-background: var(--slate-light); /* 登入畫面｜掃碼入口與帳密、Face ID 入口統一淺銀白 */
+  --color-auth-qr-retry-border-color: var(--slate-silver);
+  --color-auth-qr-retry-background: var(--slate-light);
+  --color-auth-guest-button-border-color: var(--slate-silver);
+  --color-auth-guest-button-background: var(--slate-light); /* 登入畫面｜訪客登入與其他登入方式統一淺銀白 */
+  --color-auth-guest-button-text: var(--slate-page);
+  --color-auth-guest-note-text: var(--slate-silver);
+  --color-auth-switch-text: var(--slate-light);
+  --color-field-input-focus-border-color: var(--slate-light);
+  --color-field-input-disabled-text: var(--slate-silver);
+  --color-field-input-disabled-background: var(--slate-page);
+  --color-field-input-placeholder-text: var(--slate-silver);
+  --color-button-primary-box-shadow-1: var(--color-transparent);
+  --color-button-primary-box-shadow-2: var(--slate-shadow);
+  --color-modal-intro-text: var(--slate-silver);
+  --color-icon-button-text: var(--slate-silver);
+  --color-icon-button-hover-text: var(--slate-light);
+  --color-icon-button-hover-background: var(--slate-page);
+}
+
 /* 全站基礎｜表單與按鈕沿用網站字型和文字色 */
 button, /* 手機與電腦共用｜全站基礎設定 → 表單與按鈕沿用網站字型和文字色 → 選取此元件 */
 input, /* 手機與電腦共用｜全站基礎設定 → 表單與按鈕沿用網站字型和文字色 → 選取此元件 */
@@ -1864,6 +1955,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 /* 網站共用版面｜登出或返回登入按鈕（滑鼠移入狀態） */
 .portal-logout:hover { /* 手機與電腦共用｜網站共用版面 → 登出或返回登入按鈕（滑鼠移入狀態） → 選取此元件 */
   border-color: var(--color-portal-logout-hover-border-color); /* 手機與電腦共用｜網站共用版面 → 登出或返回登入按鈕（滑鼠移入狀態） → 邊框顏色 */
+  background: var(--slate-hover, var(--color-portal-logout-background)); /* 系統首頁 → 登出或返回登入按鈕移入淺銀灰 */
   color: var(--color-portal-logout-hover-text); /* 手機與電腦共用｜網站共用版面 → 登出或返回登入按鈕（滑鼠移入狀態） → 文字或圖示前景色 */
 } /* 手機與電腦共用｜網站共用版面 → 登出或返回登入按鈕（滑鼠移入狀態） → 結束此區設定 */
 
@@ -3575,6 +3667,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 /* 登入畫面與系統首頁｜單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） */
 .function-card { /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） → 選取此元件 */
+  --accent-titanium: var(--slate-panel); /* 系統首頁 → 功能入口圖示及卡片底部識別線採深石板藍灰 */
   position: relative; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） → 定位方式 */
   min-height: 142px; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） → 最小高度 */
   display: flex; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） → 顯示與排版方式 */
@@ -3584,8 +3677,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   padding: 23px; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 增加內部呼吸感 */
   border: 1px solid var(--metal-border); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 微金屬細邊框 */
   border-radius: 11px; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 一致性圓角 */
-  background: linear-gradient(145deg, var(--surface-raised), var(--surface-card) 64%); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 霧面石墨層次 */
-  color: var(--text-primary); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 主要文字色 */
+  background: var(--slate-light); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 霧面石墨層次 */
+  color: var(--slate-page); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 主要文字色 */
   box-shadow: inset 0 1px 0 var(--metal-highlight), 0 12px 28px var(--color-function-card-box-shadow); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡 → 金屬高光與柔和陰影 */
   text-align: left; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） → 文字對齊 */
   cursor: pointer; /* 手機與電腦共用｜系統首頁 → 功能選擇 → 單張功能卡（加工管理系統、庫存管理系統或資料備份／還原） → 滑鼠游標外觀 */
@@ -3608,7 +3701,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 .function-card:not(:disabled):hover { /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡在滑鼠移入時的浮起效果 → 選取此元件 */
   transform: translateY(-3px); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡在滑鼠移入時的浮起效果 → 位移、旋轉或縮放 */
   border-color: color-mix(in srgb, var(--card-accent) 68%, var(--metal-border)); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡 → 鈦藍金屬邊框 */
-  background: var(--surface-raised); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡 → 次級浮起石墨層 */
+  background: var(--slate-hover); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡 → 次級浮起石墨層 */
   box-shadow: inset 0 1px 0 var(--color-function-card-not-disabled-hover-box-shadow-1), 0 18px 40px var(--color-function-card-not-disabled-hover-box-shadow-2); /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡 → 浮起陰影 */
 } /* 手機與電腦共用｜系統首頁 → 功能選擇 → 可點擊功能卡在滑鼠移入時的浮起效果 → 結束此區設定 */
 
@@ -3726,6 +3819,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   padding: max(var(--auth-edge-gap), var(--safe-top)) max(var(--auth-edge-gap), var(--safe-right)) max(var(--auth-edge-gap), var(--safe-bottom)) max(var(--auth-edge-gap), var(--safe-left)); /* 手機與電腦共用｜登入畫面與系統首頁 → 登入畫面（含背景與中央登入卡片）的整頁外框 → 內距 */
   position: relative; /* 手機與電腦共用｜登入畫面與系統首頁 → 登入畫面（含背景與中央登入卡片）的整頁外框 → 定位方式 */
   background: var(--surface-base); /* 手機與電腦共用｜登入畫面與系統首頁 → 登入畫面（含背景與中央登入卡片）的整頁外框 → 背景 */
+  color: var(--text-primary); /* 登入畫面 → 確保掃碼全頁也使用自己的淺色文字 */
+  color-scheme: var(--control-color-scheme); /* 登入畫面 → 原生表單採深色模式 */
   overflow: hidden; /* 手機與電腦共用｜登入畫面與系統首頁 → 登入畫面（含背景與中央登入卡片）的整頁外框 → 超出範圍的內容如何顯示或捲動 */
 } /* 手機與電腦共用｜登入畫面與系統首頁 → 登入畫面（含背景與中央登入卡片）的整頁外框 → 結束此區設定 */
 
@@ -3804,7 +3899,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin-top: 12px; /* 手機與電腦共用｜通行密鑰（Face ID） → 登入畫面｜「使用通行密鑰登入（Face ID）」按鈕 → 上外距 */
   border-color: var(--color-auth-passkey-button-border-color); /* 手機與電腦共用｜通行密鑰（Face ID） → 登入畫面 → 鈦藍金屬邊框 */
   background: var(--color-auth-passkey-button-background); /* 手機與電腦共用｜通行密鑰（Face ID） → 登入畫面 → 霧面鈦藍底 */
-  color: var(--accent-titanium-highlight); /* 手機與電腦共用｜通行密鑰（Face ID） → 登入畫面 → 淺鈦藍文字 */
+  color: var(--slate-page); /* 手機與電腦共用｜通行密鑰（Face ID） → 登入畫面 → 淺鈦藍文字 */
 } /* 手機與電腦共用｜通行密鑰（Face ID） → 登入畫面｜「使用通行密鑰登入（Face ID）」按鈕 → 結束此區設定 */
 
 /* 登入畫面 →「帳號密碼登入」入口與原位置的登入／寄信送出按鈕 */
@@ -3815,14 +3910,14 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 /* 登入畫面 → 展開帳密欄位前的「帳號密碼登入」按鈕顏色 */
 .auth-password-method.button {
-  color: var(--text-primary); /* 「帳號密碼登入」使用次動作的主要文字色 */
-  background: var(--surface-card); /* 「帳號密碼登入」使用霧面石墨底色 */
+  color: var(--slate-page); /* 「帳號密碼登入」使用次動作的主要文字色 */
+  background: var(--slate-light); /* 「帳號密碼登入」使用霧面石墨底色 */
   border-color: var(--metal-border-strong); /* 「帳號密碼登入」使用微金屬線框 */
 }
 
 /* 登入畫面 → 展開帳密欄位後的「登入」送出按鈕顏色 */
 .auth-password-submit {
-  color: var(--accent-titanium-highlight); /* 「登入」和驗證中狀態的深色文字 */
+  color: var(--slate-page); /* 「登入」和驗證中狀態的深色文字 */
   background: var(--color-auth-password-submit-background); /* 「登入」使用鈦藍實心底色 */
   border-color: var(--color-auth-password-submit-border-color); /* 「登入」使用淺鈦藍高光外框 */
 }
@@ -3832,6 +3927,14 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   border-color: var(--color-auth-login-submit-auth-reset-submit-border-color); /* 寄信按鈕使用低飽和綠框 */
   background: var(--color-auth-login-submit-auth-reset-submit-background); /* 寄信按鈕使用低飽和綠底 */
   color: var(--color-auth-login-submit-auth-reset-submit-text); /* 寄信按鈕使用柔和綠文字 */
+}
+
+/* 登入畫面｜帳密、Face ID、掃碼與訪客按鈕移入／按壓維持淺色；獨立於原系統底層主題。 */
+:root:has(.auth-screen) .auth-screen :is(.button, .button.primary):not(:disabled):is(:hover, :active) {
+  background: var(--slate-hover);
+  border-color: var(--slate-light);
+  color: var(--slate-page);
+  filter: none;
 }
 
 /* 登入畫面 → 選擇登入方式與掃碼畫面的整頁外框 */
@@ -3937,6 +4040,8 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 }
 
 .auth-method-back {
+  background: var(--slate-silver); /* 掃碼登入畫面 → 返回按鈕淺銀灰背景 */
+  color: var(--slate-page); /* 掃碼登入畫面 → 返回按鈕深色文字 */
   min-height: 36px; /* 在窄螢幕保留可點擊高度 */
   padding-inline: 12px; /* 保留「返回」文字兩側的點擊範圍 */
 }
@@ -3958,14 +4063,14 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
   margin-top: 12px; /* 與上一項登入操作隔開 */
   border-color: var(--color-auth-qr-button-border-color); /* 掃碼入口使用鈦藍外框 */
   background: var(--color-auth-qr-button-background); /* 掃碼入口使用霧面鈦藍底色 */
-  color: var(--accent-titanium-highlight); /* 掃碼入口使用淺鈦藍文字 */
+  color: var(--slate-page); /* 掃碼入口使用淺鈦藍文字 */
 }
 
 /* 電腦登入畫面 → QR Code 失效時的「重新產生 QR Code」按鈕 */
 .auth-qr-retry {
   border-color: var(--color-auth-qr-retry-border-color); /* 重新產生按鈕的鈦藍外框 */
   background: var(--color-auth-qr-retry-background); /* 重新產生按鈕的霧面鈦藍底 */
-  color: var(--accent-titanium-highlight); /* 重新產生按鈕的淺鈦藍文字 */
+  color: var(--slate-page); /* 重新產生按鈕的淺鈦藍文字 */
 }
 
 /* 電腦登入畫面 →「手機掃碼登入」的 QR Code 與等待狀態 */
