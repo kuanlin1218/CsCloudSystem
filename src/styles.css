@@ -76,7 +76,6 @@
   --ocean-surface: #F4F8FB; /* 加工管理系統｜資料卡與表單採低亮度冷白，保留閱讀對比 */
   --ocean-data-card: #232323; /* 加工總覽與看板｜機台資料卡、綜合資訊卡深藍灰底 */
   /*--ocean-data-card: #2B4353; /* 加工總覽與看板｜機台資料卡、綜合資訊卡深藍灰底 */
-  --ocean-data-card-hover: #34566B; /* 加工總覽｜機台資料卡移入、聚焦及按壓 */
   --ocean-data-card-border: #698A9D; /* 加工總覽｜深色資料卡邊框與內部分隔線 */
   --ocean-data-card-muted: #C4D9E5; /* 加工總覽｜深色資料卡次要文字 */
   --ocean-data-card-inset: #203541; /* 加工看板｜訂單明細深色內嵌區 */
@@ -4651,11 +4650,7 @@ textarea:focus-visible { /* 手機與電腦共用｜全站基本元件 → 聚�
 
 button.production-machine-report {
   cursor: pointer; /* 管理員可由圖塊進入加工登記或設定 */
-}
-
-button.production-machine-report:is(:hover, :focus-visible, :active) {
-  border-color: var(--color-light); /* 點按或聚焦圖塊時的冰藍邊線 */
-  background-color: var(--ocean-data-card-hover); /* 點按或聚焦圖塊時的深海藍亮階 */
+  -webkit-tap-highlight-color: var(--color-transparent); /* 加工總覽｜觸碰機台圖卡時不反白，保留原底色與鍵盤焦點環 */
 }
 
 /* 手機與電腦共用｜加工管理系統 → 加工總覽 → 已派工且未完工的機台圖塊邊框 */

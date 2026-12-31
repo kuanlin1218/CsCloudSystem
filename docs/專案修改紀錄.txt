@@ -3924,6 +3924,15 @@ GitHub Summary：系統首頁與登入頁面導入獨立石板藍灰深色背景
 SQL：不需要執行；未上傳 GitHub 或部署。
 GitHub Summary：統一登入按鈕為淺銀白色並保留深色文字。
 
+2026-12-31
+修改內容：加工總覽機台圖卡取消移入、聚焦與按壓的底色及邊框變色，原生觸碰反白設為透明；原色、派工綠框、鍵盤焦點環與操作不變。
+修改檔案：src/styles.css、docs/PROJECT.md、docs/系統操作手冊.md、docs/PROGRESS.md、docs/工作交接紀錄.md、docs/CHANGELOG.md、docs/專案修改紀錄.txt。
+驗證：npm run css:check、npm run typecheck、npm run build 均通過，Vite 兩個既有大型 JS chunk 警告。靜態核對 CSS 與元件，未做桌面互動測試。
+手機瀏覽器：待實機確認觸碰與登記／設定、表單空白／已選日期及原生日期選擇器。
+主畫面 PWA：待同版本獨立實機確認相同項目。
+SQL：不需要執行；未上傳 GitHub 或部署。
+GitHub Summary：取消加工總覽機台圖卡碰觸反白效果。
+
 YYYY-MM-DD
 修改內容：簡短說明這次改了什麼。
 修改檔案：
